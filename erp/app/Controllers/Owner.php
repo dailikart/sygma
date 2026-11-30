@@ -153,6 +153,7 @@ class Owner extends BaseController
         } catch (\Throwable $e) {
             $info['error'] = $e->getMessage();
         }
+        $info['reachable'] = self::resolves($c['domain']);
         $log = Saas::db()->table(Saas::T_LOG . ' l')->select('l.*, o.name AS owner')->join(Saas::T_OWNERS . ' o', 'o.id = l.owner_id', 'left')
             ->where('l.company_id', $c['id'])->orderBy('l.id', 'DESC')->limit(30)->get()->getResultArray();
 
@@ -360,6 +361,17 @@ class Owner extends BaseController
     }
 
     // ---- helpers -------------------------------------------------------------
+
+    /** True when the address has a DNS record (i.e. the sub-domain exists in Hostinger / the wildcard covers it). */
+    public static function resolves(string $host): bool
+    {
+        if ($host === '' || filter_var($host, FILTER_VALIDATE_IP)) {
+            return true;
+        }
+        $r = @dns_get_record($host, DNS_A | DNS_AAAA | DNS_CNAME);
+
+        return $r !== false ? $r !== [] : gethostbyname($host) !== $host;
+    }
 
     /** active | trial | suspended | expired | setup */
     public static function stateOf(array $c): string

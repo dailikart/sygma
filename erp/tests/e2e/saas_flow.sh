@@ -126,7 +126,7 @@ eq "B: AMC on" "$(code "$W/b" "$SB/admin/amc")" "200"
 eq "B: 3D designs off, A: on" "$(c "$W/b" -o /dev/null -w '%{http_code}' "$SB/admin/designs")|$(code "$W/a" "$SA/admin/designs")" "302|200"
 eq "company admins cannot manage modules themselves" "$(code "$W/a" "$SA/admin/features")" "403"
 CF=$(get "$OJ" "$O/owner/companies/$BID")
-has "company page shows usage" "$CF" "Active users"; has "…and the Super Admin login" "$CF" "boss@moonb.test"; has "…database up to date" "$CF" "Up to date"
+has "company page shows usage" "$CF" "Active users"; has "…and warns that the address has no DNS record yet (create the sub-domain)" "$CF" "does not open yet"; has "…and the Super Admin login" "$CF" "boss@moonb.test"; has "…database up to date" "$CF" "Up to date"
 r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID" -F name="Moon B Solar" -F domain=moonb.test -F status=trial -F max_users=1 \
   -F 'on[leads]=1' -F 'on[quotations]=1' -F 'on[design]=1' -F 'on[projects]=1' -F 'on[inventory]=1' -F 'on[purchase]=1' -F 'on[accounts]=1' -F 'on[amc]=1')
 eq "owner switches designs on for B" "$(code "$W/b" "$SB/admin/designs")" "200"

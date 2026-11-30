@@ -17,6 +17,11 @@ $state = \App\Controllers\Owner::class;
         <form method="post" action="<?= site_url('owner/companies/' . $c['id'] . '/support') ?>" target="_blank"><?= csrf_field() ?><button class="btn btn-sm btn-outline-primary" data-confirm="Open this company's ERP as its Super Admin? This is recorded in their user log."><i class="bi bi-person-badge"></i> Open as Super Admin</button></form>
     <?php endif ?>
 </div>
+<?php if (! $new && isset($reachable) && ! $reachable): $sub = $base && str_ends_with($c['domain'], '.' . $base) ? substr($c['domain'], 0, -strlen($base) - 1) : $c['domain']; ?>
+<div class="alert alert-warning"><b><?= esc($c['domain']) ?> does not open yet:</b> it is not on the internet (no DNS record).
+    In hPanel → <b>Domains → Subdomains</b> create <b><?= esc($sub) ?></b> with <b>Custom folder</b> = <b>erp</b>, then wait for its SSL (Security → SSL) to become Active.
+    The company's data is ready; only the address is missing. Reload this page to check again.</div>
+<?php endif ?>
 <?php if (! empty($error)): ?><div class="alert alert-danger">Could not read this company's data: <?= esc($error) ?></div><?php endif ?>
 <div class="row g-3">
 <div class="col-lg-8">
@@ -39,7 +44,7 @@ $state = \App\Controllers\Owner::class;
     <h2 class="h6 mb-3">Web address</h2>
     <div class="row g-2">
         <div class="col-md-6"><label class="form-label small">Address *</label><input name="domain" id="domain" class="form-control" required value="<?= $v('domain') ?>" placeholder="<?= esc($base ? 'code.' . $base : 'erp.client.com') ?>">
-            <div class="form-text">Without https://. Any <?= esc($base ? '*.' . $base : 'sub-domain') ?> address works at once (wildcard).</div></div>
+            <div class="form-text">Without https://. In Hostinger create this sub-domain with the custom folder <b>erp</b> (not needed if you have the wildcard <?= esc($base ? '*.' . $base : '') ?>).</div></div>
         <div class="col-md-6"><label class="form-label small">Second address (optional)</label><input name="alt_domain" class="form-control" value="<?= $v('alt_domain') ?>" placeholder="erp.theirowndomain.com"><div class="form-text">e.g. the client's own domain.</div></div>
     </div>
 </div></div>

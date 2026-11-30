@@ -53,40 +53,33 @@ companies `<code>.sygmasolar.in`.
    add sub-domains again. Then hPanel → Security → SSL: install SSL for `*.sygmasolar.in`
    (wildcard certificate). Open `https://admin.sygmasolar.in` once to check the padlock.
    A sub-domain that has no company shows "Company not found".
-5. **`.env`**: File Manager → `public_html/erp/.env`:
+5. **Settings (one time, no file editing)**: open **`https://admin.sygmasolar.in/setup.php`** and fill the form:
+   your domain, the database name / user / password from step 3, your owner email and password
+   (and optionally the email mailbox for sending). Click **Save settings**. The page writes the
+   `.env` file for you, with a new encryption key and only a hash of your password, and then
+   switches itself off. (If you prefer, you can still write `.env` by hand; see the example below.)
+6. Open **`https://admin.sygmasolar.in/owner`** and sign in with that email and password.
+   You never edit `.env` again: every company is added in the owner panel.
+
+   <details><summary>Writing .env by hand instead (optional)</summary>
 
    ```ini
    CI_ENVIRONMENT = production
    app.baseURL = 'https://admin.sygmasolar.in/'
    app.forceGlobalSecureRequests = true
    encryption.key = hex2bin:PUT_64_HEX_CHARS_HERE
-
    database.default.hostname = localhost
    database.default.database = u123_saas
    database.default.username = u123_saas
    database.default.password = 'the-database-password'
    database.default.DBDriver = MySQLi
-
    saas.enabled       = true
    saas.ownerHosts    = 'admin.sygmasolar.in'
    saas.baseDomain    = 'sygmasolar.in'
    saas.ownerEmail    = 'you@example.com'
-   saas.ownerPassword = 'Choose-A-Long-Password'
-
-   email.fromEmail = 'noreply@sygmasolar.in'
-   email.fromName  = 'Sygma Solar Suite'
-   email.protocol  = smtp
-   email.SMTPHost  = 'smtp.hostinger.com'
-   email.SMTPUser  = 'noreply@sygmasolar.in'
-   email.SMTPPass  = 'mailbox-password'
-   email.SMTPPort  = 465
-   email.SMTPCrypto = ssl
+   saas.ownerPassword = 'Choose-A-Long-Password'   # remove after the first sign-in
    ```
-
-   Keep `features.manage` and `demo.mode` **out** of this `.env`.
-6. Open `https://admin.sygmasolar.in/owner`, sign in with `saas.ownerEmail` /
-   `saas.ownerPassword`. Your owner login is created. **Then delete the `saas.ownerPassword`
-   line from `.env`**, and change the password in **Owner logins** if you like.
+   </details>
 7. **Cron jobs** (hPanel → Advanced → Cron Jobs). Each runs for every active company:
    - every minute: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "queue:work emails --stop-when-empty"`
    - every minute: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "queue:work whatsapp --stop-when-empty"`

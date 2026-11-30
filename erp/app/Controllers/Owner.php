@@ -40,12 +40,17 @@ class Owner extends BaseController
         if ($fails >= 5) {
             return redirect()->to(site_url('owner/login'))->with('error', 'Too many wrong attempts. Try again in 15 minutes.');
         }
-        // First sign-in: the owner from .env (saas.ownerEmail / saas.ownerPassword) is created.
+        // First sign-in: the owner from .env is created (saas.ownerEmail with saas.ownerPasswordHash
+        // written by the setup page, or a plain saas.ownerPassword typed by hand).
         if (! $db->table(Saas::T_OWNERS)->countAllResults()) {
             $envEmail = strtolower(trim((string) env('saas.ownerEmail', '')));
             $envPass  = (string) env('saas.ownerPassword', '');
-            if ($envEmail !== '' && strlen($envPass) >= 10 && hash_equals($envEmail, $email) && hash_equals($envPass, $pass)) {
-                $db->table(Saas::T_OWNERS)->insert(['name' => 'Owner', 'email' => $envEmail, 'password_hash' => password_hash($envPass, PASSWORD_DEFAULT), 'created_at' => date('Y-m-d H:i:s')]);
+            $envHash  = (string) env('saas.ownerPasswordHash', '');
+            $ok       = $envEmail !== '' && hash_equals($envEmail, $email)
+                && (($envHash !== '' && password_verify($pass, $envHash)) || (strlen($envPass) >= 10 && hash_equals($envPass, $pass)));
+            if ($ok) {
+                $db->table(Saas::T_OWNERS)->insert(['name' => (string) (env('saas.ownerName') ?: 'Owner'), 'email' => $envEmail,
+                    'password_hash' => $envHash !== '' ? $envHash : password_hash($envPass, PASSWORD_DEFAULT), 'created_at' => date('Y-m-d H:i:s')]);
             }
         }
         $row = $db->table(Saas::T_OWNERS)->where('email', $email)->get()->getRowArray();

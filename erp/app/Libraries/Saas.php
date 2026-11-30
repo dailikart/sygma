@@ -290,7 +290,7 @@ class Saas
 
     public static function validCode(string $code): bool
     {
-        return (bool) preg_match('/^[a-z][a-z0-9]{1,11}$/', $code) && ! in_array($code, ['www', 'admin', 'owner', 'mail', 'api', 'demo', 'saas'], true);
+        return (bool) preg_match('/^[a-z][a-z0-9]{1,11}$/', $code) && ! in_array($code, ['www', 'admin', 'owner', 'mail', 'api', 'saas'], true);
     }
 
     /**
@@ -305,7 +305,7 @@ class Saas
         $code   = strtolower(trim((string) $d['code']));
         $domain = strtolower(trim((string) $d['domain']));
         if (! self::validCode($code)) {
-            throw new RuntimeException('Company code: 2–12 lower-case letters or digits, starting with a letter (not www, admin, owner, mail, api, demo, saas).');
+            throw new RuntimeException('Company code: 2–12 lower-case letters or digits, starting with a letter (not www, admin, owner, mail, api, saas).');
         }
         if (! preg_match('/^[a-z0-9.-]{3,190}$/', $domain)) {
             throw new RuntimeException('Enter the web address without https://, e.g. ' . $code . '.' . (env('saas.baseDomain') ?: 'yourdomain.com'));

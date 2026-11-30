@@ -124,6 +124,50 @@ if (installed($env)) {
     }
 }
 $base = rtrim(dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/setup.php')), '/');
+
+/**
+ * System check: PHP, extensions, writable folders and the uploaded vendor/ folder
+ * (an interrupted upload leaves files out; these are the ones the ERP cannot run without).
+ * @return list<array{0:string,1:bool,2:string}> [label, ok, hint]
+ */
+function systemCheck(string $root): array
+{
+    $c   = [];
+    $c[] = ['PHP 8.2 or newer (now ' . PHP_VERSION . ')', version_compare(PHP_VERSION, '8.2.0', '>='), 'hPanel → Advanced → PHP Configuration → choose PHP 8.2 or 8.3.'];
+    foreach (['intl', 'mbstring', 'mysqli', 'gd', 'curl', 'json', 'zip'] as $ext) {
+        $c[] = ['PHP extension ' . $ext, extension_loaded($ext), 'hPanel → Advanced → PHP Configuration → PHP extensions → tick ' . $ext . '.'];
+    }
+    $w = $root . '/writable';
+    $c[] = ['writable/ folder can be written', is_dir($w) && is_writable($w), 'File Manager → erp/writable → Permissions 755 (folders inside too).'];
+    $c[] = ['erp/ folder can be written (for the settings file)', is_writable($root), 'File Manager → erp → Permissions 755.'];
+    $v = $root . '/vendor';
+    $need = [
+        'autoload.php', 'composer/autoload_real.php', 'composer/autoload_static.php', 'composer/ClassLoader.php', 'composer/installed.php',
+        'codeigniter4/framework/system/CodeIgniter.php', 'codeigniter4/framework/system/Boot.php', 'codeigniter4/framework/system/Database/MySQLi/Connection.php',
+        'codeigniter4/shield/src/Auth.php', 'codeigniter4/settings/src/Settings.php', 'codeigniter4/queue/src/Queue.php',
+        'mpdf/mpdf/src/Mpdf.php', 'mpdf/mpdf/ttfonts/DejaVuSans.ttf', 'mpdf/mpdf/ttfonts/DejaVuSans-Bold.ttf', 'mpdf/mpdf/ttfonts/DejaVuSansCondensed.ttf',
+        'phpoffice/phpspreadsheet/src/PhpSpreadsheet/Spreadsheet.php', 'setasign/fpdi/src/Fpdi.php', 'laminas/laminas-escaper/src/Escaper.php',
+        'psr/log/src/LoggerInterface.php', 'maennchen/zipstream-php/src/ZipStream.php', 'myclabs/deep-copy/src/DeepCopy/DeepCopy.php',
+    ];
+    $missing = array_values(array_filter($need, static fn ($f) => ! is_file($v . '/' . $f)));
+    // every file Composer loads on each request
+    $files = is_file($v . '/composer/autoload_files.php') ? (array) (static fn () => include func_get_arg(0))($v . '/composer/autoload_files.php') : [];
+    foreach ($files as $f) {
+        if (! is_file($f)) {
+            $missing[] = str_replace($v . '/', '', $f);
+        }
+    }
+    // the PDF fonts used by invoices / quotations (large files an interrupted upload often skips)
+    $need  = ['DejaVuSans-Bold.ttf', 'DejaVuSans-BoldOblique.ttf', 'DejaVuSans-Oblique.ttf', 'DejaVuSans.ttf', 'DejaVuSansCondensed-Bold.ttf', 'DejaVuSansCondensed-BoldOblique.ttf', 'DejaVuSansCondensed-Oblique.ttf', 'DejaVuSansCondensed.ttf', 'DejaVuSansMono-Bold.ttf', 'DejaVuSansMono-BoldOblique.ttf', 'DejaVuSansMono-Oblique.ttf', 'DejaVuSansMono.ttf', 'DejaVuSerif-Bold.ttf', 'DejaVuSerif-BoldItalic.ttf', 'DejaVuSerif-Italic.ttf', 'DejaVuSerif.ttf', 'DejaVuSerifCondensed-Bold.ttf', 'DejaVuSerifCondensed-BoldItalic.ttf', 'DejaVuSerifCondensed-Italic.ttf', 'DejaVuSerifCondensed.ttf', 'DejaVuinfo.txt'];
+    $fonts = count(array_filter($need, static fn ($f) => is_file($v . '/mpdf/mpdf/ttfonts/' . $f)));
+    $c[] = ['vendor/ folder complete' . ($missing ? ' (' . count($missing) . ' file(s) missing, e.g. ' . implode(', ', array_slice($missing, 0, 3)) . ')' : ''), ! $missing,
+        'Upload vendor again as one zip: zip the vendor folder on your computer, upload vendor.zip to erp/ in hPanel File Manager, Extract, then delete the zip.'];
+    $c[] = ['PDF fonts present (' . $fonts . ' of ' . count($need) . ')', $fonts === count($need), 'Some fonts did not upload: upload vendor again as one zip (see above).'];
+
+    return $c;
+}
+$checks = systemCheck($root);
+$allOk  = ! in_array(false, array_column($checks, 1), true);
 ?>
 <!doctype html>
 <html lang="en">
@@ -152,6 +196,14 @@ $base = rtrim(dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/setup.php')), '/');
 <?php else: ?>
     <h1 class="h4">Set up the multi-company version</h1>
     <p class="text-muted">Fill this once. It writes the settings file for you (database, a new encryption key, your owner login and email). Before you start: create an <b>empty database</b> in hPanel → Databases, and the <b>wildcard sub-domain</b> <code>*</code> pointing to this ERP folder.</p>
+    <div class="card mb-3"><div class="card-body">
+        <h2 class="h6 d-flex align-items-center gap-2">System check <span class="badge text-bg-<?= $allOk ? 'success' : 'danger' ?>"><?= $allOk ? 'All good' : 'Fix the red items first' ?></span></h2>
+        <ul class="list-unstyled small mb-0">
+        <?php foreach ($checks as [$label, $ok, $hint]): ?>
+            <li class="mb-1"><?= $ok ? '<span class="text-success">✔</span>' : '<span class="text-danger">✘</span>' ?> <?= $h($label) ?><?= $ok ? '' : '<div class="text-danger ms-3">' . $h($hint) . '</div>' ?></li>
+        <?php endforeach ?>
+        </ul>
+    </div></div>
     <?php if ($errors): ?><div class="alert alert-danger"><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= $h($e) ?></li><?php endforeach ?></ul></div><?php endif ?>
     <form method="post" autocomplete="off">
     <div class="card mb-3"><div class="card-body">

@@ -63,6 +63,12 @@ class Solar extends BaseConfig
     /** Days before an AMC visit to remind the customer and service team. */
     public int $amcReminderDays = 3;
 
+    // Invoice: EPC composite-supply layout (Settings → Invoice)
+    public string $epcSac       = '995461';
+    public string $epcNature    = 'Composite Supply — EPC Works Contract';
+    public string $epcLegalNote = 'Legal Basis: Notification No. 11/2017-CT(Rate), Sl. No. 38 — Composite Supply of Solar Power Generating System @ 12% GST. Applicable to all EPC contracts (Govt + Private + Residential).';
+    public string $invoiceBank  = '';
+
     // Payroll (Settings → Payroll)
     public float $pfEmployeeRate  = 12;
     public float $pfEmployerRate  = 12;

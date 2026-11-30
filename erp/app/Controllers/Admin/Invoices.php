@@ -95,7 +95,7 @@ class Invoices extends AdminController
             'due_date'     => 'permit_empty|valid_date[Y-m-d]',
             'subsidy_type' => 'required|in_list[subsidy,non_subsidy]',
             'capacity_kw'  => 'required|decimal|greater_than[0]',
-            'print_format' => 'permit_empty|in_list[itemwise,cumulative]',
+            'print_format' => 'permit_empty|in_list[itemwise,cumulative,epc]',
             // Needed before material can be dispatched, so it is asked when the invoice is made.
             'finance_mode' => ['label' => 'Payment mode', 'rules' => 'required|in_list[' . implode(',', array_keys(array_filter(\App\Libraries\Finance::modes(), static fn ($k) => $k !== '', ARRAY_FILTER_USE_KEY))) . ']',
                 'errors' => ['required' => 'Choose the payment mode: cash / self-funded or bank loan. It is needed before material can be dispatched.']],
@@ -173,7 +173,7 @@ class Invoices extends AdminController
     {
         $this->requirePermission('invoices.view');
         $d = $this->data((int) $id);
-        Pdf::stream('pdf/invoice', $d, str_replace('/', '-', $d['inv']['invoice_no']), (bool) $this->request->getGet('download'));
+        Pdf::stream(\App\Libraries\InvoiceFormat::view($d['inv']), $d, str_replace('/', '-', $d['inv']['invoice_no']), (bool) $this->request->getGet('download'));
     }
 
     /** Emails the invoice PDF (and WhatsApp, if set up). Returns the result text. */
@@ -184,7 +184,7 @@ class Invoices extends AdminController
         if ($to) {
             $customer['email'] = $to;
         }
-        $pdf = \App\Libraries\Pdf::toFile('pdf/invoice', $d, $d['inv']['invoice_no']);
+        $pdf = \App\Libraries\Pdf::toFile(\App\Libraries\InvoiceFormat::view($d['inv']), $d, $d['inv']['invoice_no']);
         $res = Messenger::customer('invoice_created', $customer, [
             'invoice_no' => $d['inv']['invoice_no'], 'invoice_date' => fdate($d['inv']['invoice_date']),
             'total' => money($d['inv']['total']), 'capacity_kw' => qty($d['inv']['capacity_kw']),
@@ -224,6 +224,20 @@ class Invoices extends AdminController
     }
 
     /** Cash / loan details (until material is dispatched). */
+    /** Print layout of the invoice: only how it is printed, so it can change at any time. */
+    public function format($id)
+    {
+        $this->requirePermission('invoices.manage');
+        $inv = $this->findOr404('invoices', $id);
+        $f   = (string) $this->request->getPost('print_format');
+        if (! isset(\App\Libraries\InvoiceFormat::FORMATS[$f])) {
+            return $this->back('Choose an invoice format.');
+        }
+        db_connect()->table('invoices')->where('id', $inv['id'])->update(['print_format' => $f]);
+
+        return redirect()->back()->with('message', 'Invoice format: ' . \App\Libraries\InvoiceFormat::FORMATS[$f] . '.');
+    }
+
     public function finance($id)
     {
         $this->requirePermission('invoices.manage', 'projects.manage', 'payments.manage');
@@ -237,7 +251,7 @@ class Invoices extends AdminController
         } catch (\RuntimeException $e) {
             return $this->back($e->getMessage());
         }
-        if (in_array($p['print_format'] ?? '', ['itemwise', 'cumulative'], true)) {
+        if (in_array($p['print_format'] ?? '', ['itemwise', 'cumulative', 'epc'], true)) {
             db_connect()->table('invoices')->where('id', $id)->update(['print_format' => $p['print_format']]);
         }
 
@@ -315,7 +329,7 @@ class Invoices extends AdminController
             'due_date'     => 'permit_empty|valid_date[Y-m-d]',
             'subsidy_type' => 'required|in_list[subsidy,non_subsidy]',
             'capacity_kw'  => 'required|decimal|greater_than[0]',
-            'print_format' => 'permit_empty|in_list[itemwise,cumulative]',
+            'print_format' => 'permit_empty|in_list[itemwise,cumulative,epc]',
         ])) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }

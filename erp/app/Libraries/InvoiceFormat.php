@@ -9,7 +9,8 @@ namespace App\Libraries;
  */
 class InvoiceFormat
 {
-    public const FORMATS = ['cumulative' => 'Cumulative (one line for the system) – B2C', 'itemwise' => 'Item-wise (every item) – B2B'];
+    public const FORMATS = ['cumulative' => 'Cumulative (one line for the system) – B2C', 'itemwise' => 'Item-wise (every item) – B2B',
+        'epc' => 'EPC composite supply (SAC line, advances deducted, equipment details)'];
 
     /** Lines to show for the chosen format. */
     public static function lines(array $inv, array $lines, string $type = ''): array
@@ -59,5 +60,126 @@ class InvoiceFormat
         ksort($out, SORT_NUMERIC);
 
         return $out;
+    }
+
+    /** PDF view for the invoice's print format. */
+    public static function view(array $inv): string
+    {
+        return ($inv['print_format'] ?? '') === 'epc' ? 'pdf/invoice_epc' : 'pdf/invoice';
+    }
+
+    /**
+     * Data of the EPC composite-supply layout:
+     * - advances: receipts dated on or before the invoice date, each split into taxable value and GST
+     *   at the invoice's rate (amount ÷ (1 + rate)), deducted from the gross total;
+     * - equipment: panels / inverters / batteries actually dispatched to the project (brand, model,
+     *   HSN, quantity, serial numbers), else the stock items on the invoice.
+     */
+    public static function epc(array $d): array
+    {
+        $inv  = $d['inv'];
+        $db   = db_connect();
+        $sub  = (float) $inv['subtotal'];
+        $rate = $sub > 0 ? (float) $inv['tax_total'] / $sub : 0.0;
+        $rates = array_values(array_unique(array_map(static fn ($l) => (float) $l['tax_percent'], $d['lines'])));
+
+        $advances = [];
+        foreach ($d['payments'] as $p) {
+            if ($p['payment_date'] > $inv['invoice_date']) {
+                continue;
+            }
+            $amt  = (float) $p['amount'];
+            $taxable = round($amt / (1 + $rate), 2);
+            $advances[] = ['no' => $p['receipt_no'], 'date' => $p['payment_date'], 'amount' => $amt, 'taxable' => $taxable, 'gst' => round($amt - $taxable, 2)];
+        }
+        $adv = ['amount' => 0.0, 'taxable' => 0.0, 'gst' => 0.0];
+        foreach ($advances as $a) {
+            $adv['amount'] += $a['amount'];
+            $adv['taxable'] += $a['taxable'];
+            $adv['gst'] += $a['gst'];
+        }
+
+        // Equipment: dispatched items of the project (with serial numbers), else invoice stock lines.
+        $equip = [];
+        $rows  = [];
+        if (! empty($inv['project_id'])) {
+            $rows = $db->table('dispatch_items di')->select('di.item_id, di.qty, di.serial_nos')
+                ->join('dispatches d', 'd.id = di.dispatch_id')->where('d.project_id', $inv['project_id'])->whereIn('d.status', ['dispatched', 'delivered'])
+                ->get()->getResultArray();
+        }
+        if (! $rows) {
+            $rows = array_map(static fn ($l) => ['item_id' => $l['item_id'], 'qty' => $l['qty'], 'serial_nos' => ''], array_filter($d['lines'], static fn ($l) => ! empty($l['item_id'])));
+        }
+        $items = [];
+        if ($rows) {
+            foreach ($db->table('items i')->select('i.*, c.name AS category')->join('item_categories c', 'c.id = i.category_id', 'left')
+                ->whereIn('i.id', array_unique(array_column($rows, 'item_id')))->get()->getResultArray() as $it) {
+                $items[(int) $it['id']] = $it;
+            }
+        }
+        foreach ($rows as $r) {
+            $it = $items[(int) $r['item_id']] ?? null;
+            if (! $it) {
+                continue;
+            }
+            $kind = self::equipmentKind((string) $it['category'] . ' ' . $it['name']);
+            $serials = array_values(array_filter(array_map('trim', preg_split('/[\r\n,;]+/', (string) $r['serial_nos']))));
+            if (! $kind && ! $serials) {
+                continue; // cables, structure… are not listed
+            }
+            $k = (int) $r['item_id'];
+            $equip[$k] ??= ['title' => $kind ?: ($it['category'] ?: 'Equipment'), 'brand' => $it['brand'] ?? '', 'model' => ($it['model'] ?? '') ?: $it['name'],
+                'hsn' => (string) $it['hsn'], 'unit' => (string) $it['unit'], 'qty' => 0.0, 'watt' => self::watt((string) (($it['model'] ?? '') . ' ' . $it['name'])), 'serials' => [], 'order' => $kind === 'Solar PV Panels' ? 0 : 1];
+            $equip[$k]['qty'] += (float) $r['qty'];
+            array_push($equip[$k]['serials'], ...$serials);
+        }
+        uasort($equip, static fn ($a, $b) => $a['order'] <=> $b['order']);
+
+        $stateCode = static fn (?string $s) => EInvoice::stateCode($s) ?? '';
+
+        return [
+            'rate'      => count($rates) === 1 ? $rates[0] : round($rate * 100, 2),
+            'mixed'     => count($rates) > 1,
+            'advances'  => $advances,
+            'adv'       => $adv,
+            'net'       => ['taxable' => round($sub - $adv['taxable'], 2), 'gst' => round((float) $inv['tax_total'] - $adv['gst'], 2), 'total' => round((float) $inv['total'] - $adv['amount'], 2)],
+            'equipment' => array_values($equip),
+            'sac'       => (string) (setting('Solar.epcSac') ?: '995461'),
+            'nature'    => (string) (setting('Solar.epcNature') ?: 'Composite Supply — EPC Works Contract'),
+            'legal'     => (string) setting('Solar.epcLegalNote'),
+            'bank'      => self::bankText(),
+            'pos'       => trim(($d['customer']['state'] ?? '') . ($stateCode($d['customer']['state'] ?? '') ? ' (' . $stateCode($d['customer']['state'] ?? '') . ')' : '')),
+            'ourState'  => trim((string) setting('Solar.companyState') . ($stateCode(setting('Solar.companyState')) ? ' (' . $stateCode(setting('Solar.companyState')) . ')' : '')),
+        ];
+    }
+
+    /** Bank details for invoices (Settings → Invoice, else Quick Quote's), '' when only empty labels. */
+    private static function bankText(): string
+    {
+        $t = trim(str_replace("\r\n", "\n", (string) (setting('Solar.invoiceBank') ?: (QuickQuote::config()['bank'] ?? ''))));
+        $filled = array_filter(explode("\n", $t), static fn ($l) => trim(preg_replace('/^[^:]*:/', '', $l)) !== '');
+
+        return $filled ? $t : '';
+    }
+
+    /** "Solar PV Panels" / "On-Grid Solar Inverter" / "Battery" from a category or item name, else ''. */
+    private static function equipmentKind(string $text): string
+    {
+        $t = strtolower($text);
+
+        return match (true) {
+            str_contains($t, 'panel') || str_contains($t, 'module') => 'Solar PV Panels',
+            str_contains($t, 'hybrid') && str_contains($t, 'inverter') => 'Hybrid Solar Inverter',
+            str_contains($t, 'off-grid') && str_contains($t, 'inverter') => 'Off-Grid Solar Inverter',
+            str_contains($t, 'inverter') => 'On-Grid Solar Inverter',
+            str_contains($t, 'battery') => 'Battery',
+            default => '',
+        };
+    }
+
+    /** Panel wattage from "… 600W …" / "545 Wp", else 0. */
+    private static function watt(string $text): int
+    {
+        return preg_match('/(\d{3,4})\s*W(p)?\b/i', $text, $m) ? (int) $m[1] : 0;
     }
 }

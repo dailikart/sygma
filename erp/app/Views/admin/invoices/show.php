@@ -52,7 +52,11 @@
 <?= view('admin/invoices/_finance', ['inv' => $inv, 'tranches' => $tranches, 'financeEditable' => $financeEditable]) ?>
 
 <div class="card"><div class="card-body p-4">
-    <div class="small text-muted mb-2 no-print">Format: <strong><?= esc(\App\Libraries\InvoiceFormat::FORMATS[$inv['print_format']] ?? $inv['print_format']) ?></strong></div>
+    <?php if (can('invoices.manage')): ?>
+    <form method="post" action="<?= site_url('admin/invoices/' . $inv['id'] . '/format') ?>" class="small text-muted mb-2 no-print d-flex flex-wrap align-items-center gap-2"><?= csrf_field() ?>
+        PDF format: <select name="print_format" class="form-select form-select-sm w-auto" onchange="this.form.submit()"><?= select_options(\App\Libraries\InvoiceFormat::FORMATS, $inv['print_format']) ?></select>
+    </form>
+    <?php else: ?><div class="small text-muted mb-2 no-print">Format: <strong><?= esc(\App\Libraries\InvoiceFormat::FORMATS[$inv['print_format']] ?? $inv['print_format']) ?></strong></div><?php endif ?>
     <div class="row">
         <div class="col-sm-6">
             <h2 class="h4 text-primary"><?= esc($inv['invoice_no']) ?></h2>

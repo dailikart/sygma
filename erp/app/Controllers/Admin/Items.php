@@ -29,6 +29,8 @@ class Items extends MasterController
             'name'                 => ['Item name *', 'text'],
             'sku'                  => ['Item code / SKU', 'text'],
             'unit'                 => ['Unit *', 'select', ['Nos', 'Mtr', 'Set', 'Kg', 'Box', 'Pair', 'Lot', 'kW', 'Pieces']],
+            'brand'                => ['Brand / make (printed in the invoice equipment details)', 'text'],
+            'model'                => ['Model (e.g. N-Type TOPCon Bifacial 600W)', 'text'],
             'hsn'                  => ['HSN / SAC', 'text'],
             'tax_percent'          => ['GST %', 'number'],
             'purchase_price'       => ['Purchase price (₹, before GST)', 'number'],

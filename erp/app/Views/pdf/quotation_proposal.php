@@ -160,8 +160,8 @@ table { border-collapse: collapse; width: 100%; }
     Parts and Components, which are repaired or replaced during such period, are warranted for the original warranty period only. The warranty shall not apply to defects resulting from:
     <ul style="margin:1mm 0 0 0"><li>Wilful damage or negligence, normal wear and tear</li><li>Installation and/or maintenance by third party without supplier's prior written consent</li><li>Misuse or abuse of Equipment</li><li>Modifications or alterations without supplier's written consent</li></ul>
 </td></tr></table>
-<?php if ($q['design_path'] && preg_match('/\.(jpe?g|png)$/i', $q['design_path']) && is_file(WRITEPATH . 'uploads/' . $q['design_path'])): ?>
+<?php if ($q['design_path'] && preg_match('/\.(jpe?g|png)$/i', $q['design_path']) && is_file(upload_path() . $q['design_path'])): ?>
 <pagebreak />
 <h2>Proposed Layout</h2><div class="rule"></div>
-<div class="c"><img src="<?= esc(WRITEPATH . 'uploads/' . $q['design_path']) ?>" style="max-width:100%;max-height:200mm"></div>
+<div class="c"><img src="<?= esc(upload_path() . $q['design_path']) ?>" style="max-width:100%;max-height:200mm"></div>
 <?php endif ?>

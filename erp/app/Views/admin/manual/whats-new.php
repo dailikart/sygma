@@ -1,5 +1,12 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-receipt"></i> EPC composite-supply invoice and price incl. GST</h4>
+<ul>
+    <li>New invoice PDF format <strong>EPC composite supply</strong>: SAC 995461 line, 12% (CGST 6% + SGST 6%), advances received deducted with their GST, net balance payable, and equipment details (brand, model, HSN, serial numbers) for subsidy and net metering.</li>
+    <li>The invoice format can be changed on the invoice page at any time. Items have new <em>Brand</em> and <em>Model</em> fields; bank details and the legal note are in <span class="path">Settings → Invoice</span>.</li>
+    <li>In any quotation or invoice line, type the <strong>Amount incl. GST</strong> and the rate is worked out for you. More: <a href="<?= site_url('admin/manual/invoices') ?>">Invoices</a>.</li>
+</ul>
+
 <h4><i class="bi bi-person-vcard"></i> Payroll</h4>
 <ul>
     <li><span class="path">Payroll → Employees</span>: monthly or daily-wage staff with salary parts, PF / ESI / PT / TDS, bank and statutory details.</li>

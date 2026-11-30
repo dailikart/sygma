@@ -205,6 +205,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('projects/(:num)/status-link/whatsapp', 'Projects::statusWhatsapp/$1');
     $routes->post('projects/(:num)/status-link/reset', 'Projects::statusReset/$1');
     $routes->post('invoices/(:num)/finance', 'Invoices::finance/$1');
+    $routes->post('invoices/(:num)/format', 'Invoices::format/$1');
     $routes->post('invoices/(:num)/eb-charges', 'Invoices::ebCharges/$1');
     $routes->post('invoices/(:num)/tranches', 'Invoices::tranches/$1');
     $routes->get('payments', 'Payments::index');

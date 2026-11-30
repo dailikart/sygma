@@ -218,7 +218,7 @@ if (! function_exists('brand_img')) {
     function brand_img(string $which, string $style = ''): string
     {
         $rel = (string) setting(['signature' => 'Solar.signaturePath', 'seal' => 'Solar.sealPath'][$which] ?? 'Solar.logoPath');
-        $path = $rel !== '' ? WRITEPATH . 'uploads/' . $rel : '';
+        $path = $rel !== '' ? upload_path() . $rel : '';
 
         return $path !== '' && is_file($path) ? '<img src="' . esc($path) . '" style="' . esc($style) . '">' : '';
     }

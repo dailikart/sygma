@@ -51,6 +51,12 @@ class Settings extends AdminController
         'Google Maps (3D roof design)' => [
             'googleMapsKey' => 'Google Maps API key: browser key restricted to this website; enable Maps JavaScript, Places, Maps Static and Solar APIs',
         ],
+        'Invoice' => [
+            'invoiceBank' => ['Bank details printed on invoices (account holder, bank, A/c no, IFSC, branch; one per line)', 'textarea'],
+            'epcSac' => 'EPC invoice: SAC code (995461 = solar EPC works contract)',
+            'epcNature' => 'EPC invoice: nature of supply',
+            'epcLegalNote' => ['EPC invoice: legal basis note', 'textarea'],
+        ],
         'Payroll' => [
             'pfEmployeeRate' => ['PF: employee % (of basic, up to the ceiling)', 'number'], 'pfEmployerRate' => ['PF: employer %', 'number'],
             'pfWageCeiling' => ['PF wage ceiling ₹ per month', 'number'],

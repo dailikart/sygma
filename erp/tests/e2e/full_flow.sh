@@ -938,6 +938,28 @@ eq "accounts user can (default role)" "$(code "$W/acct1" admin/payroll)" "200"
 r=$(post "$A" admin/employees/$E1 admin/employees/$E1/delete); has "employee with salary history cannot be deleted" "$(flash "$A" admin/employees/$E1)" "Set an exit date"
 eq "December run: advance recovers 1000 again" "$(post "$A" admin/payroll admin/payroll/create -F month=2026-12 >/dev/null; q "select advance_recovery+0 from payroll_lines l join payroll_runs r on r.id=l.run_id where r.month='2026-12-01' and l.employee_id=$E1")" "1000"
 
+section "Invoice layout: EPC composite supply (advances deducted, equipment details)"
+q "update items set brand='Loom Solar Pvt Ltd', model='N-Type TOPCon Bifacial 600W (DCR)' where id=1"
+post "$M" admin/invoices/new admin/invoices -F customer_id=1 -F invoice_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=4 -F finance_mode=cash -F print_format=epc \
+  -F 'items[0][description]=Composite Supply of Solar Power Generating System EPC Contract — Supply + Installation + Testing + Commissioning + Net Metering (4kW Rooftop Solar Power System) Includes: Solar Panels, On-Grid Inverter, GI Mounting Structure, DC/AC Cables, ACDB, DCDB, Earthing, Lightning Arrester, Net Metering & All Associated Works Ref: Notification 11/2017-CT(Rate) Sl.No.38' \
+  -F 'items[0][hsn]=995461' -F 'items[0][qty]=1' -F 'items[0][rate]=245232.85' -F 'items[0][tax_percent]=12' >/dev/null
+EI=$(q "select max(id) from invoices")
+eq "EPC invoice saved: format, long description, 12% → total 274660.79" "$(q "select concat(print_format,'|',total+0,'|',(select length(description)>255 from invoice_items where invoice_id=$EI)) from invoices where id=$EI")" "epc|274660.79|1"
+post "$AC" admin/invoices/$EI admin/invoices/$EI/payments -F amount=100000 -F payment_date="$(date -d "$D -40 day" +%F)" -F mode=bank -F account_id=1 >/dev/null
+post "$AC" admin/invoices/$EI admin/invoices/$EI/payments -F amount=65000 -F payment_date="$(date -d "$D -10 day" +%F)" -F mode=bank -F account_id=1 >/dev/null
+curl -s -b "$A" -o "$W/epc.pdf" "$B/admin/invoices/$EI/pdf?download=1"; ET=$(pdftotext -layout "$W/epc.pdf" - 2>/dev/null)
+has "EPC PDF: composite supply, SAC 995461, 12% (CGST 6% + SGST 6%)" "$ET" "Composite Supply — EPC Works"; has "…GST split" "$ET" "12% (CGST 6% + SGST 6%)"
+has "…advance 1 split back from 1,00,000: 89,285.71 + 10,714.29" "$ET" "(89,285.71)"; has "…advance 2: 58,035.71" "$ET" "(58,035.71)"
+has "…net balance taxable 97,911.43" "$ET" "97,911.43"; has "…net GST 11,749.36" "$ET" "11,749.36"; has "…net balance payable 1,09,660.79" "$ET" "1,09,660.79"
+has "…amount in words of the net balance" "$ET" "Nine Thousand Six Hundred Sixty"
+hasnt "…no equipment block without a dispatch" "$ET" "EQUIPMENT DETAILS"
+post "$A" admin/invoices/1 admin/invoices/1/format -F print_format=epc >/dev/null
+eq "invoice format can change after dispatch" "$(q "select print_format from invoices where id=1")" "epc"
+curl -s -b "$A" -o "$W/epc1.pdf" "$B/admin/invoices/1/pdf?download=1"; P1=$(pdftotext -layout "$W/epc1.pdf" - 2>/dev/null)
+has "dispatched project: equipment details with panel brand / model" "$P1" "Loom Solar Pvt Ltd"; has "…inverter serial from the dispatch" "$P1" "GW3K-SN-998877"
+post "$A" admin/invoices/1 admin/invoices/1/format -F print_format=cumulative >/dev/null
+eq "EPC invoice is one page" "$(pdfinfo "$W/epc.pdf" 2>/dev/null | grep -c 'Pages: *1$')" "1"
+
 section "Quick Quote (one-click proposal)"
 QQF=(); while read -r nv; do QQF+=(-F "$nv"); done < <(curl -s -b "$A" "$B/admin/quotations/quick" | grep -o 'name="qq\[[a-z_]*\]" id="[^"]*" value="[^"]*" checked' | sed -E 's/name="([^"]*)" id="[^"]*" value="([^"]*)".*/\1=\2/')
 has "quick quote form has its default choices (size from bill, system, panel type)" "${QQF[*]}" "qq[mode]=bill"

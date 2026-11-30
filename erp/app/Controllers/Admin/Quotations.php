@@ -400,7 +400,7 @@ class Quotations extends AdminController
             'subsidy_type' => $p['subsidy_type'], 'installation_type_id' => ($p['installation_type_id'] ?? '') ?: null,
             'capacity_kw' => (float) $p['capacity_kw'], 'kit_id' => ((int) ($p['kit_id'] ?? 0)) ?: null,
             'gst_type' => Tax::gstType(trim((string) ($p['party_state'] ?? '')) ?: (string) setting('Solar.companyState')),
-            'print_format' => in_array($p['print_format'] ?? '', ['itemwise', 'cumulative'], true) ? $p['print_format'] : 'cumulative',
+            'print_format' => in_array($p['print_format'] ?? '', ['itemwise', 'cumulative', 'epc'], true) ? $p['print_format'] : 'cumulative',
             'subtotal' => $sub, 'tax_total' => $tax, 'total' => $total,
             'subsidy_amount' => $p['subsidy_type'] === 'subsidy' ? $num('subsidy_amount') : 0,
             'units_per_kw_day' => $num('units_per_kw_day', 4), 'tariff' => $num('tariff'),

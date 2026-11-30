@@ -17,6 +17,11 @@ $state = \App\Controllers\Owner::class;
         <form method="post" action="<?= site_url('owner/companies/' . $c['id'] . '/support') ?>" target="_blank"><?= csrf_field() ?><button class="btn btn-sm btn-outline-primary" data-confirm="Open this company's ERP as its Super Admin? This is recorded in their user log."><i class="bi bi-person-badge"></i> Open as Super Admin</button></form>
     <?php endif ?>
 </div>
+<?php if (! $new && isset($reachable) && ! $reachable): $sub = $base && str_ends_with($c['domain'], '.' . $base) ? substr($c['domain'], 0, -strlen($base) - 1) : $c['domain']; ?>
+<div class="alert alert-warning"><b><?= esc($c['domain']) ?> does not open yet:</b> it is not on the internet (no DNS record).
+    In hPanel → <b>Domains → Subdomains</b> create <b><?= esc($sub) ?></b> with <b>Custom folder</b> = <b>erp</b>, then wait for its SSL (Security → SSL) to become Active.
+    The company's data is ready; only the address is missing. Reload this page to check again.</div>
+<?php endif ?>
 <?php if (! empty($error)): ?><div class="alert alert-danger">Could not read this company's data: <?= esc($error) ?></div><?php endif ?>
 <div class="row g-3">
 <div class="col-lg-8">
@@ -39,7 +44,7 @@ $state = \App\Controllers\Owner::class;
     <h2 class="h6 mb-3">Web address</h2>
     <div class="row g-2">
         <div class="col-md-6"><label class="form-label small">Address *</label><input name="domain" id="domain" class="form-control" required value="<?= $v('domain') ?>" placeholder="<?= esc($base ? 'code.' . $base : 'erp.client.com') ?>">
-            <div class="form-text">Without https://. Any <?= esc($base ? '*.' . $base : 'sub-domain') ?> address works at once (wildcard).</div></div>
+            <div class="form-text">Without https://. In Hostinger create this sub-domain with the custom folder <b>erp</b> (not needed if you have the wildcard <?= esc($base ? '*.' . $base : '') ?>).</div></div>
         <div class="col-md-6"><label class="form-label small">Second address (optional)</label><input name="alt_domain" class="form-control" value="<?= $v('alt_domain') ?>" placeholder="erp.theirowndomain.com"><div class="form-text">e.g. the client's own domain.</div></div>
     </div>
 </div></div>
@@ -50,6 +55,9 @@ $state = \App\Controllers\Owner::class;
             <?php foreach (['active' => 'Active', 'trial' => 'Trial'] + ($new ? [] : ['suspended' => 'Suspended (on hold)']) as $k => $l): ?><option value="<?= $k ?>" <?= old('status', $c['status'] ?? 'active') === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach ?></select></div>
         <div class="col-md-4"><label class="form-label small">Plan name</label><input name="plan" class="form-control" value="<?= $v('plan') ?>" placeholder="e.g. Standard"></div>
         <div class="col-md-4"><label class="form-label small">Paid until</label><input type="date" name="expires_on" class="form-control" value="<?= $v('expires_on') ?>"><div class="form-text">Blank = no end date. After it, the company sees "Subscription ended".</div></div>
+        <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="is_demo" value="1" id="isDemo" <?= old('is_demo', $c['is_demo'] ?? 0) ? 'checked' : '' ?>
+            data-confirm-on="<?= empty($c['is_demo']) ? '1' : '' ?>"><label class="form-check-label" for="isDemo"><b>Demo company</b> — loads the sample data (leads, quotations, projects, stock, payroll…) and resets it <b>every night</b>, with today's dates. Users, roles and settings are view-only inside it.
+            <span class="text-danger d-block small">Only for your demo: ticking it replaces this company's data with the sample data. Other companies are never touched.</span></label></div></div>
         <div class="col-md-4"><label class="form-label small">Max active users</label><input type="number" min="1" name="max_users" class="form-control" value="<?= $v('max_users') ?>" placeholder="no limit"></div>
         <?php if (! $new): ?><div class="col-md-8"><label class="form-label small">Message shown when suspended</label><input name="suspend_note" class="form-control" value="<?= $v('suspend_note') ?>" placeholder="This account is on hold. Please contact Sygma Solar Suite."></div><?php endif ?>
         <div class="col-12"><label class="form-label small">Notes (only you see these)</label><textarea name="notes" rows="2" class="form-control"><?= $v('notes') ?></textarea></div>
@@ -104,6 +112,14 @@ $state = \App\Controllers\Owner::class;
         <?php if ($pending): ?><p class="small text-warning-emphasis mb-2"><?= (int) $pending ?> update(s) waiting.</p><?php elseif ($pending === 0): ?><p class="small text-success mb-2"><i class="bi bi-check-circle"></i> Up to date.</p><?php endif ?>
         <form method="post" action="<?= site_url('owner/companies/' . $c['id'] . '/migrate') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-secondary">Run database updates</button></form>
     </div></div>
+    <?php if (! empty($c['is_demo'])): ?>
+    <div class="card mb-3 border border-warning-subtle"><div class="card-body">
+        <h2 class="h6"><i class="bi bi-stars"></i> Demo company</h2>
+        <p class="small text-muted mb-2">Sample data, reset every night (first visit after midnight). Last reset: <b><?= $c['demo_reset_at'] ? date('d-m-Y H:i', strtotime($c['demo_reset_at'])) : 'never' ?></b>.</p>
+        <form method="post" action="<?= site_url('owner/companies/' . $c['id'] . '/demo-reset') ?>" class="mb-2"><?= csrf_field() ?><button class="btn btn-sm btn-outline-warning" data-confirm="Load the sample data again now? Everything typed in the demo is removed.">Reset demo data now</button></form>
+        <?php if (! empty($logins)): ?><div class="small"><b>Demo logins</b> (all use the Super Admin's password):<ul class="mb-0 ps-3"><?php foreach ($logins as $l): ?><li><?= esc($l['email']) ?> <span class="text-muted"><?= esc((string) $l['roles']) ?></span></li><?php endforeach ?></ul></div><?php endif ?>
+    </div></div>
+    <?php endif ?>
     <div class="card mb-3"><div class="card-body">
         <h2 class="h6">Super Admin login</h2>
         <p class="small text-muted mb-2">Now: <b><?= esc((string) ($admin ?? '—')) ?></b>. Set a new email / password if the client is locked out.</p>

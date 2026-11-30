@@ -21,6 +21,7 @@ $routes->group('owner', static function ($routes): void {
     $routes->post('companies/(:num)/admin', 'Owner::admin/$1');
     $routes->post('companies/(:num)/support', 'Owner::support/$1');
     $routes->post('companies/(:num)/delete', 'Owner::delete/$1');
+    $routes->post('companies/(:num)/demo-reset', 'Owner::demoReset/$1');
     $routes->post('migrate-all', 'Owner::migrateAll');
     $routes->get('log', 'Owner::log');
     $routes->get('account', 'Owner::account');

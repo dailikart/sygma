@@ -100,6 +100,21 @@ companies `<code>.sygmasolar.in`.
 server (A record / CNAME as hPanel shows), you add it in hPanel pointing to `public_html/erp`,
 and enter it as **Second address** on the company page.
 
+## Demo company (for showing clients)
+
+1. Owner panel → open (or create) the company you use for demos, e.g. code `demo`.
+2. Tick **Demo company** and save. The sample data is loaded into that company only: leads,
+   quotations, invoices, projects at every stage, stock, purchases, AMC, payroll, photos.
+3. Sign in at `https://demo.sygmasolarsuite.com` with the company's Super Admin login. The sample
+   logins (ravi@…, store1@…, acct1@… — listed on the company page) use the same password.
+4. Every night (on the first visit after midnight) the demo goes back to the sample data, with all
+   dates moved to today. **Reset demo data now** on the company page does it at once.
+   Optional cron for a fixed time: `/usr/bin/php …/erp/spark saas:demo-reset` (e.g. daily 02:00).
+
+Inside the demo, users, roles and settings are view-only so the demo keeps working for the team.
+Only companies ticked as **Demo company** are ever reset; every statement of the reset is checked
+to touch only that company's own tables (`t_demo_*`) and its own upload folder.
+
 ## After each new version
 
 Merge to main (Git deploy updates the files) → owner panel → **Database updates for all**.

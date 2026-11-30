@@ -35,6 +35,16 @@ class SaasGuard implements FilterInterface
             throw PageNotFoundException::forPageNotFound();
         }
 
+        // Demo company: back to the sample data once a day (first visit after midnight).
+        try {
+            if (Saas::resetDemoIfDue($c)) {
+                Saas::activate(Saas::find((int) $c['id']));
+                $c = Saas::current();
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Demo reset failed: ' . $e->getMessage());
+        }
+
         // one session = one company
         $session = session();
         if (($pinned = $session->get('saas_code')) !== null && $pinned !== $c['code']) {

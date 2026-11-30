@@ -126,7 +126,7 @@ eq "B: AMC on" "$(code "$W/b" "$SB/admin/amc")" "200"
 eq "B: 3D designs off, A: on" "$(c "$W/b" -o /dev/null -w '%{http_code}' "$SB/admin/designs")|$(code "$W/a" "$SA/admin/designs")" "302|200"
 eq "company admins cannot manage modules themselves" "$(code "$W/a" "$SA/admin/features")" "403"
 CF=$(get "$OJ" "$O/owner/companies/$BID")
-has "company page shows usage" "$CF" "Active users"; has "…and the Super Admin login" "$CF" "boss@moonb.test"; has "…database up to date" "$CF" "Up to date"
+has "company page shows usage" "$CF" "Active users"; has "…and warns that the address has no DNS record yet (create the sub-domain)" "$CF" "does not open yet"; has "…and the Super Admin login" "$CF" "boss@moonb.test"; has "…database up to date" "$CF" "Up to date"
 r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID" -F name="Moon B Solar" -F domain=moonb.test -F status=trial -F max_users=1 \
   -F 'on[leads]=1' -F 'on[quotations]=1' -F 'on[design]=1' -F 'on[projects]=1' -F 'on[inventory]=1' -F 'on[purchase]=1' -F 'on[accounts]=1' -F 'on[amc]=1')
 eq "owner switches designs on for B" "$(code "$W/b" "$SB/admin/designs")" "200"
@@ -165,6 +165,38 @@ mysql -u"$DBUSER" -p"$DBPASS" "$DB" -e "DELETE FROM t_moonb_migrations WHERE cla
 has "company page shows the waiting update" "$(get "$OJ" "$O/owner/companies/$BID")" "1 update(s) waiting"
 r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID/migrate")
 eq "owner runs it for B" "$(q "select count(*) from information_schema.columns where table_schema='$DB' and table_name='t_moonb_invoices' and column_name='irn'")" "1"
+
+section "Demo company: sample data, nightly reset, other companies untouched"
+SNAP_A=$(q "select concat((select count(*) from t_suna_leads),'/',(select count(*) from t_suna_users),'/',(select count(*) from information_schema.tables where table_schema='$DB' and table_name like 't\_suna\_%'))")
+FILES_A=$(find writable/uploads/tenants/suna -type f | wc -l)
+r=$(post "$OJ" "$O/owner/companies/new" "$O/owner/companies" -F name="Sygma Demo Solar" -F code=demob -F domain=demob.test -F status=active -F is_demo=1 \
+  -F 'on[leads]=1' -F 'on[quotations]=1' -F 'on[design]=1' -F 'on[projects]=1' -F 'on[inventory]=1' -F 'on[purchase]=1' -F 'on[accounts]=1' -F 'on[amc]=1' -F 'on[payroll]=1' \
+  -F admin_email=show@demob.test -F admin_password='Demo#Show2026')
+DID=$(q "select id from saas_companies where code='demob'")
+eq "demo company created with sample data (leads, invoices, projects, employees)" "$(q "select concat((select count(*)>5 from t_demob_leads),'/',(select count(*)>3 from t_demob_invoices),'/',(select count(*)>3 from t_demob_projects),'/',(select count(*)>0 from t_demob_employees))")" "1/1/1/1"
+eq "…its own photos and documents copied" "$( [ "$(find writable/uploads/tenants/demob -type f | wc -l)" -gt 10 ] && echo yes)" "yes"
+eq "…dates moved to today (newest record is today)" "$(q "select date(greatest((select max(created_at) from t_demob_leads),(select max(created_at) from t_demob_invoices),(select max(created_at) from t_demob_projects)))=curdate()")" "1"
+eq "other company untouched: same leads, users, tables" "$(q "select concat((select count(*) from t_suna_leads),'/',(select count(*) from t_suna_users),'/',(select count(*) from information_schema.tables where table_schema='$DB' and table_name like 't\_suna\_%'))")" "$SNAP_A"
+eq "…and the same files" "$(find writable/uploads/tenants/suna -type f | wc -l)" "$FILES_A"
+eq "no table outside the companies' prefixes" "$(q "select count(*) from information_schema.tables where table_schema='$DB' and table_name not like 't\_%' and table_name not like 'saas\_%'")" "0"
+RESD=(--resolve "demob.test:$PORT:127.0.0.1"); SD="http://demob.test:$PORT"
+dl() { curl -s "${RES[@]}" "${RESD[@]}" -b "$1" -c "$1" "${@:2}"; }
+T=$(dl "$W/d" "$SD/login" | grep -o 'name="csrf_test_name" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')
+eq "owner's Super Admin login kept after loading the sample data" "$(dl "$W/d" -o /dev/null -w '%{http_code}' --data-urlencode "csrf_test_name=$T" --data-urlencode email=show@demob.test --data-urlencode password='Demo#Show2026' "$SD/login")" "303"
+DH=$(dl "$W/d" "$SD/admin"); [[ "$DH" == *"Demo company"* ]] && ok "demo banner shown" || bad "demo banner shown"
+eq "sample logins share the Super Admin password" "$(q "select count(distinct secret2) from t_demob_auth_identities where type='email_password'")" "1"
+T=$(dl "$W/d" "$SD/admin/settings" | grep -o 'name="csrf_test_name" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')
+dl "$W/d" -o /dev/null --data-urlencode "csrf_test_name=$T" --data-urlencode companyName=Hacked "$SD/admin/settings"
+eq "settings are view-only in the demo" "$(q "select value from t_demob_settings where \`key\`='companyName'")" "Sygma Demo Solar"
+q "insert into t_demob_leads (name, phone, status, created_at) values ('Typed during a demo', '9000000099', 'new', now())"
+r=$(post "$OJ" "$O/owner/companies/$DID" "$O/owner/companies/$DID/demo-reset")
+eq "owner 'Reset demo data now' removes what was typed" "$(q "select count(*) from t_demob_leads where name='Typed during a demo'")" "0"
+q "insert into t_demob_leads (name, phone, status, created_at) values ('Typed yesterday', '9000000098', 'new', now())"; q "update saas_companies set demo_reset_at = now() - interval 1 day where id=$DID"
+dl "$W/d" -o /dev/null "$SD/admin"
+eq "nightly: first visit of a new day resets the demo" "$(q "select count(*) from t_demob_leads where name='Typed yesterday'")|$(q "select date(demo_reset_at)=curdate() from saas_companies where id=$DID")" "0|1"
+eq "other company still untouched after the resets" "$(q "select concat((select count(*) from t_suna_leads),'/',(select count(*) from t_suna_users),'/',(select count(*) from information_schema.tables where table_schema='$DB' and table_name like 't\_suna\_%'))")" "$SNAP_A"
+r=$(post "$OJ" "$O/owner/companies/$AID" "$O/owner/companies/$AID/demo-reset"); has "a normal company can never be reset" "$(get "$OJ" "$O/owner/companies/$AID")" "Only a company marked"
+has "saas:demo-reset command (cron)" "$(php spark saas:demo-reset 2>&1)" "demob: sample data loaded"
 
 section "Command line (cron) in multi-company mode"
 has "plain company commands are refused (must name the company)" "$(php spark amc:remind 2>&1)" "saas:run"

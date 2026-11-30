@@ -148,7 +148,9 @@ class Owner extends BaseController
                     $admin = db_connect()->table('auth_identities')->select('secret')->where(['user_id' => $uid, 'type' => 'email_password'])->get()->getRow()->secret ?? null;
                 }
 
-                return ['off' => (array) setting('Features.off'), 'usage' => Saas::usage(), 'pending' => Saas::pendingMigrations(), 'admin' => $admin, 'error' => null];
+                return ['off' => (array) setting('Features.off'), 'usage' => Saas::usage(), 'pending' => Saas::pendingMigrations(), 'admin' => $admin, 'error' => null,
+                    'logins' => db_connect()->table('auth_identities i')->select('i.secret AS email, GROUP_CONCAT(g.group) AS roles', false)->join('auth_groups_users g', 'g.user_id = i.user_id', 'left')
+                        ->where('i.type', 'email_password')->groupBy('i.secret')->orderBy('i.user_id')->get()->getResultArray()];
             });
         } catch (\Throwable $e) {
             $info['error'] = $e->getMessage();
@@ -182,6 +184,7 @@ class Owner extends BaseController
             'expires_on' => ($p['expires_on'] ?? '') ?: null, 'suspend_note' => ($p['suspend_note'] ?? '') ?: null,
             'contact_name' => ($p['contact_name'] ?? '') ?: null, 'phone' => ($p['phone'] ?? '') ?: null, 'email' => ($p['email'] ?? '') ?: null,
             'gstin' => strtoupper(trim((string) ($p['gstin'] ?? ''))) ?: null, 'state' => ($p['state'] ?? '') ?: null, 'notes' => ($p['notes'] ?? '') ?: null,
+            'is_demo' => empty($p['is_demo']) ? 0 : 1,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
         Saas::db()->table(Saas::T_COMPANIES)->where('id', $c['id'])->update($row);
@@ -204,6 +207,16 @@ class Owner extends BaseController
         }
         if ($removed = array_diff($before, $off)) {
             $changes[] = 'switched on: ' . implode(', ', array_map($title, $removed));
+        }
+        if ($row['is_demo'] && empty($c['is_demo'])) {
+            try {
+                Saas::resetDemo(Saas::find((int) $c['id']));
+                $changes[] = 'marked as demo company: sample data loaded';
+            } catch (\Throwable $e) {
+                return redirect()->to(site_url('owner/companies/' . $c['id']))->with('error', 'Saved, but the sample data could not be loaded: ' . $e->getMessage());
+            }
+        } elseif (! $row['is_demo'] && ! empty($c['is_demo'])) {
+            $changes[] = 'no longer a demo company (no more nightly reset)';
         }
         Saas::log('company_updated', (int) $c['id'], $changes ? implode('; ', $changes) : 'details saved');
 
@@ -287,6 +300,22 @@ class Owner extends BaseController
         }
 
         return redirect()->to($this->companyUrl($c, 'saas/support/' . Saas::supportToken($c, (int) $this->me['id'])));
+    }
+
+    /** Demo company: load the sample data again now. */
+    public function demoReset($id)
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+        $c = $this->company($id);
+        try {
+            Saas::resetDemo($c);
+        } catch (\Throwable $e) {
+            return redirect()->to(site_url('owner/companies/' . $c['id']))->with('error', 'Reset failed: ' . $e->getMessage());
+        }
+
+        return redirect()->to(site_url('owner/companies/' . $c['id']))->with('message', 'Demo data reset: sample data loaded with today\'s dates.');
     }
 
     public function delete($id)

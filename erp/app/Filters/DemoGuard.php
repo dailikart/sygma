@@ -23,7 +23,7 @@ class DemoGuard implements FilterInterface
     public static function enabled(): bool
     {
         if (\App\Libraries\Saas::enabled()) {
-            return false; // single-company demo tools; not used in multi-company mode
+            return ! empty(\App\Libraries\Saas::current()['is_demo']); // multi-company: the company marked "Demo company"
         }
 
         return filter_var(env('demo.mode', false), FILTER_VALIDATE_BOOLEAN);
@@ -34,7 +34,9 @@ class DemoGuard implements FilterInterface
         if (! self::enabled()) {
             return null;
         }
-        self::syncPassword();
+        if (! \App\Libraries\Saas::enabled()) {
+            self::syncPassword(); // single-company demo: team password from .env
+        }
         if (strtolower($request->getMethod()) !== 'post') {
             return null;
         }

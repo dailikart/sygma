@@ -241,6 +241,8 @@ class Saas
                 'state'        => ['type' => 'VARCHAR', 'constraint' => 60, 'null' => true],
                 'notes'        => ['type' => 'TEXT', 'null' => true],
                 'last_seen_at' => ['type' => 'DATETIME', 'null' => true],
+                'is_demo'      => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
+                'demo_reset_at' => ['type' => 'DATETIME', 'null' => true],
                 'created_at'   => ['type' => 'DATETIME', 'null' => true],
                 'updated_at'   => ['type' => 'DATETIME', 'null' => true],
             ]);
@@ -249,6 +251,13 @@ class Saas
             $forge->addUniqueKey('domain');
             $forge->addKey('alt_domain');
             $forge->createTable(self::T_COMPANIES, true);
+        }
+        // Columns added after the first release.
+        if ($db->tableExists(self::T_COMPANIES, false) && ! $db->fieldExists('is_demo', self::T_COMPANIES)) {
+            $forge->addColumn(self::T_COMPANIES, [
+                'is_demo'       => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
+                'demo_reset_at' => ['type' => 'DATETIME', 'null' => true],
+            ]);
         }
         if (! $db->tableExists(self::T_OWNERS, false)) {
             $forge->addField([
@@ -350,7 +359,10 @@ class Saas
             Features::save(array_values((array) ($d['off'] ?? [])));
         });
         $status = in_array($d['status'] ?? '', ['active', 'trial'], true) ? $d['status'] : 'active';
-        self::db()->table(self::T_COMPANIES)->where('id', $company['id'])->update(['status' => $status]);
+        self::db()->table(self::T_COMPANIES)->where('id', $company['id'])->update(['status' => $status, 'is_demo' => empty($d['is_demo']) ? 0 : 1]);
+        if (! empty($d['is_demo'])) {
+            self::resetDemo(self::find((int) $company['id']));
+        }
         self::log('company_created', (int) $company['id'], "{$company['name']} ({$code}) at {$domain}");
 
         return self::find((int) $company['id']);
@@ -468,6 +480,211 @@ class Saas
         }
 
         return $out;
+    }
+
+    // ---- demo company: sample data, reset every night --------------------------
+
+    /**
+     * Replaces a DEMO company's data with the sample data (docs/database/sygma_demo.sql + demo_uploads):
+     * only tables with this company's prefix and its own upload folder are touched. The owner-set
+     * Super Admin login and the modules choice are kept; every sample login gets the Super Admin's
+     * password; dates move to today so follow-ups and invoices look current.
+     */
+    public static function resetDemo(array $company): void
+    {
+        if (empty($company['is_demo'])) {
+            throw new RuntimeException('Only a company marked "Demo company" can be reset.');
+        }
+        $prefix = (string) $company['db_prefix'];
+        if (! preg_match('/^t_[a-z][a-z0-9]{1,11}_$/', $prefix)) {
+            throw new RuntimeException('Bad prefix.');
+        }
+        $file = ROOTPATH . 'docs/database/sygma_demo.sql';
+        if (! is_file($file)) {
+            throw new RuntimeException('The sample data file docs/database/sygma_demo.sql is missing.');
+        }
+        @set_time_limit(300);
+
+        // 1. What to keep: Super Admin login and the modules choice.
+        [$admin, $off] = self::within($company, static function (): array {
+            $db    = db_connect();
+            $admin = null;
+            if ($db->tableExists('auth_identities') && ($uid = self::firstAdminId())) {
+                $admin = $db->table('auth_identities')->select('secret, secret2')->where(['user_id' => $uid, 'type' => 'email_password'])->get()->getRowArray();
+            }
+            try {
+                $off = (array) setting('Features.off');
+            } catch (\Throwable) {
+                $off = [];
+            }
+
+            return [$admin, $off];
+        });
+
+        // 2. Drop this company's tables and load the sample tables under its prefix.
+        $base = self::db();
+        $base->initialize();
+        $mysqli = $base->connID;
+        if (! $mysqli instanceof \mysqli) {
+            throw new RuntimeException('Demo reset needs the MySQLi driver.');
+        }
+        $mysqli->query('SET NAMES utf8mb4');
+        $mysqli->query('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            foreach ($base->query('SHOW TABLES LIKE ' . $base->escape(str_replace('_', '\_', $prefix) . '%'))->getResultArray() as $r) {
+                $t = (string) array_values($r)[0];
+                if (str_starts_with($t, $prefix)) {
+                    $mysqli->query('DROP TABLE IF EXISTS `' . $t . '`');
+                }
+            }
+            foreach (self::demoStatements((string) file_get_contents($file), $prefix) as $sql) {
+                if (! $mysqli->query($sql)) {
+                    throw new RuntimeException('Loading the sample data failed: ' . $mysqli->error);
+                }
+            }
+        } finally {
+            $mysqli->query('SET FOREIGN_KEY_CHECKS = 1');
+        }
+
+        // 3. Bring the sample tables up to this version, move dates to today, put the logins back.
+        self::within($company, static function () use ($admin, $off, $prefix, $company): void {
+            self::runMigrations();
+            self::shiftDemoDates($prefix);
+            $db  = db_connect();
+            $sid = self::firstAdminId();
+            if ($admin && $sid) {
+                $db->table('auth_identities')->where(['user_id' => $sid, 'type' => 'email_password'])->update(['secret' => $admin['secret'], 'secret2' => $admin['secret2'], 'force_reset' => 0]);
+                $db->table('auth_identities')->where('type', 'email_password')->where('user_id !=', $sid)->update(['secret2' => $admin['secret2'], 'force_reset' => 0]);
+            }
+            Features::save($off);
+            setting('Solar.companyName', (string) $company['name']);
+        });
+
+        // 4. Files: this company's folder only.
+        $dir = WRITEPATH . 'uploads/tenants/' . $company['code'];
+        if (is_dir($dir)) {
+            self::rmdir($dir);
+        }
+        @mkdir($dir, 0775, true);
+        self::copyDir(ROOTPATH . 'docs/database/demo_uploads', $dir);
+
+        self::db()->table(self::T_COMPANIES)->where('id', $company['id'])->update(['demo_reset_at' => date('Y-m-d H:i:s')]);
+        self::log('demo_reset', (int) $company['id'], "{$company['name']}: sample data loaded");
+    }
+
+    /**
+     * The statements of the sample-data dump, rewritten to this company's tables. Only DROP / CREATE /
+     * INSERT of tables are kept; each must end up on a table starting with the prefix, otherwise the
+     * reset stops before touching anything else.
+     *
+     * @return list<string>
+     */
+    public static function demoStatements(string $dump, string $prefix): array
+    {
+        $dump = preg_replace('/^--.*$/m', '', $dump);
+        $out  = [];
+        foreach (preg_split('/;\s*$/m', $dump) as $stmt) {
+            $stmt = trim($stmt);
+            if ($stmt === '' || str_starts_with($stmt, '/*!') || preg_match('/^(LOCK TABLES|UNLOCK TABLES|SET\s)/i', $stmt)) {
+                continue;
+            }
+            if (! preg_match('/^(DROP TABLE IF EXISTS|CREATE TABLE|INSERT INTO) `([a-z0-9_]+)`/', $stmt, $m)) {
+                throw new RuntimeException('Unexpected statement in the sample data: ' . substr($stmt, 0, 60));
+            }
+            if (str_starts_with($m[2], 't_') || str_starts_with($m[2], 'saas_')) {
+                throw new RuntimeException('The sample data must not contain company or owner tables.');
+            }
+            $stmt = preg_replace('/^(DROP TABLE IF EXISTS|CREATE TABLE|INSERT INTO) `([a-z0-9_]+)`/', '$1 `' . $prefix . '$2`', $stmt);
+            if ($m[1] === 'CREATE TABLE') {
+                $stmt = preg_replace_callback('/(CONSTRAINT|REFERENCES) `([a-z0-9_]+)`/', static fn ($x) => $x[1] . ' `' . $prefix . $x[2] . '`', $stmt);
+            }
+            // Re-check what will run.
+            if (! preg_match('/^(?:DROP TABLE IF EXISTS|CREATE TABLE|INSERT INTO) `' . preg_quote($prefix, '/') . '[a-z0-9_]+`/', $stmt)
+                || (preg_match_all('/REFERENCES `([^`]+)`/', $stmt, $refs) && array_filter($refs[1], static fn ($t) => ! str_starts_with($t, $prefix)))) {
+                throw new RuntimeException('Refused a statement outside this company.');
+            }
+            $out[] = $stmt;
+        }
+        if (! $out) {
+            throw new RuntimeException('The sample data file is empty.');
+        }
+
+        return $out;
+    }
+
+    /** Moves the sample dates forward so the newest activity is today (payroll by whole months). */
+    private static function shiftDemoDates(string $prefix): void
+    {
+        $db  = db_connect();
+        $ref = null;
+        foreach (['leads', 'customers', 'quotations', 'invoices', 'payments', 'projects', 'activity_log'] as $t) {
+            if ($db->tableExists($t) && ($m = $db->table($t)->selectMax('created_at', 'm')->get()->getRow()->m ?? null) && ($ref === null || $m > $ref)) {
+                $ref = $m;
+            }
+        }
+        if (! $ref) {
+            return;
+        }
+        $days   = (int) floor((strtotime(date('Y-m-d')) - strtotime(substr($ref, 0, 10))) / 86400);
+        $months = ((int) date('Y') * 12 + (int) date('n')) - ((int) substr($ref, 0, 4) * 12 + (int) substr($ref, 5, 2));
+        if ($days <= 0) {
+            return;
+        }
+        $monthly = ['payroll_runs', 'payroll_lines', 'attendance', 'attendance_months', 'employee_advances'];
+        $cols    = $db->query("SELECT TABLE_NAME t, COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE ? AND DATA_TYPE IN ('date','datetime','timestamp')",
+            [str_replace('_', '\_', $prefix) . '%'])->getResultArray();
+        foreach ($cols as $c) {
+            if (! str_starts_with($c['t'], $prefix) || in_array($c['c'], ['dob'], true)) {
+                continue;
+            }
+            $short = substr($c['t'], strlen($prefix));
+            $iv    = in_array($short, $monthly, true) ? ($months > 0 ? $months . ' MONTH' : null) : $days . ' DAY';
+            if ($iv) {
+                $db->query('UPDATE `' . $c['t'] . '` SET `' . $c['c'] . '` = DATE_ADD(`' . $c['c'] . '`, INTERVAL ' . $iv . ') WHERE `' . $c['c'] . '` IS NOT NULL');
+            }
+        }
+    }
+
+    /** Demo companies due for their nightly reset (first visit after midnight, or the cron job). */
+    public static function demoDue(array $company): bool
+    {
+        return ! empty($company['is_demo']) && (empty($company['demo_reset_at']) || substr((string) $company['demo_reset_at'], 0, 10) < date('Y-m-d'));
+    }
+
+    /** Nightly reset with a lock, so two visitors at midnight do not reset twice. */
+    public static function resetDemoIfDue(array $company): bool
+    {
+        if (! self::demoDue($company)) {
+            return false;
+        }
+        $db   = self::db();
+        $lock = 'sygma_demo_' . (int) $company['id'];
+        if ((int) ($db->query('SELECT GET_LOCK(?, 0) l', [$lock])->getRow()->l ?? 0) !== 1) {
+            return false;
+        }
+        try {
+            $fresh = self::find((int) $company['id']);
+            if ($fresh && self::demoDue($fresh)) {
+                self::resetDemo($fresh);
+
+                return true;
+            }
+        } finally {
+            $db->query('SELECT RELEASE_LOCK(?)', [$lock]);
+        }
+
+        return false;
+    }
+
+    private static function copyDir(string $from, string $to): void
+    {
+        if (! is_dir($from)) {
+            return;
+        }
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($from, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST) as $f) {
+            $target = $to . substr($f->getPathname(), strlen($from));
+            $f->isDir() ? (is_dir($target) || @mkdir($target, 0775, true)) : @copy($f->getPathname(), $target);
+        }
     }
 
     /** Deletes a company: all its tables and uploaded files. Cannot be undone. */

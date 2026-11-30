@@ -50,6 +50,16 @@ class DemoReset extends BaseCommand
      */
     public static function restore(): void
     {
+        // Multi-company: reset only the current demo company (its own tables and files).
+        if (\App\Libraries\Saas::enabled()) {
+            $c = \App\Libraries\Saas::current();
+            if (! $c) {
+                throw new \RuntimeException('No company selected.');
+            }
+            \App\Libraries\Saas::resetDemo($c);
+
+            return;
+        }
         $file = ROOTPATH . 'docs/database/sygma_demo.sql';
         if (! is_file($file)) {
             throw new \RuntimeException("Missing {$file}");

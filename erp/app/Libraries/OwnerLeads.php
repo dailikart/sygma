@@ -182,7 +182,7 @@ class OwnerLeads
 
             return $f;
         }
-        $url = rtrim(self::get('metaGraphUrl', 'https://graph.facebook.com/v19.0'), '/') . '/' . rawurlencode($leadgenId) . '?' . http_build_query([
+        $url = rtrim(self::get('metaGraphUrl', 'https://graph.facebook.com/v27.0'), '/') . '/' . rawurlencode($leadgenId) . '?' . http_build_query([
             'fields' => 'field_data,created_time,ad_name,campaign_name,form_id,platform', 'access_token' => $token]);
         $ch = curl_init($url);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 8]);

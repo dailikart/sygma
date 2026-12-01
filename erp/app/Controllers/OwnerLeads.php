@@ -209,7 +209,7 @@ class OwnerLeads extends Owner
         }
         if ($this->request->getMethod() === 'POST') {
             $p = $this->request->getPost();
-            L::set('metaGraphUrl', trim((string) ($p['metaGraphUrl'] ?? '')) ?: 'https://graph.facebook.com/v19.0');
+            L::set('metaGraphUrl', trim((string) ($p['metaGraphUrl'] ?? '')) ?: 'https://graph.facebook.com/v27.0');
             foreach (['metaAppSecret', 'metaPageToken'] as $k) {
                 if (trim((string) ($p[$k] ?? '')) !== '') {
                     L::set($k, trim((string) $p[$k]));
@@ -232,7 +232,7 @@ class OwnerLeads extends Owner
             'verify'   => L::secret('metaVerifyToken'),
             'hasSecret' => L::get('metaAppSecret') !== '',
             'hasToken' => L::get('metaPageToken') !== '',
-            'graph'    => L::get('metaGraphUrl', 'https://graph.facebook.com/v19.0'),
+            'graph'    => L::get('metaGraphUrl', 'https://graph.facebook.com/v27.0'),
         ]);
     }
 

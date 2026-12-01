@@ -124,7 +124,7 @@ class Solar extends BaseConfig
     /** App secret, to check that calls really come from Meta. */
     public string $metaAppSecret = '';
     public string $metaVerifyToken = '';
-    public string $metaGraphUrl = 'https://graph.facebook.com/v19.0/';
+    public string $metaGraphUrl = 'https://graph.facebook.com/v27.0/';
     public string $metaLastResult = '';
 
     // ── Google Ads lead form ──

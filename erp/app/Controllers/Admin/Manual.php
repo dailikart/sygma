@@ -20,6 +20,7 @@ class Manual extends AdminController
         'leads'           => ['Leads & follow-ups', 'bi-megaphone', 'Sales', 'Marketing / Sales', ['admin/leads']],
         'customers'       => ['Customers & documents', 'bi-people', 'Sales', 'Marketing / Sales', ['admin/customers', 'admin/documents', 'admin/files']],
         'roof-design'     => ['3D roof design', 'bi-badge-3d', 'Sales', 'Marketing / Sales, Surveyor', ['admin/designs']],
+        'quick-quote'     => ['Quick Quote (proposal in one click)', 'bi-lightning-charge', 'Sales', 'Marketing / Sales, Admin', ['admin/quotations/quick', 'admin/quotations/quick-settings', 'admin/quotations/team']],
         'quotations'      => ['Quotations / proposals', 'bi-file-earmark-text', 'Sales', 'Marketing / Sales', ['admin/quotations']],
         'invoices'        => ['Invoices', 'bi-receipt', 'Sales', 'Marketing / Sales, Accounts', ['admin/invoices', 'admin/einvoice']],
         'payments'        => ['Payments, receipts & bank loans', 'bi-cash', 'Sales', 'Accounts', ['admin/payments']],

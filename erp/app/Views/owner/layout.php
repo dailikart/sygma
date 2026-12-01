@@ -29,6 +29,7 @@
             <?php $u = trim(service('uri')->getRoutePath(), '/'); ?>
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link <?= $u === 'owner' || str_starts_with($u, 'owner/companies') ? 'active' : '' ?>" href="<?= site_url('owner') ?>">Companies</a></li>
+                <li class="nav-item"><a class="nav-link <?= str_starts_with($u, 'owner/leads') ? 'active' : '' ?>" href="<?= site_url('owner/leads') ?>">Leads<?php $due = \App\Libraries\OwnerLeads::counts()['due'] ?? 0; if ($due): ?> <span class="badge text-bg-danger"><?= $due ?></span><?php endif ?></a></li>
                 <li class="nav-item"><a class="nav-link <?= $u === 'owner/log' ? 'active' : '' ?>" href="<?= site_url('owner/log') ?>">Activity</a></li>
                 <li class="nav-item"><a class="nav-link <?= $u === 'owner/account' ? 'active' : '' ?>" href="<?= site_url('owner/account') ?>">Owner logins</a></li>
             </ul>

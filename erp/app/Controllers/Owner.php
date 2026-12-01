@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\Features;
+use App\Libraries\OwnerLeads;
 use App\Libraries\Saas;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
@@ -15,7 +16,7 @@ class Owner extends BaseController
 {
     protected $helpers = ['form', 'url', 'app', 'setting'];
 
-    private ?array $me = null;
+    protected ?array $me = null;
 
     // ---- login ---------------------------------------------------------------
 
@@ -115,7 +116,23 @@ class Owner extends BaseController
             return $r;
         }
 
-        return $this->page('owner/form', ['c' => null, 'catalogue' => Features::config()->catalogue, 'off' => [], 'base' => (string) env('saas.baseDomain', '')]);
+        $prefill = [];
+        if ($leadId = (int) $this->request->getGet('lead')) {
+            $l = Saas::db()->table(OwnerLeads::T_LEADS)->where('id', $leadId)->get()->getRowArray();
+            if ($l && ! $l['company_id']) {
+                $code    = substr(preg_replace('/[^a-z0-9]/', '', strtolower((string) ($l['company_name'] ?: $l['name']))), 0, 12);
+                $code    = preg_match('/^[a-z]/', $code) ? $code : 'c' . substr($code, 0, 11);
+                $base    = (string) env('saas.baseDomain', '');
+                $prefill = ['lead_id' => $l['id'], 'name' => $l['company_name'] ?: $l['name'], 'code' => $code, 'domain' => $base !== '' && strlen($code) > 1 ? $code . '.' . $base : '',
+                    'contact_name' => $l['name'], 'phone' => $l['phone'], 'email' => $l['email'], 'plan' => $l['quote_plan'], 'max_users' => $l['quote_users'],
+                    'notes' => trim('From lead #' . $l['id'] . ($l['quote_amount'] !== null ? ' – quoted ₹' . number_format((float) $l['quote_amount'], 2) : '') . ($l['quote_note'] ? "\n" . $l['quote_note'] : ''))];
+                if ($l['state']) {
+                    $prefill['state'] = $l['state'];
+                }
+            }
+        }
+
+        return $this->page('owner/form', ['c' => null, 'prefill' => $prefill, 'catalogue' => Features::config()->catalogue, 'off' => [], 'base' => (string) env('saas.baseDomain', '')]);
     }
 
     public function store()
@@ -129,6 +146,11 @@ class Owner extends BaseController
             $c = Saas::createCompany($p + ['off' => $this->offFromPost($p)]);
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+
+        if (($leadId = (int) ($p['lead_id'] ?? 0)) && ($l = Saas::db()->table(OwnerLeads::T_LEADS)->where('id', $leadId)->get()->getRowArray()) && ! $l['company_id']) {
+            Saas::db()->table(OwnerLeads::T_LEADS)->where('id', $leadId)->update(['stage' => 'won', 'company_id' => $c['id'], 'next_followup' => null, 'updated_at' => date('Y-m-d H:i:s')]);
+            OwnerLeads::note($leadId, 'company', 'Won – company created: ' . $c['name'] . ' (' . $c['domain'] . ')', (int) $this->me['id']);
         }
 
         return redirect()->to(site_url('owner/companies/' . $c['id']))->with('message', "{$c['name']} is ready. Give the client the address https://{$c['domain']}/ and the Super Admin login ({$p['admin_email']}).");
@@ -435,7 +457,7 @@ class Owner extends BaseController
         return array_values(array_diff($can, $on));
     }
 
-    private function company($id): array
+    protected function company($id): array
     {
         $c = Saas::find((int) $id);
         if (! $c) {
@@ -445,7 +467,7 @@ class Owner extends BaseController
         return $c;
     }
 
-    private function ready(): void
+    protected function ready(): void
     {
         if (! Saas::enabled() || ! Saas::isOwnerRequest()) {
             throw PageNotFoundException::forPageNotFound();
@@ -453,7 +475,7 @@ class Owner extends BaseController
         Saas::install();
     }
 
-    private function owner(): ?array
+    protected function owner(): ?array
     {
         if ($this->me === null && ($id = (int) session()->get('owner_id'))) {
             $this->me = Saas::db()->table(Saas::T_OWNERS)->where('id', $id)->get()->getRowArray() ?: null;
@@ -462,7 +484,7 @@ class Owner extends BaseController
         return $this->me;
     }
 
-    private function guard()
+    protected function guard()
     {
         $this->ready();
         if (! $this->owner()) {
@@ -472,7 +494,7 @@ class Owner extends BaseController
         return null;
     }
 
-    private function page(string $view, array $data)
+    protected function page(string $view, array $data)
     {
         return view($view, $data + ['me' => $this->me]);
     }

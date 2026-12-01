@@ -1,0 +1,97 @@
+<?= $this->extend('owner/layout') ?>
+<?= $this->section('content') ?>
+<?php use App\Libraries\OwnerLeads as L; $S = L::STAGES;
+$v = static fn ($k) => esc((string) old($k, $l[$k] ?? ''));
+$icons = ['created' => 'stars', 'enquiry' => 'arrow-repeat', 'stage' => 'flag', 'demo' => 'display', 'quote' => 'receipt', 'call' => 'telephone', 'whatsapp' => 'whatsapp', 'email' => 'envelope', 'meeting' => 'people', 'note' => 'chat-left-text', 'company' => 'building-check'];
+$closed = in_array($l['stage'], ['won', 'lost'], true); ?>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0 me-auto"><a href="<?= site_url('owner/leads') ?>" class="text-decoration-none">Leads</a> › <?= esc($l['name']) ?>
+        <span class="badge text-bg-<?= $S[$l['stage']][1] ?> align-middle fs-6"><?= esc($S[$l['stage']][0]) ?></span></h1>
+    <?php if ($l['phone']): ?><a class="btn btn-sm btn-outline-secondary" href="tel:<?= esc($l['phone']) ?>"><i class="bi bi-telephone"></i> <?= esc($l['phone']) ?></a>
+    <a class="btn btn-sm btn-outline-success" target="_blank" href="https://wa.me/91<?= esc($l['phone']) ?>?text=<?= rawurlencode('Hi ' . $l['name'] . ', thank you for your interest in Sygma Solar Suite.') ?>"><i class="bi bi-whatsapp"></i> WhatsApp</a><?php endif ?>
+    <?php if ($company): ?><a class="btn btn-sm btn-success" href="<?= site_url('owner/companies/' . $company['id']) ?>"><i class="bi bi-building-check"></i> Company: <?= esc($company['name']) ?></a>
+    <?php elseif ($l['stage'] !== 'lost'): ?><a class="btn btn-sm btn-success" href="<?= site_url('owner/companies/new?lead=' . $l['id']) ?>"><i class="bi bi-building-add"></i> Won – create company</a><?php endif ?>
+</div>
+<?php if (! $closed): ?>
+<form method="post" action="<?= site_url('owner/leads/' . $l['id']) ?>" class="d-flex flex-wrap gap-2 mb-3"><?= csrf_field() ?>
+    <span class="small text-body-secondary align-self-center">Move to:</span>
+    <?php foreach (['contacted', 'demo_scheduled', 'demo_given', 'quotation_sent', 'negotiation'] as $k): if ($k === $l['stage']) continue; ?>
+    <button name="stage" value="<?= $k ?>" class="btn btn-sm btn-outline-<?= $S[$k][1] ?>"><?= esc($S[$k][0]) ?></button>
+    <?php endforeach ?>
+</form>
+<?php endif ?>
+<div class="row g-3">
+<div class="col-lg-7">
+<form method="post" action="<?= site_url('owner/leads/' . $l['id']) ?>"><?= csrf_field() ?>
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Contact</h2>
+    <div class="row g-2">
+        <div class="col-md-6"><label class="form-label small">Name</label><input name="name" class="form-control form-control-sm" value="<?= $v('name') ?>"></div>
+        <div class="col-md-6"><label class="form-label small">Solar company</label><input name="company_name" class="form-control form-control-sm" value="<?= $v('company_name') ?>"></div>
+        <div class="col-md-4"><label class="form-label small">Phone</label><input name="phone" class="form-control form-control-sm" value="<?= $v('phone') ?>"></div>
+        <div class="col-md-8"><label class="form-label small">Email</label><input type="email" name="email" class="form-control form-control-sm" value="<?= $v('email') ?>"></div>
+        <div class="col-md-4"><label class="form-label small">City</label><input name="city" class="form-control form-control-sm" value="<?= $v('city') ?>"></div>
+        <div class="col-md-4"><label class="form-label small">State</label><input name="state" class="form-control form-control-sm" value="<?= $v('state') ?>"></div>
+        <div class="col-md-4"><label class="form-label small">Source</label><div class="form-control-plaintext form-control-sm"><?= esc(L::SOURCES[$l['source']] ?? $l['source']) ?></div></div>
+        <div class="col-12"><label class="form-label small">Campaign / ad</label><input name="campaign" class="form-control form-control-sm" value="<?= $v('campaign') ?>"></div>
+        <div class="col-12"><label class="form-label small">Interested in</label><input name="interest" class="form-control form-control-sm" value="<?= $v('interest') ?>"></div>
+    </div>
+</div></div>
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Stage &amp; follow-up</h2>
+    <div class="row g-2">
+        <div class="col-md-6"><label class="form-label small">Stage</label><select name="stage" class="form-select form-select-sm" id="stageSel">
+            <?php foreach ($S as $k => [$lbl]): if ($k === 'won' && ! $l['company_id']) continue; ?><option value="<?= $k ?>" <?= old('stage', $l['stage']) === $k ? 'selected' : '' ?>><?= esc($lbl) ?></option><?php endforeach ?></select></div>
+        <div class="col-md-6"><label class="form-label small">Next follow-up</label><input type="date" name="next_followup" class="form-control form-control-sm" value="<?= $v('next_followup') ?>"></div>
+        <div class="col-12" id="lostBox"><label class="form-label small">Reason lost (needed for "Lost")</label><input name="lost_reason" class="form-control form-control-sm" value="<?= $v('lost_reason') ?>" placeholder="e.g. price, using other software, not now"></div>
+    </div>
+</div></div>
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Demo</h2>
+    <div class="row g-2">
+        <div class="col-md-6"><label class="form-label small">Demo date &amp; time</label><input type="datetime-local" name="demo_at" class="form-control form-control-sm" value="<?= $l['demo_at'] ? date('Y-m-d\TH:i', strtotime($l['demo_at'])) : '' ?>"></div>
+        <div class="col-md-6 small align-self-end pb-1"><?= $l['demo_given_at'] ? '<i class="bi bi-check-circle text-success"></i> Demo given on ' . date('d M Y', strtotime($l['demo_given_at'])) : 'Use "Demo given" above after the demo.' ?></div>
+    </div>
+</div></div>
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Quotation</h2>
+    <div class="row g-2">
+        <div class="col-md-5"><label class="form-label small">Plan</label><input name="quote_plan" class="form-control form-control-sm" value="<?= $v('quote_plan') ?>" placeholder="e.g. Standard – yearly"></div>
+        <div class="col-md-3"><label class="form-label small">Users</label><input type="number" min="1" name="quote_users" class="form-control form-control-sm" value="<?= $v('quote_users') ?>"></div>
+        <div class="col-md-4"><label class="form-label small">Amount ₹ (per year)</label><input type="number" step="0.01" min="0" name="quote_amount" class="form-control form-control-sm" value="<?= $v('quote_amount') ?>"></div>
+        <div class="col-md-5"><label class="form-label small">Valid until</label><input type="date" name="quote_valid_until" class="form-control form-control-sm" value="<?= $v('quote_valid_until') ?>"></div>
+        <div class="col-md-7 small align-self-end pb-1"><?= $l['quote_sent_at'] ? 'Sent on ' . date('d M Y', strtotime($l['quote_sent_at'])) : '' ?></div>
+        <div class="col-12"><label class="form-label small">Quotation notes (modules, discount, terms)</label><textarea name="quote_note" rows="2" class="form-control form-control-sm"><?= $v('quote_note') ?></textarea></div>
+    </div>
+</div></div>
+<div class="card mb-3"><div class="card-body">
+    <label class="form-label small">Notes</label><textarea name="notes" rows="3" class="form-control form-control-sm"><?= $v('notes') ?></textarea>
+</div></div>
+<button class="btn btn-primary">Save</button>
+</form>
+<?php if (! $l['company_id']): ?>
+<form method="post" action="<?= site_url('owner/leads/' . $l['id'] . '/delete') ?>" class="mt-3"><?= csrf_field() ?><button class="btn btn-sm btn-link text-danger p-0" data-confirm="Delete this lead and its history?">Delete lead</button></form>
+<?php endif ?>
+</div>
+<div class="col-lg-5">
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Add follow-up</h2>
+    <form method="post" action="<?= site_url('owner/leads/' . $l['id'] . '/note') ?>"><?= csrf_field() ?>
+        <div class="d-flex gap-2 mb-2"><select name="kind" class="form-select form-select-sm" style="max-width:140px"><?php foreach (['call' => 'Call', 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'meeting' => 'Meeting', 'note' => 'Note'] as $k => $t): ?><option value="<?= $k ?>"><?= $t ?></option><?php endforeach ?></select>
+            <input type="date" name="next_followup" class="form-control form-control-sm" title="Next follow-up"></div>
+        <textarea name="text" rows="2" class="form-control form-control-sm mb-2" placeholder="What was discussed?"></textarea>
+        <button class="btn btn-sm btn-primary">Save follow-up</button>
+    </form>
+</div></div>
+<div class="card"><div class="card-body">
+    <h2 class="h6">History</h2>
+    <?php foreach ($notes as $n): ?>
+    <div class="d-flex gap-2 py-2 border-bottom small"><i class="bi bi-<?= $icons[$n['kind']] ?? 'dot' ?> text-body-secondary"></i>
+        <div class="flex-grow-1"><div style="white-space:pre-line"><?= esc($n['text']) ?></div>
+        <div class="text-body-secondary"><?= date('d M Y, h:i A', strtotime($n['created_at'])) ?><?= $n['owner_name'] ? ' · ' . esc($n['owner_name']) : '' ?></div></div></div>
+    <?php endforeach ?>
+    <?php if (! $notes): ?><p class="small text-body-secondary mb-0">Nothing yet.</p><?php endif ?>
+</div></div>
+</div>
+</div>
+<?= $this->endSection() ?>

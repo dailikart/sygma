@@ -23,6 +23,16 @@ $routes->group('owner', static function ($routes): void {
     $routes->post('companies/(:num)/delete', 'Owner::delete/$1');
     $routes->post('companies/(:num)/demo-reset', 'Owner::demoReset/$1');
     $routes->post('migrate-all', 'Owner::migrateAll');
+    $routes->get('leads', 'OwnerLeads::index');
+    $routes->get('leads/new', 'OwnerLeads::create');
+    $routes->post('leads', 'OwnerLeads::store');
+    $routes->match(['GET', 'POST'], 'leads/settings', 'OwnerLeads::settings');
+    $routes->get('leads/(:num)', 'OwnerLeads::show/$1');
+    $routes->post('leads/(:num)', 'OwnerLeads::update/$1');
+    $routes->post('leads/(:num)/note', 'OwnerLeads::note/$1');
+    $routes->post('leads/(:num)/delete', 'OwnerLeads::delete/$1');
+    $routes->get('webhooks/meta', 'OwnerLeads::metaVerify');
+    $routes->post('webhooks/meta', 'OwnerLeads::meta');
     $routes->get('log', 'Owner::log');
     $routes->get('account', 'Owner::account');
     $routes->post('account', 'Owner::saveAccount');

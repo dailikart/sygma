@@ -215,6 +215,56 @@ eq "deleted: row and all t_moonb_ tables gone" "$(q "select count(*) from saas_c
 eq "company A untouched" "$(q "select count(*) from t_suna_leads where name='Alpha Only Lead'")|$(code "$W/a2" "$SA/admin")" "1|200"
 eq "deleted address is not found any more" "$(curl -s "${RES[@]}" -o /dev/null -w '%{http_code}' "$SB/login")" "404"
 
+section "Owner leads (our own sales: Meta ads, website form, demo, quotation, convert)"
+eq "Leads page" "$(code "$OJ" "$O/owner/leads")" "200"
+r=$(post "$OJ" "$O/owner/leads/new" "$O/owner/leads" -F name="Ravi Kumar" -F company_name="Ravi Solar Works" -F phone="+91 98765 43210" -F email=ravi@ravisolar.test -F source=phone -F city=Madurai -F state=Kerala)
+LID=$(q "select id from saas_leads where name='Ravi Kumar'")
+eq "lead added (phone cleaned, follow-up today)" "$(q "select concat(phone,'|',stage,'|',next_followup) from saas_leads where id=$LID")" "9876543210|new|$D"
+r=$(post "$OJ" "$O/owner/leads/new" "$O/owner/leads" -F name="Ravi again" -F phone=9876543210 -F source=referral -F note="Second call")
+eq "same phone → added to the open lead, not a new one" "$(q "select count(*) from saas_leads")|$(q "select count(*) from saas_lead_notes where lead_id=$LID and kind='enquiry'")" "1|1"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/note" -F kind=call -F text="Interested, wants 5 users" -F next_followup="$(date -d '+2 days' +%F)")
+eq "call note → stage Contacted, next follow-up set" "$(q "select concat(stage,'|',next_followup) from saas_leads where id=$LID")" "contacted|$(date -d '+2 days' +%F)"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F name="Ravi Kumar" -F demo_at="$(date -d '+1 day' +%F)T11:00")
+eq "demo date → Demo scheduled" "$(q "select concat(stage,'|',demo_at) from saas_leads where id=$LID")" "demo_scheduled|$(date -d '+1 day' +%F) 11:00:00"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F stage=demo_given)
+eq "Demo given (date recorded)" "$(q "select concat(stage,'|',demo_given_at is not null) from saas_leads where id=$LID")" "demo_given|1"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F stage=quotation_sent -F quote_plan="Standard yearly" -F quote_users=5 -F quote_amount=36000 -F quote_valid_until="$(date -d '+15 days' +%F)")
+eq "quotation saved, Quotation sent" "$(q "select concat(stage,'|',quote_plan,'|',quote_users,'|',quote_amount,'|',quote_sent_at is not null) from saas_leads where id=$LID")" "quotation_sent|Standard yearly|5|36000.00|1"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F stage=won)
+eq "cannot mark Won by hand (needs a company)" "$(q "select stage from saas_leads where id=$LID")" "quotation_sent"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F stage=lost)
+has "Lost needs a reason" "$(get "$OJ" "$O/owner/leads/$LID")" "reason the lead was lost"
+P=$(get "$OJ" "$O/owner/leads/$LID"); has "history shows the stages" "$P" "Demo given → Quotation sent"; has "…the quotation" "$P" "36,000.00"
+P=$(get "$OJ" "$O/owner/companies/new?lead=$LID"); has "Create company: filled from the lead" "$P" 'value="Ravi Solar Works"'; has "…code from the company name" "$P" 'value="ravisolarwor"'; has "…plan from the quotation" "$P" 'value="Standard yearly"'
+r=$(post "$OJ" "$O/owner/companies/new?lead=$LID" "$O/owner/companies" -F lead_id=$LID -F name="Ravi Solar Works" -F code=ravis -F domain=ravis.test -F state=Kerala -F status=trial -F 'on[leads]=1' -F admin_email=boss@ravis.test -F admin_password='Ravi#2026pw')
+RID=$(q "select id from saas_companies where code='ravis'")
+eq "company created from the lead → lead Won and linked" "$(q "select concat(stage,'|',company_id) from saas_leads where id=$LID")" "won|$RID"
+has "lead page links the company" "$(get "$OJ" "$O/owner/leads/$LID")" "Company: Ravi Solar Works"
+# Meta Lead Ads webhook
+VT=$(get "$OJ" "$O/owner/leads/settings" | grep -o 'font-monospace" readonly value="[0-9a-f]*' | tail -1 | sed 's/.*value="//')
+eq "Meta verify: right token → challenge" "$(curl -s "$O/owner/webhooks/meta?hub.mode=subscribe&hub.verify_token=$VT&hub.challenge=4242")" "4242"
+eq "Meta verify: wrong token refused" "$(curl -s -o /dev/null -w '%{http_code}' "$O/owner/webhooks/meta?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=1")" "403"
+r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppSecret=test-app-secret -F metaGraphUrl=http://127.0.0.1:9/v19.0)
+BODY='{"object":"page","entry":[{"id":"1","time":1,"changes":[{"field":"leadgen","value":{"leadgen_id":"777001","page_id":"1","form_id":"2"}}]}]}'
+SIG="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac test-app-secret | sed 's/.* //')"
+eq "Meta lead: bad signature refused" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'X-Hub-Signature-256: sha256=00' --data "$BODY" "$O/owner/webhooks/meta")" "403"
+has "Meta lead: signed call accepted" "$(curl -s -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" --data "$BODY" "$O/owner/webhooks/meta")" '"added": 1'
+curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" --data "$BODY" "$O/owner/webhooks/meta"
+eq "Meta lead saved once (repeat ignored), source Meta" "$(q "select concat(count(*),'|',min(source),'|',min(stage)) from saas_leads where external_ref='meta:777001'")" "1|meta|new"
+eq "Meta webhook only on the owner address" "$(curl -s "${RES[@]}" -o /dev/null -w '%{http_code}' "$SA/owner/webhooks/meta?hub.mode=subscribe")" "404"
+# Website demo form (book-demo.php) → owner leads
+WOUT=$(cd .. && php -r '$_SERVER["REQUEST_METHOD"]="POST"; $_SERVER["REMOTE_ADDR"]="10.9.9.".rand(1,250); $_POST=["kind"=>"demo","name"=>"Web Visitor","company"=>"Web Solar","phone"=>"9000012345","email"=>"web@websolar.test","type"=>"EPC","volume"=>"10"]; include "book-demo.php";' 2>/dev/null)
+has "website demo form answers ok" "$WOUT" '"ok":true'
+eq "website demo request is a lead (source website)" "$(q "select concat(name,'|',company_name,'|',source,'|',stage) from saas_leads where phone='9000012345'")" "Web Visitor|Web Solar|website|new"
+P=$(get "$OJ" "$O/owner/leads"); has "Leads list shows the website lead" "$P" "Web Visitor"; has "…and the follow-up due counter" "$P" "Follow-up due"
+hasnt "won lead not in the open list" "$P" "Ravi Kumar"
+has "won filter shows it" "$(get "$OJ" "$O/owner/leads?stage=won")" "Ravi Kumar"
+NID=$(q "select id from saas_leads where phone='9000012345'")
+r=$(post "$OJ" "$O/owner/leads/$NID" "$O/owner/leads/$NID/delete")
+eq "lead deleted with its history" "$(q "select count(*) from saas_leads where id=$NID")|$(q "select count(*) from saas_lead_notes where lead_id=$NID")" "0|0"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/delete")
+eq "a lead that became a company is kept" "$(q "select count(*) from saas_leads where id=$LID")" "1"
+
 section "Owner logins and activity"
 r=$(post "$OJ" "$O/owner/account" "$O/owner/account" -F action=add -F name=Partner -F email=partner@sygma.test -F password='Partner#Pw2026')
 eq "second owner login added" "$(ologin "$W/o2" partner@sygma.test 'Partner#Pw2026')" "303 $O/owner"

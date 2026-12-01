@@ -78,7 +78,7 @@ class Filters extends BaseFilters
         'before' => [
             'saasguard', // multi-company: owner address, suspended / expired companies, one company per session
             // 'honeypot',
-            'csrf' => ['except' => ['indiamart/push/*', 'webhooks/*']], // IndiaMART server cannot send a form token; the secret address protects it
+            'csrf' => ['except' => ['indiamart/push/*', 'webhooks/*', 'owner/webhooks/*']], // IndiaMART server cannot send a form token; the secret address protects it
             'featureguard', // modules / options switched off for this company
             // 'invalidchars',
         ],

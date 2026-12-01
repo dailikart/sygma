@@ -2,7 +2,8 @@
 <?= $this->section('content') ?>
 <?php
 $new  = $c === null;
-$v    = static fn (string $k, $d = '') => esc((string) old($k, $c[$k] ?? $d));
+$pre  = $prefill ?? [];
+$v    = static fn (string $k, $d = '') => esc((string) old($k, $c[$k] ?? $pre[$k] ?? $d));
 $offK = $new ? (array) old('off_keys', []) : $off;
 $isOn = static fn (string $k) => $new ? (old('on') === null || isset(old('on')[$k])) : ! in_array($k, $offK, true);
 $states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
@@ -25,7 +26,7 @@ $state = \App\Controllers\Owner::class;
 <?php if (! empty($error)): ?><div class="alert alert-danger">Could not read this company's data: <?= esc($error) ?></div><?php endif ?>
 <div class="row g-3">
 <div class="col-lg-8">
-<form method="post" action="<?= site_url($new ? 'owner/companies' : 'owner/companies/' . $c['id']) ?>" id="companyForm"><?= csrf_field() ?>
+<form method="post" action="<?= site_url($new ? 'owner/companies' : 'owner/companies/' . $c['id']) ?>" id="companyForm"><?= csrf_field() ?><?php if (! empty($pre['lead_id'])): ?><input type="hidden" name="lead_id" value="<?= (int) $pre['lead_id'] ?>"><div class="alert alert-success py-2 small">From lead <a href="<?= site_url('owner/leads/' . (int) $pre['lead_id']) ?>"><?= esc($pre['contact_name'] ?? '') ?></a>: on saving, the lead is marked <b>Won</b> and linked to this company.</div><?php endif ?>
 <div class="card mb-3"><div class="card-body">
     <h2 class="h6 mb-3">Company</h2>
     <div class="row g-2">
@@ -37,7 +38,7 @@ $state = \App\Controllers\Owner::class;
         <div class="col-md-4"><label class="form-label small">Phone</label><input name="phone" class="form-control" value="<?= $v('phone') ?>"></div>
         <div class="col-md-4"><label class="form-label small">Email</label><input type="email" name="email" class="form-control" value="<?= $v('email') ?>"></div>
         <div class="col-md-4"><label class="form-label small">GSTIN</label><input name="gstin" class="form-control text-uppercase" maxlength="15" value="<?= $v('gstin') ?>"></div>
-        <div class="col-md-4"><label class="form-label small">State</label><select name="state" class="form-select"><option value="">—</option><?php foreach ($states as $s): ?><option <?= old('state', $c['state'] ?? 'Tamil Nadu') === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach ?></select></div>
+        <div class="col-md-4"><label class="form-label small">State</label><select name="state" class="form-select"><option value="">—</option><?php foreach ($states as $s): ?><option <?= old('state', $c['state'] ?? $pre['state'] ?? 'Tamil Nadu') === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach ?></select></div>
     </div>
 </div></div>
 <div class="card mb-3"><div class="card-body">

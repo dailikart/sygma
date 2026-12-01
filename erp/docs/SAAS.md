@@ -115,6 +115,26 @@ Inside the demo, users, roles and settings are view-only so the demo keeps worki
 Only companies ticked as **Demo company** are ever reset; every statement of the reset is checked
 to touch only that company's own tables (`t_demo_*`) and its own upload folder.
 
+## Leads: your own sales (owner panel → Leads)
+
+Solar companies who are interested in Sygma Solar Suite, kept in the owner tables (never inside a client company).
+
+| Where leads come from | How |
+|---|---|
+| **Facebook / Instagram Lead Ads** | Leads → **Meta ads setup**: copy the Callback URL (`https://admin.<your-domain>/owner/webhooks/meta`) and Verify token into your Meta app's Webhooks (Page → `leadgen`), paste the App secret and a long-lived Page access token. Each ad form filled arrives within seconds with the ad / campaign name. |
+| **Website** "Book a demo" / "Call me back" | Added by themselves (also still emailed and saved to `sygma-requests/requests.csv`). |
+| **Phone, WhatsApp, referral, IndiaMART, event** | **New lead**. |
+
+The same phone or email as an open lead is not added twice: the enquiry is added to that lead's history.
+
+Stages: **New → Contacted → Demo scheduled → Demo given → Quotation sent → Negotiation → Won** (or **Lost**, with a reason).
+
+- **Follow-ups**: every lead has a next follow-up date; the red counter in the menu shows follow-ups due today or earlier. "Add follow-up" (call / WhatsApp / email / meeting) records what was discussed and the next date.
+- **Demo**: set the demo date and time (stage becomes Demo scheduled); press **Demo given** after it.
+- **Quotation**: plan, users, yearly amount, valid until and notes; **Quotation sent** records the date.
+- **Won – create company**: opens New company filled from the lead (name, code, address, contact, plan, users, quoted amount in notes).
+  When the company is created, the lead becomes **Won** and links to it. A lead is marked Won only this way.
+
 ## After each new version
 
 Merge to main (Git deploy updates the files) → owner panel → **Database updates for all**.

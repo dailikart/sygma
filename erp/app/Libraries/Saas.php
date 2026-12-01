@@ -272,6 +272,7 @@ class Saas
             $forge->addUniqueKey('email');
             $forge->createTable(self::T_OWNERS, true);
         }
+        \App\Libraries\OwnerLeads::install($db, $forge);
         if (! $db->tableExists(self::T_LOG, false)) {
             $forge->addField([
                 'id'         => ['type' => 'INT', 'unsigned' => true, 'auto_increment' => true],
@@ -640,7 +641,7 @@ class Saas
             $short = substr($c['t'], strlen($prefix));
             $iv    = in_array($short, $monthly, true) ? ($months > 0 ? $months . ' MONTH' : null) : $days . ' DAY';
             if ($iv) {
-                $db->query('UPDATE `' . $c['t'] . '` SET `' . $c['c'] . '` = DATE_ADD(`' . $c['c'] . '`, INTERVAL ' . $iv . ') WHERE `' . $c['c'] . '` IS NOT NULL');
+                $db->query('UPDATE `' . $c['t'] . '` SET `' . $c['c'] . '` = DATE_ADD(`' . $c['c'] . '`, INTERVAL ' . $iv . ') WHERE `' . $c['c'] . '` IS NOT NULL ORDER BY `' . $c['c'] . '` DESC'); // newest first: a unique month never meets a row not yet moved
             }
         }
     }

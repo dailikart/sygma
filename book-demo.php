@@ -104,7 +104,16 @@ fputcsv($fh, array_map(static fn ($v) => preg_match('/^[=+\-@]/', $v) && ! preg_
 flock($fh, LOCK_UN);
 fclose($fh);
 
-// 2. Email.
+// 2. Owner panel → Leads (multi-company install only; never stops the form if it fails).
+if ($kind !== 'newsletter') {
+    try {
+        ownerLead($row);
+    } catch (Throwable $e) {
+        error_log('book-demo owner lead: ' . $e->getMessage());
+    }
+}
+
+// 3. Email.
 $titles  = ['demo' => 'Demo request', 'callback' => 'Callback request', 'newsletter' => 'Newsletter sign-up'];
 $subject = $titles[$kind] . ' – ' . ($row['company'] ?: ($row['name'] ?: ($row['phone'] ?: $row['email'])));
 $lines   = [];
@@ -124,3 +133,55 @@ if ($emailOk) {
 $mailed = @mail(NOTIFY_TO, '=?UTF-8?B?' . base64_encode($subject) . '?=', implode("\n", $lines) . "\n\nAll requests: File Manager → sygma-requests/requests.csv\n", implode("\r\n", $headers));
 
 answer(200, ['ok' => true, 'emailed' => (bool) $mailed]);
+
+/** Adds the request to the owner panel's Leads (table saas_leads), using the ERP's own .env. */
+function ownerLead(array $row): void
+{
+    $env = __DIR__ . '/erp/.env';
+    if (! is_file($env)) {
+        return;
+    }
+    $e = [];
+    foreach (file($env, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        if (preg_match('/^\s*([A-Za-z0-9_.]+)\s*=\s*(.*?)\s*$/', $line, $m) && ! str_starts_with(trim($line), '#')) {
+            $v = $m[2];
+            if (preg_match('/^([\'"])(.*)\1/', $v, $q)) {
+                $v = $q[2];
+            } else {
+                $v = trim(preg_replace('/\s+#.*$/', '', $v));
+            }
+            $e[$m[1]] = $v;
+        }
+    }
+    if (! in_array(strtolower($e['saas.enabled'] ?? ''), ['true', '1', 'yes', 'on'], true) || empty($e['database.default.database'])) {
+        return;
+    }
+    $pdo = new PDO('mysql:host=' . ($e['database.default.hostname'] ?? 'localhost') . ';port=' . ($e['database.default.port'] ?? 3306) . ';dbname=' . $e['database.default.database'] . ';charset=utf8mb4',
+        $e['database.default.username'] ?? '', $e['database.default.password'] ?? '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
+    if (! $pdo->query("SHOW TABLES LIKE 'saas_leads'")->fetch()) {
+        return;
+    }
+    $now   = date('Y-m-d H:i:s');
+    $phone = preg_replace('/\D/', '', $row['phone']);
+    $phone = strlen($phone) > 10 ? substr($phone, -10) : $phone;
+    $about = trim(($row['kind'] === 'callback' ? 'Asked for a call back' : 'Asked for a demo') . ' on the website'
+        . ($row['type'] !== '' ? "\nBusiness: " . $row['type'] : '') . ($row['volume'] !== '' ? "\nProjects / month: " . $row['volume'] : ''));
+    $open = null;
+    if ($phone !== '' || $row['email'] !== '') {
+        $st = $pdo->prepare("SELECT id FROM saas_leads WHERE stage NOT IN ('won','lost') AND ((phone <> '' AND phone = ?) OR (email <> '' AND email = ?)) ORDER BY id DESC LIMIT 1");
+        $st->execute([$phone, strtolower($row['email'])]);
+        $open = $st->fetchColumn() ?: null;
+    }
+    if ($open) {
+        $pdo->prepare('UPDATE saas_leads SET next_followup = ?, updated_at = ? WHERE id = ?')->execute([date('Y-m-d'), $now, $open]);
+        $pdo->prepare("INSERT INTO saas_lead_notes (lead_id, kind, text, created_at) VALUES (?, 'enquiry', ?, ?)")->execute([$open, "Enquired again (Website demo form)\n" . $about, $now]);
+
+        return;
+    }
+    $pdo->prepare("INSERT INTO saas_leads (name, company_name, phone, email, source, stage, interest, next_followup, notes, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'website', 'new', ?, ?, ?, ?, ?)")->execute([
+        $row['name'] !== '' ? $row['name'] : ($row['company'] !== '' ? $row['company'] : ($phone ?: 'Website enquiry')), $row['company'] ?: null, $phone ?: null,
+        strtolower($row['email']) ?: null, $row['type'] ?: null, date('Y-m-d'), $about, $now, $now]);
+    $id = $pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO saas_lead_notes (lead_id, kind, text, created_at) VALUES (?, 'created', ?, ?)")->execute([$id, 'Lead from Website demo form', $now]);
+}

@@ -278,6 +278,8 @@ QID=$(q "select id from saas_quotes where lead_id=$QL")
 eq "quotation saved: number, totals (25000+4000+3000, 18% GST)" "$(q "select concat(quote_no like 'SQ/%/0001','|',subtotal,'|',gst,'|',total,'|',status) from saas_quotes where id=$QID")" "1|32000.00|5760.00|37760.00|draft"
 P=$(get "$OJ" "$O/owner/quotes/$QID"); has "quotation page: other state → IGST" "$P" "IGST"; has "…customer link" "$P" "/owner/q/"
 eq "quotation PDF" "$(c "$OJ" -o "$W/q.pdf" -w '%{http_code} %{content_type}' "$O/owner/quotes/$QID/pdf")" "200 application/pdf"
+[ -n "${KEEP_PDF:-}" ] && cp "$W/q.pdf" "$KEEP_PDF"
+has "quotation page: print preview" "$(get "$OJ" "$O/owner/quotes/$QID")" "Print preview"
 WA=$(post "$OJ" "$O/owner/quotes/$QID" "$O/owner/quotes/$QID/whatsapp"); has "Send on WhatsApp → wa.me with the customer's number" "$WA" "https://wa.me/919000077777?text="
 eq "sent: quotation status, lead stage Quotation sent" "$(q "select status from saas_quotes where id=$QID")|$(q "select stage from saas_leads where id=$QL")" "sent|quotation_sent"
 TOK=$(q "select token from saas_quotes where id=$QID")

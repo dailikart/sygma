@@ -10,7 +10,12 @@
 </div>
 <div class="row g-3">
 <div class="col-lg-7">
-<div class="card"><div class="card-body">
+<div class="card mb-3 d-none d-md-block"><div class="card-body p-2">
+    <div class="d-flex align-items-center gap-2 mb-2 px-1"><span class="small fw-semibold me-auto"><i class="bi bi-printer"></i> Print preview</span>
+        <a class="btn btn-sm btn-outline-secondary" target="_blank" href="<?= site_url('owner/quotes/' . $q['id'] . '/pdf') ?>"><i class="bi bi-box-arrow-up-right"></i> Open / print</a></div>
+    <iframe src="<?= site_url('owner/quotes/' . $q['id'] . '/pdf') ?>#view=FitH&toolbar=1" title="Quotation preview" style="width:100%;height:1050px;border:1px solid #e7e5e4;border-radius:6px;background:#fff"></iframe>
+</div></div>
+<div class="card d-md-none"><div class="card-body">
     <div class="small text-muted">To</div>
     <div class="fw-semibold"><?= esc($q['to_name']) ?><?= $q['to_company'] ? ', ' . esc($q['to_company']) : '' ?></div>
     <div class="small text-muted mb-3"><?= esc(implode(' · ', array_filter([$q['to_phone'], $q['to_email'], $q['to_address']]))) ?></div>
@@ -18,7 +23,7 @@
         <thead><tr><th>Description</th><th class="text-end">Qty</th><th class="text-end">Rate</th><th class="text-end">Amount</th></tr></thead>
         <?php foreach ($lines as $l): ?><tr><td><?= esc($l['d']) ?></td><td class="text-end"><?= rtrim(rtrim(number_format($l['qty'], 2), '0'), '.') ?></td><td class="text-end">₹<?= number_format($l['rate'], 2) ?></td><td class="text-end">₹<?= number_format($l['amt'], 2) ?></td></tr><?php endforeach ?>
         <tr><td colspan="3" class="text-end">Subtotal</td><td class="text-end">₹<?= number_format((float) $q['subtotal'], 2) ?></td></tr>
-        <?php foreach (\App\Libraries\OwnerBilling::taxSplit((float) $q['gst'], $q['to_state']) as $t => $a): ?><tr><td colspan="3" class="text-end"><?= $t ?> <?= rtrim(rtrim(number_format((float) $q['gst_rate'] / ($t === 'IGST' ? 1 : 2), 2), '0'), '.') ?>%</td><td class="text-end">₹<?= number_format($a, 2) ?></td></tr><?php endforeach ?>
+        <?php foreach ((float) $q['gst'] > 0 ? \App\Libraries\OwnerBilling::taxSplit((float) $q['gst'], $q['to_state']) : [] as $t => $a): ?><tr><td colspan="3" class="text-end"><?= $t ?> <?= rtrim(rtrim(number_format((float) $q['gst_rate'] / ($t === 'IGST' ? 1 : 2), 2), '0'), '.') ?>%</td><td class="text-end">₹<?= number_format($a, 2) ?></td></tr><?php endforeach ?>
         <tr class="fw-bold"><td colspan="3" class="text-end">Total</td><td class="text-end">₹<?= number_format((float) $q['total'], 2) ?></td></tr>
     </table>
     <?php if ((float) $q['yearly_fee'] > 0): ?><p class="small mb-1">From the second year: <b>₹<?= number_format((float) $q['yearly_fee'] * (1 + (float) $q['gst_rate'] / 100), 2) ?></b> per year incl. GST.</p><?php endif ?>

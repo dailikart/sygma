@@ -22,7 +22,7 @@ $closed = in_array($l['stage'], ['won', 'lost'], true); ?>
 <?php endif ?>
 <div class="row g-3">
 <div class="col-lg-7">
-<form method="post" action="<?= site_url('owner/leads/' . $l['id']) ?>"><?= csrf_field() ?>
+<form method="post" action="<?= site_url('owner/leads/' . $l['id']) ?>" autocomplete="off"><?= csrf_field() ?>
 <div class="card mb-3"><div class="card-body">
     <h2 class="h6">Contact</h2>
     <div class="row g-2">
@@ -54,17 +54,6 @@ $closed = in_array($l['stage'], ['won', 'lost'], true); ?>
     </div>
 </div></div>
 <div class="card mb-3"><div class="card-body">
-    <h2 class="h6">Quotation</h2>
-    <div class="row g-2">
-        <div class="col-md-5"><label class="form-label small">Plan</label><input name="quote_plan" class="form-control form-control-sm" value="<?= $v('quote_plan') ?>" placeholder="e.g. Standard – yearly"></div>
-        <div class="col-md-3"><label class="form-label small">Users</label><input type="number" min="1" name="quote_users" class="form-control form-control-sm" value="<?= $v('quote_users') ?>"></div>
-        <div class="col-md-4"><label class="form-label small">Amount ₹ (per year)</label><input type="number" step="0.01" min="0" name="quote_amount" class="form-control form-control-sm" value="<?= $v('quote_amount') ?>"></div>
-        <div class="col-md-5"><label class="form-label small">Valid until</label><input type="date" name="quote_valid_until" class="form-control form-control-sm" value="<?= $v('quote_valid_until') ?>"></div>
-        <div class="col-md-7 small align-self-end pb-1"><?= $l['quote_sent_at'] ? 'Sent on ' . date('d M Y', strtotime($l['quote_sent_at'])) : '' ?></div>
-        <div class="col-12"><label class="form-label small">Quotation notes (modules, discount, terms)</label><textarea name="quote_note" rows="2" class="form-control form-control-sm"><?= $v('quote_note') ?></textarea></div>
-    </div>
-</div></div>
-<div class="card mb-3"><div class="card-body">
     <label class="form-label small">Notes</label><textarea name="notes" rows="3" class="form-control form-control-sm"><?= $v('notes') ?></textarea>
 </div></div>
 <button class="btn btn-primary">Save</button>
@@ -74,6 +63,14 @@ $closed = in_array($l['stage'], ['won', 'lost'], true); ?>
 <?php endif ?>
 </div>
 <div class="col-lg-5">
+<div class="card mb-3"><div class="card-body">
+    <div class="d-flex align-items-center mb-2"><h2 class="h6 mb-0 me-auto">Quotations</h2><a class="btn btn-sm btn-primary" href="<?= site_url('owner/quotes/new?lead=' . $l['id']) ?>"><i class="bi bi-plus-lg"></i> New quotation</a></div>
+    <?php $qb = ['draft' => 'secondary', 'sent' => 'primary', 'accepted' => 'success', 'declined' => 'dark']; foreach ($quotes as $qt): ?>
+    <a class="d-flex justify-content-between small py-1 border-bottom text-decoration-none" href="<?= site_url('owner/quotes/' . $qt['id']) ?>"><span><?= esc($qt['quote_no']) ?> · <?= esc((string) $qt['plan']) ?></span>
+        <span>₹<?= number_format((float) $qt['total']) ?> <span class="badge text-bg-<?= $qb[$qt['status']] ?? 'secondary' ?>"><?= ucfirst($qt['status']) ?></span><?= $qt['viewed_at'] ? ' <i class="bi bi-eye text-muted" title="Opened"></i>' : '' ?></span></a>
+    <?php endforeach ?>
+    <?php if (! $quotes): ?><p class="small text-muted mb-0">No quotation yet. <b>New quotation</b> makes a PDF and a link to send on WhatsApp or email; the customer can accept it online.</p><?php endif ?>
+</div></div>
 <div class="card mb-3"><div class="card-body">
     <h2 class="h6">Add follow-up</h2>
     <form method="post" action="<?= site_url('owner/leads/' . $l['id'] . '/note') ?>"><?= csrf_field() ?>

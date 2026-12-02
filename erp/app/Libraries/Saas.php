@@ -273,6 +273,7 @@ class Saas
             $forge->createTable(self::T_OWNERS, true);
         }
         \App\Libraries\OwnerLeads::install($db, $forge);
+        \App\Libraries\OwnerBilling::install($db, $forge);
         if (! $db->tableExists(self::T_LOG, false)) {
             $forge->addField([
                 'id'         => ['type' => 'INT', 'unsigned' => true, 'auto_increment' => true],
@@ -343,6 +344,8 @@ class Saas
             'max_users' => ($d['max_users'] ?? '') !== '' ? (int) $d['max_users'] : null, 'expires_on' => ($d['expires_on'] ?? '') ?: null,
             'contact_name' => ($d['contact_name'] ?? '') ?: null, 'phone' => ($d['phone'] ?? '') ?: null, 'email' => ($d['email'] ?? '') ?: null,
             'gstin' => strtoupper(trim((string) ($d['gstin'] ?? ''))) ?: null, 'state' => ($d['state'] ?? '') ?: null, 'notes' => ($d['notes'] ?? '') ?: null,
+            'yearly_fee' => is_numeric($d['yearly_fee'] ?? null) ? round((float) $d['yearly_fee'], 2) : null,
+            'billing_months' => in_array($bm = (int) ($d['billing_months'] ?? 12), [1, 3, 6, 12, 24, 36], true) ? $bm : 12,
             'created_at' => $now, 'updated_at' => $now,
         ]);
         $company = self::find((int) self::db()->insertID());

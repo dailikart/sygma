@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\Features;
+use App\Libraries\OwnerBilling;
 use App\Libraries\OwnerLeads;
 use App\Libraries\Saas;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -83,6 +84,11 @@ class Owner extends BaseController
         if ($r = $this->guard()) {
             return $r;
         }
+        try {
+            OwnerBilling::runReminders(); // once a day, on the first visit (the saas:remind cron does the same)
+        } catch (\Throwable $e) {
+            log_message('error', 'Renewal reminders: ' . $e->getMessage());
+        }
         $list   = Saas::companies();
         $today  = date('Y-m-d');
         $soon   = date('Y-m-d', strtotime('+15 days'));
@@ -126,6 +132,13 @@ class Owner extends BaseController
                 $prefill = ['lead_id' => $l['id'], 'name' => $l['company_name'] ?: $l['name'], 'code' => $code, 'domain' => $base !== '' && strlen($code) > 1 ? $code . '.' . $base : '',
                     'contact_name' => $l['name'], 'phone' => $l['phone'], 'email' => $l['email'], 'plan' => $l['quote_plan'], 'max_users' => $l['quote_users'],
                     'notes' => trim('From lead #' . $l['id'] . ($l['quote_amount'] !== null ? ' – quoted ₹' . number_format((float) $l['quote_amount'], 2) : '') . ($l['quote_note'] ? "\n" . $l['quote_note'] : ''))];
+                $qt = Saas::db()->table(OwnerBilling::T_QUOTES)->where('lead_id', $l['id'])->orderBy("status = 'accepted'", 'DESC', false)->orderBy('id', 'DESC')->get()->getRowArray();
+                if ($qt) {
+                    $prefill = array_merge($prefill, ['plan' => $qt['plan'] ?: $prefill['plan'], 'max_users' => $qt['users'] ?: $prefill['max_users'],
+                        'yearly_fee' => (float) $qt['yearly_fee'] > 0 ? $qt['yearly_fee'] : null, 'gstin' => $qt['to_gstin'], 'expires_on' => date('Y-m-d', strtotime('+1 year -1 day')),
+                        'email' => $prefill['email'] ?: $qt['to_email']]);
+                    $prefill['notes'] = 'From lead #' . $l['id'] . ', quotation ' . $qt['quote_no'] . ' (' . $qt['status'] . '): setup ₹' . number_format((float) $qt['setup_fee'], 2) . ', yearly ₹' . number_format((float) $qt['yearly_fee'], 2) . ' + GST';
+                }
                 if ($l['state']) {
                     $prefill['state'] = $l['state'];
                 }
@@ -181,7 +194,10 @@ class Owner extends BaseController
         $log = Saas::db()->table(Saas::T_LOG . ' l')->select('l.*, o.name AS owner')->join(Saas::T_OWNERS . ' o', 'o.id = l.owner_id', 'left')
             ->where('l.company_id', $c['id'])->orderBy('l.id', 'DESC')->limit(30)->get()->getResultArray();
 
-        return $this->page('owner/form', ['c' => $c, 'catalogue' => Features::config()->catalogue, 'base' => (string) env('saas.baseDomain', ''), 'log' => $log] + $info);
+        $payments = Saas::db()->table(OwnerBilling::T_PAYMENTS)->where('company_id', $c['id'])->orderBy('id', 'DESC')->get()->getResultArray();
+
+        return $this->page('owner/form', ['c' => $c, 'catalogue' => Features::config()->catalogue, 'base' => (string) env('saas.baseDomain', ''), 'log' => $log,
+            'payments' => $payments, 'biz' => OwnerBilling::biz()] + $info);
     }
 
     public function update($id)
@@ -207,6 +223,8 @@ class Owner extends BaseController
             'contact_name' => ($p['contact_name'] ?? '') ?: null, 'phone' => ($p['phone'] ?? '') ?: null, 'email' => ($p['email'] ?? '') ?: null,
             'gstin' => strtoupper(trim((string) ($p['gstin'] ?? ''))) ?: null, 'state' => ($p['state'] ?? '') ?: null, 'notes' => ($p['notes'] ?? '') ?: null,
             'is_demo' => empty($p['is_demo']) ? 0 : 1,
+            'yearly_fee' => is_numeric($p['yearly_fee'] ?? null) ? round((float) $p['yearly_fee'], 2) : null,
+            'billing_months' => in_array($bm = (int) ($p['billing_months'] ?? 12), [1, 3, 6, 12, 24, 36], true) ? $bm : 12,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
         Saas::db()->table(Saas::T_COMPANIES)->where('id', $c['id'])->update($row);
@@ -218,7 +236,7 @@ class Owner extends BaseController
             return $old;
         });
         $changes = [];
-        foreach (['status', 'plan', 'max_users', 'expires_on', 'domain', 'alt_domain'] as $k) {
+        foreach (['status', 'plan', 'max_users', 'expires_on', 'domain', 'alt_domain', 'yearly_fee'] as $k) {
             if ((string) $c[$k] !== (string) $row[$k]) {
                 $changes[] = "{$k}: " . ($c[$k] ?: '–') . ' → ' . ($row[$k] ?: '–');
             }

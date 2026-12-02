@@ -280,7 +280,14 @@ P=$(get "$OJ" "$O/owner/quotes/$QID"); has "quotation page: other state → IGST
 eq "quotation PDF" "$(c "$OJ" -o "$W/q.pdf" -w '%{http_code} %{content_type}' "$O/owner/quotes/$QID/pdf")" "200 application/pdf"
 [ -n "${KEEP_PDF:-}" ] && cp "$W/q.pdf" "$KEEP_PDF"
 has "quotation page: print preview" "$(get "$OJ" "$O/owner/quotes/$QID")" "Print preview"
+has "lead list: quotation shown as draft until sent" "$(get "$OJ" "$O/owner/leads")" "Draft – not sent"
 WA=$(post "$OJ" "$O/owner/quotes/$QID" "$O/owner/quotes/$QID/whatsapp"); has "Send on WhatsApp → wa.me with the customer's number" "$WA" "https://wa.me/919000077777?text="
+r=$(post "$OJ" "$O/owner/leads/new" "$O/owner/leads" -F name="Hand Sent" -F phone=9000066666 -F source=phone)
+HL=$(q "select id from saas_leads where phone='9000066666'")
+r=$(post "$OJ" "$O/owner/quotes/new?lead=$HL" "$O/owner/quotes" -F lead_id=$HL -F to_name="Hand Sent" -F setup_fee=1000 -F gst_rate=18)
+HQ=$(q "select id from saas_quotes where lead_id=$HL")
+r=$(post "$OJ" "$O/owner/quotes/$HQ" "$O/owner/quotes/$HQ/status" -F status=sent)
+eq "mark as sent by hand → quotation sent, lead Quotation sent" "$(q "select status from saas_quotes where id=$HQ")|$(q "select stage from saas_leads where id=$HL")" "sent|quotation_sent"
 eq "sent: quotation status, lead stage Quotation sent" "$(q "select status from saas_quotes where id=$QID")|$(q "select stage from saas_leads where id=$QL")" "sent|quotation_sent"
 TOK=$(q "select token from saas_quotes where id=$QID")
 P=$(curl -s -c "$W/cust" -b "$W/cust" "$O/owner/q/$TOK"); has "customer link opens without login" "$P" "37,760.00"; has "…shows the accept form" "$P" "I accept"

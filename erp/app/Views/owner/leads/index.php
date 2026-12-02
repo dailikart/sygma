@@ -30,7 +30,7 @@
     <td><?= esc(L::SOURCES[$l['source']] ?? $l['source']) ?><?php if ($l['campaign']): ?><div class="text-body-secondary text-truncate" style="max-width:180px"><?= esc($l['campaign']) ?></div><?php endif ?></td>
     <td><span class="badge text-bg-<?= $S[$l['stage']][1] ?? 'secondary' ?>"><?= esc($S[$l['stage']][0] ?? $l['stage']) ?></span></td>
     <td class="text-nowrap"><?= $l['demo_given_at'] ? 'Given ' . date('d M', strtotime($l['demo_given_at'])) : ($l['demo_at'] ? date('d M, h:i A', strtotime($l['demo_at'])) : '—') ?></td>
-    <td class="text-nowrap"><?= $l['quote_amount'] !== null ? '₹' . number_format((float) $l['quote_amount']) : '—' ?></td>
+    <td class="text-nowrap"><?php if ($qt = $qs[$l['id']] ?? null): ?>₹<?= number_format((float) $qt['total']) ?> <span class="badge text-bg-<?= ['draft' => 'secondary', 'sent' => 'primary', 'accepted' => 'success', 'declined' => 'dark'][$qt['status']] ?? 'secondary' ?>"><?= $qt['status'] === 'draft' ? 'Draft – not sent' : ucfirst($qt['status']) ?></span><?php elseif ($l['quote_amount'] !== null): ?>₹<?= number_format((float) $l['quote_amount']) ?><?php else: ?>—<?php endif ?></td>
     <td class="text-nowrap <?= $fu && $fu < $today && ! in_array($l['stage'], ['won', 'lost'], true) ? 'text-danger fw-semibold' : ($fu === $today ? 'text-warning-emphasis fw-semibold' : '') ?>"><?= $fu ? ($fu === $today ? 'Today' : date('d M Y', strtotime($fu))) : '—' ?></td>
 </tr>
 <?php endforeach ?>

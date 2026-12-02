@@ -12,9 +12,12 @@
     .r, table.lines th.r { text-align: right; } .muted { color: #78716c; } .tot td { font-weight: bold; font-size: 10.5pt; border-top: 2px solid #1c1917; }
     .small { font-size: 8.5pt; line-height: 1.5; }
 </style>
-<table class="hd" width="100%"><tr>
-    <td width="60%"><img src="<?= FCPATH ?>logo-sm.png" style="height:44px"> <span style="font-size:14pt;font-weight:bold;vertical-align:middle"><?= esc($biz['bizName']) ?></span>
-        <div class="biz"><?= nl2br(esc($biz['bizAddress'])) ?><?= $biz['bizState'] ? '<br>' . esc($biz['bizState']) : '' ?>
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#1c1917"><tr>
+    <td style="padding:10px 12px;vertical-align:middle"><img src="<?= FCPATH ?>logo-sm.png" style="height:46px;vertical-align:middle"> <img src="<?= FCPATH ?>wordmark-light.png" style="height:34px;vertical-align:middle"></td>
+    <td style="padding:10px 12px;text-align:right;vertical-align:middle;color:#fff;font-size:9pt"><span style="font-size:15pt;font-weight:bold;color:#fbbf24"><?= esc($title) ?></span><br><b><?= esc($no) ?></b><br>Date: <?= date('d M Y', strtotime($date)) ?></td>
+</tr></table>
+<table class="hd" width="100%" style="margin-top:8px"><tr>
+    <td><span style="font-size:12pt;font-weight:bold"><?= esc($biz['bizName']) ?></span>
+        <div class="biz"><?= nl2br(esc($biz['bizAddress'])) ?><?= $biz['bizState'] && stripos((string) $biz['bizAddress'], (string) $biz['bizState']) === false ? '<br>' . esc($biz['bizState']) : '' ?>
             <?= $biz['bizGstin'] ? '<br>GSTIN: ' . esc($biz['bizGstin']) : '' ?><?= $biz['bizPhone'] ? '<br>Phone: ' . esc($biz['bizPhone']) : '' ?><?= $biz['bizEmail'] ? ' · ' . esc($biz['bizEmail']) : '' ?></div></td>
-    <td width="40%" class="meta"><h1><?= esc($title) ?></h1><b><?= esc($no) ?></b><br>Date: <?= date('d M Y', strtotime($date)) ?></td>
 </tr></table>

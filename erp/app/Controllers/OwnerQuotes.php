@@ -159,6 +159,11 @@ class OwnerQuotes extends Owner
         if (! in_array($to, ['accepted', 'declined', 'sent'], true)) {
             return redirect()->back();
         }
+        if ($to === 'sent') {
+            B::markSent($q, 'hand (PDF / link shared by ' . $this->me['name'] . ')', (int) $this->me['id']);
+
+            return redirect()->to(site_url('owner/quotes/' . $q['id']))->with('message', 'Marked as sent. The lead is now "Quotation sent", follow-up in 2 days.');
+        }
         $this->setStatus($q, $to, 'marked by ' . $this->me['name'], (int) $this->me['id']);
 
         return redirect()->to(site_url('owner/quotes/' . $q['id']))->with('message', 'Quotation marked ' . $to . '.');

@@ -37,7 +37,13 @@ class OwnerLeads extends Owner
         }
         $leads = $b->orderBy('next_followup IS NULL', '', false)->orderBy('next_followup', 'ASC')->orderBy('id', 'DESC')->limit(500)->get()->getResultArray();
 
-        return $this->page('owner/leads/index', ['leads' => $leads, 'counts' => L::counts(), 'stage' => $stage, 'q' => $q, 'source' => (string) ($g['source'] ?? ''), 'title' => 'Leads']);
+        $qs = [];
+        if ($leads) {
+            foreach (Saas::db()->table(\App\Libraries\OwnerBilling::T_QUOTES)->select('lead_id, status, total, quote_no')->whereIn('lead_id', array_column($leads, 'id'))->orderBy('id')->get()->getResultArray() as $r) {
+                $qs[$r['lead_id']] = $r; // latest quotation of each lead
+            }
+        }
+        return $this->page('owner/leads/index', ['leads' => $leads, 'qs' => $qs, 'counts' => L::counts(), 'stage' => $stage, 'q' => $q, 'source' => (string) ($g['source'] ?? ''), 'title' => 'Leads']);
     }
 
     public function create()

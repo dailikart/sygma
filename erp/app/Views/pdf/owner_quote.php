@@ -11,7 +11,7 @@ echo view('pdf/_owner_head', ['biz' => $biz, 'title' => 'QUOTATION', 'no' => $q[
     <tr><th width="6%">#</th><th>Description</th><th class="r" width="8%">Qty</th><th class="r" width="16%">Rate</th><th class="r" width="18%">Amount</th></tr>
     <?php foreach ($lines as $i => $l): ?><tr><td><?= $i + 1 ?></td><td><?= esc($l['d']) ?></td><td class="r"><?= rtrim(rtrim(number_format($l['qty'], 2), '0'), '.') ?></td><td class="r"><?= number_format($l['rate'], 2) ?></td><td class="r"><?= number_format($l['amt'], 2) ?></td></tr><?php endforeach ?>
     <tr><td colspan="4" class="r">Subtotal</td><td class="r"><?= number_format((float) $q['subtotal'], 2) ?></td></tr>
-    <?php foreach (B::taxSplit((float) $q['gst'], $q['to_state']) as $t => $a): ?><tr><td colspan="4" class="r"><?= $t ?> @ <?= rtrim(rtrim(number_format((float) $q['gst_rate'] / ($t === 'IGST' ? 1 : 2), 2), '0'), '.') ?>%</td><td class="r"><?= number_format($a, 2) ?></td></tr><?php endforeach ?>
+    <?php foreach ((float) $q['gst'] > 0 ? B::taxSplit((float) $q['gst'], $q['to_state']) : [] as $t => $a): ?><tr><td colspan="4" class="r"><?= $t ?> @ <?= rtrim(rtrim(number_format((float) $q['gst_rate'] / ($t === 'IGST' ? 1 : 2), 2), '0'), '.') ?>%</td><td class="r"><?= number_format($a, 2) ?></td></tr><?php endforeach ?>
     <tr class="tot"><td colspan="4" class="r">Total (₹)</td><td class="r"><?= number_format((float) $q['total'], 2) ?></td></tr>
 </table>
 <?php if ((float) $q['yearly_fee'] > 0): ?><p class="small">From the second year, only the yearly subscription: <b>₹<?= number_format((float) $q['yearly_fee'] * (1 + (float) $q['gst_rate'] / 100), 2) ?></b> per year including GST.</p><?php endif ?>

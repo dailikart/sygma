@@ -21,7 +21,7 @@
             <thead class="table-light"><tr><th>Description</th><th class="text-end">Amount</th></tr></thead>
             <?php foreach ($lines as $l): ?><tr><td><?= esc($l['d']) ?><?= $l['qty'] != 1 ? ' × ' . rtrim(rtrim(number_format($l['qty'], 2), '0'), '.') : '' ?></td><td class="text-end text-nowrap">₹<?= number_format($l['amt'], 2) ?></td></tr><?php endforeach ?>
             <tr><td class="text-end">Subtotal</td><td class="text-end text-nowrap">₹<?= number_format((float) $q['subtotal'], 2) ?></td></tr>
-            <?php foreach (B::taxSplit((float) $q['gst'], $q['to_state']) as $t => $a): ?><tr><td class="text-end"><?= $t ?></td><td class="text-end text-nowrap">₹<?= number_format($a, 2) ?></td></tr><?php endforeach ?>
+            <?php foreach ((float) $q['gst'] > 0 ? B::taxSplit((float) $q['gst'], $q['to_state']) : [] as $t => $a): ?><tr><td class="text-end"><?= $t ?></td><td class="text-end text-nowrap">₹<?= number_format($a, 2) ?></td></tr><?php endforeach ?>
             <tr class="fw-bold fs-5"><td class="text-end">Total</td><td class="text-end text-nowrap">₹<?= number_format((float) $q['total'], 2) ?></td></tr>
         </table></div>
         <?php if ((float) $q['yearly_fee'] > 0): ?><p class="small">From the second year: <b>₹<?= number_format((float) $q['yearly_fee'] * (1 + (float) $q['gst_rate'] / 100), 2) ?></b> per year including GST.</p><?php endif ?>

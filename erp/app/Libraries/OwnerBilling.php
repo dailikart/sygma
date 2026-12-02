@@ -195,7 +195,7 @@ class OwnerBilling
             'to_state' => self::s($p['to_state'] ?? null, 60), 'plan' => self::s($p['plan'] ?? null, 100),
             'users' => (int) ($p['users'] ?? 0) > 0 ? (int) $p['users'] : null,
             'setup_fee' => max(0, round((float) ($p['setup_fee'] ?? 0), 2)), 'yearly_fee' => max(0, round((float) ($p['yearly_fee'] ?? 0), 2)),
-            'items' => $items ? json_encode($items) : null, 'gst_rate' => max(0, min(28, (float) ($p['gst_rate'] ?? 18))),
+            'items' => $items ? json_encode($items) : null, 'gst_rate' => max(0, min(28, (float) (is_numeric($p['gst_rate'] ?? null) ? $p['gst_rate'] : self::biz()['gstRate']))),
             'valid_until' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($p['valid_until'] ?? '')) ? $p['valid_until'] : null,
             'modules' => self::s($p['modules'] ?? null, 2000), 'terms' => self::s($p['terms'] ?? null, 4000), 'updated_at' => date('Y-m-d H:i:s'),
         ];

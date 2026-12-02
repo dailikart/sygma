@@ -10,7 +10,7 @@ echo view('pdf/_owner_head', ['biz' => $biz, 'title' => 'TAX INVOICE', 'no' => $
 <table class="lines">
     <tr><th width="6%">#</th><th>Description</th><th width="12%">SAC</th><th class="r" width="20%">Amount</th></tr>
     <tr><td>1</td><td><?= esc((string) $p['description']) ?></td><td>998314</td><td class="r"><?= number_format((float) $p['amount'], 2) ?></td></tr>
-    <?php foreach (B::taxSplit((float) $p['gst'], $c['state']) as $t => $a): ?><tr><td colspan="3" class="r"><?= $t ?> @ <?= rtrim(rtrim(number_format((float) $p['gst_rate'] / ($t === 'IGST' ? 1 : 2), 2), '0'), '.') ?>%</td><td class="r"><?= number_format($a, 2) ?></td></tr><?php endforeach ?>
+    <?php foreach ((float) $p['gst'] > 0 ? B::taxSplit((float) $p['gst'], $c['state']) : [] as $t => $a): ?><tr><td colspan="3" class="r"><?= $t ?> @ <?= rtrim(rtrim(number_format((float) $p['gst_rate'] / ($t === 'IGST' ? 1 : 2), 2), '0'), '.') ?>%</td><td class="r"><?= number_format($a, 2) ?></td></tr><?php endforeach ?>
     <tr class="tot"><td colspan="3" class="r">Total (₹)</td><td class="r"><?= number_format((float) $p['total'], 2) ?></td></tr>
 </table>
 <p class="small"><b>Received with thanks.</b><?= $p['note'] ? ' ' . esc($p['note']) : '' ?></p>

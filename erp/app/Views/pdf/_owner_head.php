@@ -9,7 +9,7 @@
     table.lines { width: 100%; border-collapse: collapse; margin-top: 10px; }
     table.lines th { background: #1c1917; color: #fff; font-size: 8.5pt; padding: 6px; text-align: left; }
     table.lines td { border-bottom: 1px solid #e7e5e4; padding: 6px; font-size: 9pt; }
-    .r { text-align: right; } .muted { color: #78716c; } .tot td { font-weight: bold; font-size: 10.5pt; border-top: 2px solid #1c1917; }
+    .r, table.lines th.r { text-align: right; } .muted { color: #78716c; } .tot td { font-weight: bold; font-size: 10.5pt; border-top: 2px solid #1c1917; }
     .small { font-size: 8.5pt; line-height: 1.5; }
 </style>
 <table class="hd" width="100%"><tr>

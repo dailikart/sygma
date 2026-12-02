@@ -381,9 +381,13 @@ class OwnerBilling
         }
         try {
             $email = service('email', null, false);
-            $email->initialize(['mailType' => 'html', 'charset' => 'UTF-8', 'newline' => "\r\n", 'CRLF' => "\r\n"]);
-            $cfg = config('Email');
-            $email->setFrom($cfg->fromEmail ?: ('noreply@' . (env('saas.baseDomain') ?: 'localhost')), $cfg->fromName ?: self::biz()['bizName']);
+            $smtp  = self::smtp();
+            $email->initialize(($smtp ? ['protocol' => 'smtp', 'SMTPHost' => $smtp['host'], 'SMTPUser' => $smtp['user'], 'SMTPPass' => $smtp['pass'],
+                'SMTPPort' => $smtp['port'], 'SMTPCrypto' => $smtp['port'] === 587 ? 'tls' : 'ssl', 'SMTPTimeout' => 20] : [])
+                + ['mailType' => 'html', 'charset' => 'UTF-8', 'newline' => "\r\n", 'CRLF' => "\r\n"]);
+            $cfg  = config('Email');
+            $from = $smtp ? $smtp['user'] : ($cfg->fromEmail ?: ('noreply@' . (env('saas.baseDomain') ?: 'localhost')));
+            $email->setFrom($from, ($smtp['name'] ?? '') ?: ($cfg->fromName ?: self::biz()['bizName']));
             if (($reply = self::biz()['bizEmail']) && filter_var($reply, FILTER_VALIDATE_EMAIL)) {
                 $email->setReplyTo($reply);
             }
@@ -400,6 +404,60 @@ class OwnerBilling
         } catch (\Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage()];
         }
+    }
+
+    /** SMTP mailbox saved in the owner panel (Business details → Email), or null to use .env. */
+    public static function smtp(): ?array
+    {
+        $host = OwnerLeads::get('smtpHost');
+        $user = OwnerLeads::get('smtpUser');
+        if ($host === '' || $user === '') {
+            return null;
+        }
+        $pass = OwnerLeads::get('smtpPass');
+        if (str_starts_with($pass, 'enc:')) {
+            try {
+                $pass = service('encrypter')->decrypt(base64_decode(substr($pass, 4)));
+            } catch (\Throwable) {
+                $pass = '';
+            }
+        }
+        if (str_contains(strtolower($host), 'gmail') || str_contains(strtolower($host), 'google')) {
+            $pass = str_replace(' ', '', $pass);
+        }
+
+        return ['host' => preg_replace('#^(ssl|tls)://#i', '', $host), 'port' => (int) (OwnerLeads::get('smtpPort') ?: 465), 'user' => $user, 'pass' => $pass, 'name' => OwnerLeads::get('smtpName')];
+    }
+
+    public static function saveSmtp(array $p): void
+    {
+        foreach (['smtpHost', 'smtpPort', 'smtpUser', 'smtpName'] as $k) {
+            OwnerLeads::set($k, trim((string) ($p[$k] ?? '')));
+        }
+        $pass = (string) ($p['smtpPass'] ?? '');
+        if ($pass !== '') {
+            try {
+                $pass = 'enc:' . base64_encode(service('encrypter')->encrypt($pass));
+            } catch (\Throwable) {
+                // no encryption key in .env: keep as typed (the database is private to you)
+            }
+            OwnerLeads::set('smtpPass', $pass);
+        }
+    }
+
+    /** Welcome email to a new client: address, company code, Super Admin login. */
+    public static function welcomeText(array $c, string $email, ?string $password): array
+    {
+        $b    = self::biz();
+        $base = (string) env('saas.baseDomain', '');
+        $body = 'Dear ' . ($c['contact_name'] ?: $c['name']) . ",\n\nWelcome to Sygma Solar Suite! Your company's account is ready.\n\n"
+            . "Open: https://{$c['domain']}/\n"
+            . ($base !== '' ? "(or go to https://{$base}/login.html and enter the company code: {$c['code']})\n" : '')
+            . "\nSuper Admin login\nEmail: {$email}\n" . ($password !== null ? "Password: {$password}\n" : '')
+            . "\nPlease change the password after the first login (top right → My profile), then add your team in Administration → Users."
+            . "\n\nNeed help? " . ($b['bizPhone'] ? "Call / WhatsApp {$b['bizPhone']}" : 'Reply to this email') . ".\n\nRegards,\n{$b['bizName']}";
+
+        return ['Your Sygma Solar Suite login – ' . $c['name'], $body];
     }
 
     public static function inr(float $n): string

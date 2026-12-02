@@ -14,6 +14,22 @@
     <div class="col-md-3"><label class="form-label small">GST %</label><input type="number" step="0.01" min="0" max="28" name="gstRate" class="form-control" value="<?= esc($b['gstRate']) ?>"></div>
     <div class="col-md-3"><label class="form-label small">Quotation valid (days)</label><input type="number" min="1" name="quoteValidDays" class="form-control" value="<?= esc($b['quoteValidDays']) ?>"></div>
 </div>
+<h2 class="h6 mt-4" id="email">Email sending (SMTP)</h2>
+<p class="small text-muted mb-2">Used for quotations, invoices, renewal reminders and clients' login details. Create a mailbox in hPanel → Emails (e.g. <code>noreply@<?= esc((string) env('saas.baseDomain', 'yourdomain.com')) ?></code>) and enter it here.
+    <?= $smtp ? '<span class="badge text-bg-success">set here</span>' : ($env->SMTPHost ? '<span class="badge text-bg-info">using .env: ' . esc($env->SMTPUser) . '</span>' : '<span class="badge text-bg-warning">not set</span>') ?></p>
+<div class="row g-2">
+    <div class="col-md-5"><label class="form-label small">SMTP server</label><input name="smtpHost" class="form-control" value="<?= esc(\App\Libraries\OwnerLeads::get('smtpHost')) ?>" placeholder="smtp.hostinger.com"></div>
+    <div class="col-md-2"><label class="form-label small">Port</label><select name="smtpPort" class="form-select"><?php foreach (['465' => '465 (SSL)', '587' => '587 (TLS)'] as $k => $t): ?><option value="<?= $k ?>" <?= (\App\Libraries\OwnerLeads::get('smtpPort') ?: '465') === $k ? 'selected' : '' ?>><?= $t ?></option><?php endforeach ?></select></div>
+    <div class="col-md-5"><label class="form-label small">Sender name</label><input name="smtpName" class="form-control" value="<?= esc(\App\Libraries\OwnerLeads::get('smtpName')) ?>" placeholder="Sygma Solar Suite"></div>
+    <div class="col-md-6"><label class="form-label small">Mailbox (email address)</label><input type="email" name="smtpUser" class="form-control" value="<?= esc(\App\Libraries\OwnerLeads::get('smtpUser')) ?>" placeholder="noreply@<?= esc((string) env('saas.baseDomain', 'yourdomain.com')) ?>"></div>
+    <div class="col-md-6"><label class="form-label small">Password</label><input type="password" name="smtpPass" class="form-control" autocomplete="new-password" placeholder="<?= \App\Libraries\OwnerLeads::get('smtpPass') !== '' ? 'saved – leave blank to keep' : 'mailbox password' ?>"></div>
+</div>
 <button class="btn btn-primary mt-3">Save</button>
+</div></form>
+<form method="post" class="card mt-3" style="max-width:860px"><div class="card-body d-flex flex-wrap gap-2 align-items-center"><?= csrf_field() ?>
+    <span class="small fw-semibold">Send a test email to</span>
+    <input type="email" name="test_to" class="form-control form-control-sm" style="max-width:280px" required value="<?= esc($b['bizEmail']) ?>">
+    <button name="test_email" value="1" class="btn btn-sm btn-outline-primary">Send test</button>
+    <span class="small text-muted">Save the settings first.</span>
 </div></form>
 <?= $this->endSection() ?>

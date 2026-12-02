@@ -270,6 +270,7 @@ r=$(post "$OJ" "$O/owner/business" "$O/owner/business" -F bizName="Instivision T
 eq "business details saved" "$(q "select v from saas_settings where k='bizName'")" "Instivision Test"
 r=$(post "$OJ" "$O/owner/leads/new" "$O/owner/leads" -F name="Quote Person" -F company_name="Quote Solar" -F phone=9000077777 -F email=qp@quotesolar.test -F state=Kerala -F source=meta)
 QL=$(q "select id from saas_leads where phone='9000077777'")
+has "new quotation: choose a lead to fill it" "$(get "$OJ" "$O/owner/quotes/new")" "Quote Person – Quote Solar (9000077777)"
 P=$(get "$OJ" "$O/owner/quotes/new?lead=$QL"); has "new quotation filled from the lead" "$P" 'value="Quote Solar"'
 r=$(post "$OJ" "$O/owner/quotes/new?lead=$QL" "$O/owner/quotes" -F lead_id=$QL -F to_name="Quote Person" -F to_company="Quote Solar" -F to_phone=9000077777 -F to_email=qp@quotesolar.test -F to_state=Kerala \
   -F plan=Standard -F users=5 -F gst_rate=18 -F setup_fee=25000 -F yearly_fee=4000 -F 'item_d[]=Extra training day' -F 'item_qty[]=2' -F 'item_rate[]=1500' -F valid_until="$(date -d '+15 days' +%F)" -F terms="Test terms")

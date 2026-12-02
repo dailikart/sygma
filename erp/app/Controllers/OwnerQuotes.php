@@ -40,7 +40,10 @@ class OwnerQuotes extends Owner
                 'plan' => $l['quote_plan'] ?: 'Standard', 'users' => $l['quote_users'] ?: 5]);
         }
 
-        return $this->page('owner/quotes/form', ['q' => $q, 'title' => 'New quotation']);
+        $leads = Saas::db()->table(L::T_LEADS)->select('id, name, company_name, phone')->where('company_id', null)->where('stage !=', 'lost')
+            ->orderBy('updated_at', 'DESC')->limit(500)->get()->getResultArray();
+
+        return $this->page('owner/quotes/form', ['q' => $q, 'leads' => $leads, 'title' => 'New quotation']);
     }
 
     public function store()

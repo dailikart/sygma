@@ -7,6 +7,16 @@ $items = (array) json_decode((string) ($q['items'] ?? ''), true); for ($i = coun
 <input type="hidden" name="lead_id" value="<?= (int) $q['lead_id'] ?>">
 <div class="row g-3">
 <div class="col-lg-8">
+<?php if ($new && ! empty($leads)): ?>
+<div class="card mb-3 border border-warning-subtle"><div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+    <label class="small fw-semibold mb-0" for="pickLead"><i class="bi bi-person-lines-fill"></i> Fill from lead</label>
+    <select id="pickLead" class="form-select form-select-sm" style="max-width:420px" onchange="if (this.value) location.href='<?= site_url('owner/quotes/new') ?>?lead=' + this.value">
+        <option value="">— choose a lead —</option>
+        <?php foreach ($leads as $ld): ?><option value="<?= $ld['id'] ?>" <?= (int) $q['lead_id'] === (int) $ld['id'] ? 'selected' : '' ?>><?= esc($ld['name']) ?><?= $ld['company_name'] ? ' – ' . esc($ld['company_name']) : '' ?><?= $ld['phone'] ? ' (' . esc($ld['phone']) . ')' : '' ?></option><?php endforeach ?>
+    </select>
+    <span class="small text-muted">or type the details below for someone who is not a lead.</span>
+</div></div>
+<?php endif ?>
 <div class="card mb-3"><div class="card-body">
     <h2 class="h6">To</h2>
     <div class="row g-2">

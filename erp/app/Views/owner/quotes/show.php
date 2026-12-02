@@ -38,6 +38,7 @@
     <form method="post" action="<?= site_url('owner/quotes/' . $q['id'] . '/whatsapp') ?>" target="_blank" class="mb-2"><?= csrf_field() ?><button class="btn btn-success w-100"><i class="bi bi-whatsapp"></i> Send on WhatsApp<?= $q['to_phone'] ? ' to ' . esc($q['to_phone']) : '' ?></button></form>
     <form method="post" action="<?= site_url('owner/quotes/' . $q['id'] . '/email') ?>" class="input-group input-group-sm"><?= csrf_field() ?>
         <input type="email" name="to" class="form-control" value="<?= esc((string) $q['to_email']) ?>" placeholder="customer@email.com"><button class="btn btn-outline-primary"><i class="bi bi-envelope"></i> Email with PDF</button></form>
+    <?php if (! $q['sent_at']): ?><form method="post" action="<?= site_url('owner/quotes/' . $q['id'] . '/status') ?>" class="mt-2"><?= csrf_field() ?><button name="status" value="sent" class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-check2"></i> I sent the PDF / link myself – mark as sent</button></form><?php endif ?>
     <p class="small text-muted mt-2 mb-0"><?= $q['sent_at'] ? 'Sent ' . date('d M Y, h:i A', strtotime($q['sent_at'])) . '.' : 'Not sent yet.' ?> <?= $q['viewed_at'] ? 'Opened by the customer ' . date('d M Y, h:i A', strtotime($q['viewed_at'])) . '.' : '' ?></p>
 </div></div>
 <div class="card mb-3"><div class="card-body">

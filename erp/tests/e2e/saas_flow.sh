@@ -53,6 +53,7 @@ saas.baseDomain = 'test'
 saas.ownerEmail = 'owner@sygma.test'
 saas.ownerPassword = 'Owner#Pass2026'
 saas.secret = 'saas-e2e-secret-0123456789'
+encryption.key = hex2bin:0db75599c1c20b5598c951f2e5b4659fe880ecea66ea062a5826579329c1739e
 EOF
 restore() { pkill -f "spark serve --host 127.0.0.1 --port $PORT" 2>/dev/null; pkill -f -- "-S 127.0.0.1:$PORT" 2>/dev/null; [ -f "$W/env.backup" ] && cp "$W/env.backup" .env || rm -f .env; }
 trap restore EXIT
@@ -268,6 +269,12 @@ eq "a lead that became a company is kept" "$(q "select count(*) from saas_leads 
 section "Owner quotations and subscriptions"
 r=$(post "$OJ" "$O/owner/business" "$O/owner/business" -F bizName="Instivision Test" -F bizState="Tamil Nadu" -F bizGstin=33AAAAA1111A1Z1 -F bizPhone=9000099999 -F bizBank="UPI: test@upi" -F gstRate=18 -F quoteValidDays=15 -F quoteTerms="Test terms")
 eq "business details saved" "$(q "select v from saas_settings where k='bizName'")" "Instivision Test"
+r=$(post "$OJ" "$O/owner/business" "$O/owner/business" -F bizName="Instivision Test" -F bizState="Tamil Nadu" -F gstRate=18 -F smtpHost=smtp.example.test -F smtpPort=465 -F smtpUser=noreply@example.test -F smtpPass='Secret#Mail1' -F smtpName=Sygma)
+eq "SMTP saved in the owner panel, password stored encrypted" "$(q "select v from saas_settings where k='smtpUser'")|$(q "select left(v,4) from saas_settings where k='smtpPass'")|$(q "select count(*) from saas_settings where v like '%Secret#Mail1%'")" "noreply@example.test|enc:|0"
+has "business page shows the SMTP mailbox in use" "$(get "$OJ" "$O/owner/business")" "set here"
+r=$(post "$OJ" "$O/owner/business" "$O/owner/business" -F bizName="Instivision Test" -F bizState="Tamil Nadu" -F gstRate=18 -F smtpHost= -F smtpUser= -F smtpPort=465)
+eq "…blank password keeps the saved one" "$(q "select left(v,4) from saas_settings where k='smtpPass'")" "enc:"
+has "new company: option to email the login details" "$(get "$OJ" "$O/owner/companies/new")" "Email the login details to the client"
 r=$(post "$OJ" "$O/owner/leads/new" "$O/owner/leads" -F name="Quote Person" -F company_name="Quote Solar" -F phone=9000077777 -F email=qp@quotesolar.test -F state=Kerala -F source=meta)
 QL=$(q "select id from saas_leads where phone='9000077777'")
 has "new quotation: choose a lead to fill it" "$(get "$OJ" "$O/owner/quotes/new")" "Quote Person – Quote Solar (9000077777)"

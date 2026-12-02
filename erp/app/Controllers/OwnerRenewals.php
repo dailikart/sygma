@@ -133,15 +133,22 @@ class OwnerRenewals extends Owner
             return $r;
         }
         if ($this->request->getMethod() === 'POST') {
+            if ($this->request->getPost('test_email')) {
+                $to  = trim((string) $this->request->getPost('test_to'));
+                $res = B::mail($to, 'Test email from your Sygma owner panel', "This is a test.\n\nIf you can read this, emails from the owner panel (quotations, invoices, renewal reminders, login details) work.");
+
+                return redirect()->to(site_url('owner/business') . '#email')->with($res['ok'] ? 'message' : 'error', $res['ok'] ? "Test email sent to {$to}. Check the inbox (and spam)." : 'Not sent: ' . $res['error']);
+            }
             foreach (array_keys(B::BUSINESS) as $k) {
                 L::set($k, trim((string) $this->request->getPost($k)));
             }
+            B::saveSmtp($this->request->getPost());
             Saas::log('business_details', null, 'saved', (int) $this->me['id']);
 
             return redirect()->to(site_url('owner/business'))->with('message', 'Saved. Used on new quotations, invoices and reminders.');
         }
 
-        return $this->page('owner/business', ['b' => B::biz(), 'title' => 'Business details']);
+        return $this->page('owner/business', ['b' => B::biz(), 'smtp' => B::smtp(), 'env' => config('Email'), 'title' => 'Business details']);
     }
 
     private function sendInvoice(array $p, array $c): array

@@ -165,7 +165,14 @@ Stages: **New → Contacted → Demo scheduled → Demo given → Quotation sent
   day, or with a daily cron: `/usr/bin/php …/erp/spark saas:remind`.
 - The client's administrators see a reminder inside their ERP from 30 days before, with the amount, your phone
   and payment details. After the date the company sees "Subscription ended" until you record the payment.
-- Emails use the mailbox in `.env` (`email.*`, written by `setup.php` when you filled "Email sender").
+- Emails use the mailbox set in **Business details → Email sending (SMTP)** (server, port, mailbox, password,
+  stored encrypted; **Send test** checks it), or else the one in `.env` (`email.*`).
+
+## Login details to a new client
+
+When you create a company, **Email the login details to the client** (ticked by default) sends the web address,
+the company code (for `sygmasolarsuite.com/login.html`), the Super Admin email and password to the Super Admin email
+and the company email. On the company page, **Super Admin login → Set login** can email a new login the same way.
 
 ## After each new version
 

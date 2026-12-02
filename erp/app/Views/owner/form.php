@@ -89,6 +89,8 @@ $state = \App\Controllers\Owner::class;
     <div class="row g-2">
         <div class="col-md-6"><label class="form-label small">Email *</label><input type="email" name="admin_email" class="form-control" required value="<?= esc((string) old('admin_email')) ?>"></div>
         <div class="col-md-6"><label class="form-label small">Password * (min 8)</label><div class="input-group"><input name="admin_password" id="pw" class="form-control font-monospace" required minlength="8" value="<?= esc((string) old('admin_password')) ?>"><button type="button" class="btn btn-outline-secondary" onclick="genPw()">Generate</button></div><div class="form-text">Give it to the client; they can change it in their profile.</div></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="send_welcome" value="1" id="sendWelcome" <?= old('send_welcome', '1') ? 'checked' : '' ?>>
+            <label class="form-check-label small" for="sendWelcome">Email the login details to the client (this email and the company email): web address, company code, Super Admin email and password.</label></div></div>
     </div>
 </div></div>
 <?php endif ?>
@@ -171,6 +173,7 @@ $state = \App\Controllers\Owner::class;
         <form method="post" action="<?= site_url('owner/companies/' . $c['id'] . '/admin') ?>"><?= csrf_field() ?>
             <input type="email" name="admin_email" class="form-control form-control-sm mb-2" required value="<?= esc((string) ($admin ?? '')) ?>">
             <div class="input-group input-group-sm mb-2"><input name="admin_password" id="pw" class="form-control font-monospace" required minlength="8" placeholder="New password"><button type="button" class="btn btn-outline-secondary" onclick="genPw()">Generate</button></div>
+            <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="send_login" value="1" id="sendLogin" checked><label class="form-check-label" for="sendLogin">Email the new login to this address</label></div>
             <button class="btn btn-sm btn-outline-primary" data-confirm="Change this company's Super Admin login?">Set login</button>
         </form>
     </div></div>

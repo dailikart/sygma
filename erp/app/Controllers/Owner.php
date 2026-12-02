@@ -166,7 +166,19 @@ class Owner extends BaseController
             OwnerLeads::note($leadId, 'company', 'Won – company created: ' . $c['name'] . ' (' . $c['domain'] . ')', (int) $this->me['id']);
         }
 
-        return redirect()->to(site_url('owner/companies/' . $c['id']))->with('message', "{$c['name']} is ready. Give the client the address https://{$c['domain']}/ and the Super Admin login ({$p['admin_email']}).");
+        $sent = '';
+        if (! empty($p['send_welcome'])) {
+            [$subj, $body] = OwnerBilling::welcomeText($c, (string) $p['admin_email'], (string) $p['admin_password']);
+            $to  = array_unique(array_filter([strtolower((string) $p['admin_email']), strtolower((string) $c['email'])], static fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
+            $res = ['ok' => false, 'error' => 'no email'];
+            foreach ($to as $e) {
+                $res = OwnerBilling::mail($e, $subj, $body);
+            }
+            Saas::log('welcome_email', (int) $c['id'], ($res['ok'] ? 'sent to ' : 'failed: ' . ($res['error'] ?? '') . ' – ') . implode(', ', $to));
+            $sent = $res['ok'] ? ' Login details emailed to ' . implode(', ', $to) . '.' : ' The login email could not be sent (' . ($res['error'] ?? '') . ').';
+        }
+
+        return redirect()->to(site_url('owner/companies/' . $c['id']))->with('message', "{$c['name']} is ready. Give the client the address https://{$c['domain']}/ and the Super Admin login ({$p['admin_email']})." . $sent);
     }
 
     public function show($id)
@@ -325,8 +337,15 @@ class Owner extends BaseController
             return redirect()->to(site_url('owner/companies/' . $c['id']))->with('error', $e->getMessage());
         }
         Saas::log('admin_reset', (int) $c['id'], "Super Admin login set to {$email}");
+        $sent = '';
+        if ($this->request->getPost('send_login')) {
+            [$subj, $body] = OwnerBilling::welcomeText($c, $email, $pass);
+            $res  = OwnerBilling::mail($email, $subj, $body);
+            $sent = $res['ok'] ? " Emailed to {$email}." : ' Not emailed: ' . $res['error'];
+            Saas::log('welcome_email', (int) $c['id'], ($res['ok'] ? 'sent to ' : 'failed – ') . $email);
+        }
 
-        return redirect()->to(site_url('owner/companies/' . $c['id']))->with('message', "Super Admin login is now {$email} with the new password.");
+        return redirect()->to(site_url('owner/companies/' . $c['id']))->with('message', "Super Admin login is now {$email} with the new password." . $sent);
     }
 
     public function support($id)

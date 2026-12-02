@@ -17,7 +17,7 @@ W=$(mktemp -d)
 D=$(date +%F)
 PASS=0; FAIL=0; FAILS=()
 O="http://127.0.0.1:$PORT"; SA="http://suna.test:$PORT"; SB="http://moonb.test:$PORT"; GH="http://ghost.test:$PORT"
-RES=(--resolve "suna.test:$PORT:127.0.0.1" --resolve "moonb.test:$PORT:127.0.0.1" --resolve "ghost.test:$PORT:127.0.0.1")
+RES=(--resolve "quotes.test:$PORT:127.0.0.1" --resolve "suna.test:$PORT:127.0.0.1" --resolve "moonb.test:$PORT:127.0.0.1" --resolve "ghost.test:$PORT:127.0.0.1")
 
 ok()   { PASS=$((PASS+1)); printf '  \e[32m✓\e[0m %s\n' "$1"; }
 bad()  { FAIL=$((FAIL+1)); FAILS+=("$1"); printf '  \e[31m✗ %s\e[0m\n' "$1"; }
@@ -264,6 +264,53 @@ r=$(post "$OJ" "$O/owner/leads/$NID" "$O/owner/leads/$NID/delete")
 eq "lead deleted with its history" "$(q "select count(*) from saas_leads where id=$NID")|$(q "select count(*) from saas_lead_notes where lead_id=$NID")" "0|0"
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/delete")
 eq "a lead that became a company is kept" "$(q "select count(*) from saas_leads where id=$LID")" "1"
+
+section "Owner quotations and subscriptions"
+r=$(post "$OJ" "$O/owner/business" "$O/owner/business" -F bizName="Instivision Test" -F bizState="Tamil Nadu" -F bizGstin=33AAAAA1111A1Z1 -F bizPhone=9000099999 -F bizBank="UPI: test@upi" -F gstRate=18 -F quoteValidDays=15 -F quoteTerms="Test terms")
+eq "business details saved" "$(q "select v from saas_settings where k='bizName'")" "Instivision Test"
+r=$(post "$OJ" "$O/owner/leads/new" "$O/owner/leads" -F name="Quote Person" -F company_name="Quote Solar" -F phone=9000077777 -F email=qp@quotesolar.test -F state=Kerala -F source=meta)
+QL=$(q "select id from saas_leads where phone='9000077777'")
+P=$(get "$OJ" "$O/owner/quotes/new?lead=$QL"); has "new quotation filled from the lead" "$P" 'value="Quote Solar"'
+r=$(post "$OJ" "$O/owner/quotes/new?lead=$QL" "$O/owner/quotes" -F lead_id=$QL -F to_name="Quote Person" -F to_company="Quote Solar" -F to_phone=9000077777 -F to_email=qp@quotesolar.test -F to_state=Kerala \
+  -F plan=Standard -F users=5 -F gst_rate=18 -F setup_fee=25000 -F yearly_fee=4000 -F 'item_d[]=Extra training day' -F 'item_qty[]=2' -F 'item_rate[]=1500' -F valid_until="$(date -d '+15 days' +%F)" -F terms="Test terms")
+QID=$(q "select id from saas_quotes where lead_id=$QL")
+eq "quotation saved: number, totals (25000+4000+3000, 18% GST)" "$(q "select concat(quote_no like 'SQ/%/0001','|',subtotal,'|',gst,'|',total,'|',status) from saas_quotes where id=$QID")" "1|32000.00|5760.00|37760.00|draft"
+P=$(get "$OJ" "$O/owner/quotes/$QID"); has "quotation page: other state → IGST" "$P" "IGST"; has "…customer link" "$P" "/owner/q/"
+eq "quotation PDF" "$(c "$OJ" -o "$W/q.pdf" -w '%{http_code} %{content_type}' "$O/owner/quotes/$QID/pdf")" "200 application/pdf"
+WA=$(post "$OJ" "$O/owner/quotes/$QID" "$O/owner/quotes/$QID/whatsapp"); has "Send on WhatsApp → wa.me with the customer's number" "$WA" "https://wa.me/919000077777?text="
+eq "sent: quotation status, lead stage Quotation sent" "$(q "select status from saas_quotes where id=$QID")|$(q "select stage from saas_leads where id=$QL")" "sent|quotation_sent"
+TOK=$(q "select token from saas_quotes where id=$QID")
+P=$(curl -s -c "$W/cust" -b "$W/cust" "$O/owner/q/$TOK"); has "customer link opens without login" "$P" "37,760.00"; has "…shows the accept form" "$P" "I accept"
+eq "customer opening is recorded" "$(q "select viewed_at is not null from saas_quotes where id=$QID")" "1"
+eq "customer can download the PDF" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$O/owner/q/$TOK/pdf")" "200 application/pdf"
+eq "wrong link → not found" "$(curl -s -o /dev/null -w '%{http_code}' "$O/owner/q/0123456789abcdef0123456789abcdef01234567")" "404"
+CT=$(echo "$P" | grep -o 'name="csrf_test_name" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')
+curl -s -c "$W/cust" -b "$W/cust" -o /dev/null --data-urlencode "csrf_test_name=$CT" --data-urlencode "name=Quote Person" --data-urlencode "note=Go ahead" "$O/owner/q/$TOK/accept"
+eq "customer accepts online → quotation accepted, lead Negotiation" "$(q "select concat(status,'|',accepted_by) from saas_quotes where id=$QID")|$(q "select stage from saas_leads where id=$QL")" "accepted|Quote Person|negotiation"
+has "lead history shows the acceptance" "$(get "$OJ" "$O/owner/leads/$QL")" "accepted (online by Quote Person: Go ahead)"
+r=$(post "$OJ" "$O/owner/quotes/$QID/edit" "$O/owner/quotes/$QID" -F to_name=X -F setup_fee=1)
+eq "accepted quotation cannot be changed" "$(q "select total from saas_quotes where id=$QID")" "37760.00"
+P=$(get "$OJ" "$O/owner/companies/new?lead=$QL"); has "create company: yearly fee from the quotation" "$P" 'name="yearly_fee" class="form-control" value="4000.00"'
+r=$(post "$OJ" "$O/owner/companies/new?lead=$QL" "$O/owner/companies" -F lead_id=$QL -F name="Quote Solar" -F code=quotes -F domain=quotes.test -F state=Kerala -F status=active -F yearly_fee=4000 -F billing_months=12 \
+  -F expires_on="$(date -d '+5 days' +%F)" -F email=qp@quotesolar.test -F phone=9000077777 -F 'on[leads]=1' -F admin_email=boss@quotes.test -F admin_password='Quote#2026pw')
+QC=$(q "select id from saas_companies where code='quotes'")
+eq "company created with renewal amount" "$(q "select concat(yearly_fee,'|',billing_months) from saas_companies where id=$QC")|$(q "select stage from saas_leads where id=$QL")" "4000.00|12|won"
+P=$(get "$OJ" "$O/owner/renewals"); has "Renewals lists the company due in 5 days" "$P" "Quote Solar"; has "…with a WhatsApp reminder" "$P" "wa.me/919000077777"
+OLD=$(date -d '+5 days' +%F)
+r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/companies/$QC/payments" -F kind=renewal -F amount=4000 -F gst_rate=18 -F paid_on="$D" -F mode=upi -F reference=UTR123 -F extend=1)
+eq "renewal payment: invoice SI/…, GST, paid-until +1 year from the old date" "$(q "select concat(invoice_no like 'SI/%/0001','|',total,'|',period_from,'|',period_to) from saas_payments where company_id=$QC")|$(q "select expires_on from saas_companies where id=$QC")" \
+  "1|4720.00|$(date -d "$OLD +1 day" +%F)|$(date -d "$OLD +1 year" +%F)|$(date -d "$OLD +1 year" +%F)"
+PID=$(q "select id from saas_payments where company_id=$QC")
+eq "invoice PDF" "$(c "$OJ" -o /dev/null -w '%{http_code} %{content_type}' "$O/owner/payments/$PID/invoice")" "200 application/pdf"
+hasnt "after renewal: not due any more" "$(get "$OJ" "$O/owner/renewals")" 'class="fw-semibold">Quote Solar'
+r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/payments/$PID/delete")
+eq "deleting the latest payment moves paid-until back" "$(q "select count(*) from saas_payments where company_id=$QC")|$(q "select expires_on from saas_companies where id=$QC")" "0|$OLD"
+mysql -u"$DBUSER" -p"$DBPASS" "$DB" -e "UPDATE saas_companies SET expires_on='$(date -d '+7 days' +%F)', reminded_on=NULL WHERE id=$QC" 2>/dev/null
+has "saas:remind: reminder on the 7-day mark" "$(php spark saas:remind --force 2>&1)" "quotes: "
+eq "…recorded on the company" "$(q "select concat(reminded_on,'|',reminded_days) from saas_companies where id=$QC")" "$D|7"
+eq "…not sent twice the same day" "$(php spark saas:remind --force 2>&1 | grep -c 'quotes:')" "0"
+eq "client Super Admin signs in" "$(login "$W/qc" "http://quotes.test:$PORT" boss@quotes.test 'Quote#2026pw')" "303"
+has "client ERP shows the renewal reminder with the amount" "$(curl -s --resolve "quotes.test:$PORT:127.0.0.1" -b "$W/qc" "http://quotes.test:$PORT/admin")" "Renewal: ₹4,720.00 incl. GST"
 
 section "Owner logins and activity"
 r=$(post "$OJ" "$O/owner/account" "$O/owner/account" -F action=add -F name=Partner -F email=partner@sygma.test -F password='Partner#Pw2026')

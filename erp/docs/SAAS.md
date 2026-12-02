@@ -84,6 +84,7 @@ companies `<code>.sygmasolar.in`.
    - every minute: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "queue:work emails --stop-when-empty"`
    - every minute: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "queue:work whatsapp --stop-when-empty"`
    - daily 08:00: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "amc:remind"`
+   - daily 09:00: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:remind` (renewal reminders)
    - every 10 minutes (if any company uses IndiaMART): `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "indiamart:pull"`
 
 ## Onboarding a client
@@ -134,6 +135,37 @@ Stages: **New → Contacted → Demo scheduled → Demo given → Quotation sent
 - **Quotation**: plan, users, yearly amount, valid until and notes; **Quotation sent** records the date.
 - **Won – create company**: opens New company filled from the lead (name, code, address, contact, plan, users, quoted amount in notes).
   When the company is created, the lead becomes **Won** and links to it. A lead is marked Won only this way.
+
+## Quotations to leads (owner panel → Quotations)
+
+1. **Business details** (once): your business name, address, state, GSTIN, phone, email, bank / UPI,
+   GST % and default terms. They print on every quotation and invoice.
+2. Open a lead → **New quotation**: it is filled from the lead. Enter the **one-time setup fee**, the
+   **yearly subscription / AMC**, users, any extra lines, valid-until date and terms. Save.
+   Number `SQ/2026-27/0001`; GST is CGST + SGST for your own state, IGST for other states.
+3. **Send on WhatsApp** (opens WhatsApp with the message and the customer link) or **Email with PDF**.
+   The lead moves to *Quotation sent* with a follow-up in 2 days.
+4. The customer opens the link (no login): sees the quotation, downloads the PDF and can press **I accept**.
+   You see "opened" and "accepted" on the quotation and in the lead's history; the lead moves to *Negotiation*.
+   (Accepted by phone? Press **Accepted (by phone)**.)
+5. **Create the company**: the company form is filled from the lead and the accepted quotation
+   (plan, users, renewal amount, paid until one year from today). The lead becomes **Won**.
+
+## Subscriptions and renewals (owner panel → Renewals)
+
+- Each company has a **renewal amount** (before GST) and a **billing period** (yearly by default) on its page.
+- **Renewals** lists companies due in 30 days / expired, the value due, what was received this month and this
+  financial year, with WhatsApp and email reminder buttons.
+- **Record a payment** on the company page (Subscription & payments): renewal, setup fee or other; GST is added,
+  an invoice `SI/2026-27/0001` (PDF) is made and can be emailed. A renewal moves the **paid-until date** forward
+  by the billing period (from the old date, so early payment is not lost). The latest payment can be deleted
+  (the date moves back).
+- **Automatic reminders** to the company email 30, 15, 7, 3 and 1 days before the paid-until date, on the day, and
+  3 and 7 days after, plus one summary email a day to you. They go out on your first visit to the owner panel each
+  day, or with a daily cron: `/usr/bin/php …/erp/spark saas:remind`.
+- The client's administrators see a reminder inside their ERP from 30 days before, with the amount, your phone
+  and payment details. After the date the company sees "Subscription ended" until you record the payment.
+- Emails use the mailbox in `.env` (`email.*`, written by `setup.php` when you filled "Email sender").
 
 ## After each new version
 

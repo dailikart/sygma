@@ -1,4 +1,5 @@
 <p>A quotation (proposal) is what you send before the customer confirms: the system, price, subsidy and how much they will save. When they accept, it becomes the invoice in one click.</p>
+<div class="alert alert-info py-2 small"><i class="bi bi-lightning-charge"></i> Fastest way for a home rooftop system: <a href="<?= site_url('admin/manual/quick-quote') ?>">Quick Quote</a> makes the whole proposal (size from the EB bill, price, subsidy, payback) in one click. The steps below are for a quotation typed line by line.</div>
 <h4>Create a quotation</h4>
 <ol class="steps">
     <li>From a lead: <span class="btnname">Create quotation for this lead</span>. From a customer: <span class="btnname">Quotation</span>. Or <span class="path">Sales → Quotations</span> → <span class="btnname">New Quotation</span> and pick a customer or lead, or just type the name and phone of a new enquiry.</li>

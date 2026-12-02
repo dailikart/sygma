@@ -39,6 +39,23 @@ Do these once, in this order:
 3. When the customer confirms → **Convert to customer** (choose **B2B** or **B2C**).
    Check the customer details (address, state, GSTIN for B2B, EB service no.).
 
+## 1a. Quick Quote (proposal in one click)
+
+1. **Sales → Quick Quote** (or **Quick Quote for this lead** on a lead / **Quick Quote** on a customer).
+2. Customer details (pick an existing customer or lead, or type a new enquiry).
+3. System size: **From EB Bill** (bi-monthly units, or the bill amount) or **Enter kW Size**.
+4. Tap building type (low-rise / high-rise + floors), cable sizes, system type
+   (On-Grid DCR / NDCR, Hybrid + battery kWh, Micro inverter), subsidy tick, panel technology,
+   wattage and brand, phase, inverter size and brand. Optional discount (Adjust) and note.
+5. The right-hand summary shows price, subsidy, net cost, saving, payback and stock items live.
+6. **Generate Quotation** → 4-page PDF (cover letter, bill of materials, savings and payback chart,
+   terms). Send by WhatsApp / email, **Revise** for a new version, **Agreement** for PM Surya Ghar,
+   **Convert to invoice** when accepted.
+7. Prices are set once by the admin in **Administration → Quick Quote Prices**
+   (Prices, Items, Terms & agreement, Savings & subsidy).
+
+Full steps: in the app, **User manual → Quick Quote**.
+
 ## 2. Invoice: starts the project
 
 1. Customer page → **Create Invoice**.

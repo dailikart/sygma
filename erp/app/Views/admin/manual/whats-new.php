@@ -23,6 +23,7 @@
 </ul>
 
 <h4><i class="bi bi-lightning-charge"></i> Quick Quote: the full proposal in one click</h4>
+<p>Step-by-step guide: <a href="<?= site_url('admin/manual/quick-quote') ?>">Quick Quote</a>.</p>
 <ul>
     <li><span class="path">Sales → Quick Quote</span> (or <em>Quick Quote</em> on a lead / customer): type the customer, then either the bi-monthly units from the EB bill or the kW size, and tap the building type, system type (On-Grid DCR / NDCR, Hybrid, Micro inverter), panel technology, wattage, brand and inverter. The price, subsidy, net cost and payback show live on the right.</li>
     <li><strong>Generate Quotation</strong> makes a 4-page PDF: cover letter, bill of materials with makes, total with blended GST and PM Surya Ghar + state subsidy, "how your system works", savings, payback year and break-even chart, and terms with payment stages, warranty and bank details.</li>

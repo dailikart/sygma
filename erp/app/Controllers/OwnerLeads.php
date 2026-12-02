@@ -72,7 +72,7 @@ class OwnerLeads extends Owner
         $notes = Saas::db()->table(L::T_NOTES . ' n')->select('n.*, o.name owner_name')->join(Saas::T_OWNERS . ' o', 'o.id = n.owner_id', 'left')
             ->where('n.lead_id', $lead['id'])->orderBy('n.id', 'DESC')->get()->getResultArray();
 
-        return $this->page('owner/leads/show', ['l' => $lead, 'notes' => $notes, 'company' => $lead['company_id'] ? Saas::find((int) $lead['company_id']) : null, 'title' => $lead['name']]);
+        return $this->page('owner/leads/show', ['l' => $lead, 'notes' => $notes, 'company' => $lead['company_id'] ? Saas::find((int) $lead['company_id']) : null, 'quotes' => Saas::db()->table(\App\Libraries\OwnerBilling::T_QUOTES)->where('lead_id', $lead['id'])->orderBy('id', 'DESC')->get()->getResultArray(), 'title' => $lead['name']]);
     }
 
     /** Contact details, stage, follow-up date, demo and quotation, in one form. */
@@ -209,7 +209,7 @@ class OwnerLeads extends Owner
         }
         if ($this->request->getMethod() === 'POST') {
             $p = $this->request->getPost();
-            L::set('metaGraphUrl', trim((string) ($p['metaGraphUrl'] ?? '')) ?: 'https://graph.facebook.com/v19.0');
+            L::set('metaGraphUrl', trim((string) ($p['metaGraphUrl'] ?? '')) ?: 'https://graph.facebook.com/v27.0');
             foreach (['metaAppSecret', 'metaPageToken'] as $k) {
                 if (trim((string) ($p[$k] ?? '')) !== '') {
                     L::set($k, trim((string) $p[$k]));
@@ -232,7 +232,7 @@ class OwnerLeads extends Owner
             'verify'   => L::secret('metaVerifyToken'),
             'hasSecret' => L::get('metaAppSecret') !== '',
             'hasToken' => L::get('metaPageToken') !== '',
-            'graph'    => L::get('metaGraphUrl', 'https://graph.facebook.com/v19.0'),
+            'graph'    => L::get('metaGraphUrl', 'https://graph.facebook.com/v27.0'),
         ]);
     }
 

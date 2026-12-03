@@ -32,9 +32,9 @@ body { background: var(--page-bg); font-size: .925rem; }
 .stage-steps { display: flex; flex-wrap: wrap; gap: .5rem; }
 .stage-step { flex: 1 1 140px; border-radius: .5rem; padding: .6rem .75rem; background: #fff; border: 1px solid #e5e7eb; font-size: .85rem; }
 .stage-step.done { border-color: #198754; background: #e8f5ee; }
-.stage-step.selected { outline: 3px solid var(--bs-primary, #0d6efd); outline-offset: 1px; }
+.stage-step.selected { outline: 3px solid var(--brand); outline-offset: 1px; }
 a.stage-step { cursor: pointer; }
-.stage-step.active { border-color: #0d6efd; background: #e7f0ff; box-shadow: 0 0 0 2px rgba(13,110,253,.15); }
+.stage-step.active { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 8%, #fff); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 18%, transparent); }
 .stage-step.rejected { border-color: #dc3545; background: #fdecee; }
 .line-items input, .line-items select { min-width: 70px; }
 .photo-thumb { width: 96px; height: 96px; object-fit: cover; border-radius: .4rem; border: 1px solid #ddd; }
@@ -47,3 +47,15 @@ a.stage-step { cursor: pointer; }
 .table-grid > :not(caption) > * > * { border-color: var(--bs-border-color); }
 .table-grid > thead th { border-bottom-color: rgba(0, 0, 0, .18); }
 [data-bs-theme="dark"] .table-grid { --bs-border-color: rgba(255, 255, 255, .12); }
+
+/* Bootstrap's blue → the company's theme colour (tabs, pills, active items, switches, focus, info banners) */
+.nav-link { color: var(--brand); } .nav-link:hover, .nav-link:focus { color: var(--brand-dark); }
+.nav-pills { --bs-nav-pills-link-active-bg: var(--brand); }
+.nav-tabs .nav-link.active { color: var(--brand-dark); border-bottom-color: var(--brand); }
+.text-bg-primary, .bg-primary { background-color: var(--brand) !important; color: #fff !important; }
+.list-group-item.active { background-color: var(--brand); border-color: var(--brand); }
+.form-check-input:checked { background-color: var(--brand); border-color: var(--brand); }
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--brand); box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--brand) 25%, transparent); }
+.page-item.active .page-link { background-color: var(--brand); border-color: var(--brand); } .page-link { color: var(--brand); }
+.alert-info { --bs-alert-bg: color-mix(in srgb, var(--brand) 10%, #fff); --bs-alert-border-color: color-mix(in srgb, var(--brand) 30%, #fff); --bs-alert-color: color-mix(in srgb, var(--brand-dark) 75%, #000); }
+.card.border-primary, .border-primary { border-color: var(--brand) !important; }

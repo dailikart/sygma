@@ -26,6 +26,15 @@
     <div class="main flex-grow-1">
         <header class="topbar d-flex align-items-center px-3 gap-2">
             <button class="btn btn-sm btn-outline-secondary d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sidebar"><i class="bi bi-list"></i></button>
+            <?php $here = trim(uri_string(), '/'); if ($here !== 'admin' && $here !== ''): $parent = preg_replace('~/[^/]+$~', '', $here); ?>
+            <a href="<?= site_url($parent !== $here ? $parent : 'admin') ?>" class="btn btn-sm btn-light me-1 flex-shrink-0" id="backBtn" title="Back"><i class="bi bi-arrow-left"></i> <span class="d-none d-sm-inline">Back</span></a>
+            <script>
+            // Back: to the previous page in this app; opened from outside (new tab, link) → the screen above this one.
+            document.getElementById('backBtn').addEventListener('click', e => {
+                try { if (document.referrer && new URL(document.referrer).host === location.host && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {}
+            });
+            </script>
+            <?php endif ?>
             <h1 class="h6 mb-0 text-truncate"><?= $this->renderSection('title', true) ?: 'Dashboard' ?></h1>
             <div class="ms-auto d-flex align-items-center gap-2">
                 <a href="<?= site_url('admin/manual/' . \App\Controllers\Admin\Manual::topicFor(uri_string())) ?>" class="btn btn-sm btn-light" title="Help for this screen (User Manual)"><i class="bi bi-question-circle"></i> <span class="d-none d-sm-inline">Help</span></a>

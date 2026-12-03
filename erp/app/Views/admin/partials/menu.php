@@ -62,6 +62,7 @@ $menu = [
         ['Bank / Cash Accounts', 'admin/bank-accounts', ['accounts.manage']],
     ]],
     ['Reports', null, 'bi-bar-chart', ['reports.view', 'tally.export'], [
+        ['Lead Sources & Ads', 'admin/reports/sources', ['reports.view']],
         ['Income vs Expense', 'admin/reports/income-expense', ['reports.view']],
         ['Inventory Usage (B2B/B2C)', 'admin/reports/usage', ['reports.view']],
         ['Supplier Summary', 'admin/reports/suppliers', ['reports.view']],

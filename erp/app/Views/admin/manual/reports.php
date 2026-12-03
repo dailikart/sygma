@@ -8,6 +8,7 @@
     <tr><td>Project Profit</td><td>Per project: invoice value before GST − material dispatched (at the rate of the purchase bill each piece came from, oldest stock first) − expenses linked to the project − EB / meter charges when the company pays them = profit, margin % and profit per kW. The same profit line shows at the top of each project page.</td></tr>
     <tr><td>Subsidy Status</td><td>Subsidy projects with application no., status, amount, received date.</td></tr>
     <tr><td>Customers: Cash / Loan</td><td>Cash and loan customers; loan amount, disbursed, pending, balance due.</td></tr>
+    <tr><td>Lead Sources &amp; Ads</td><td>Per source (or per ad / campaign with <em>By ad</em>): leads, quoted, won, lost, conversion % and the sales from those leads. Shows which ads bring real customers.</td></tr>
     <tr><td>Profit &amp; Loss</td><td>See Accounts.</td></tr>
 </table>
 <p>The <strong>Dashboard</strong> also shows cash / bank-loan client counts, total invoice value, paid and outstanding. Click a card to open the matching invoice list.</p>

@@ -93,6 +93,7 @@ class LeadWebhooks extends BaseController
             $f['name'] = ($f['name'] ?: 'Google') . ' (Google test lead)';
         }
         $f['note'] = trim($f['note'] . (! empty($json['campaign_id']) ? 'Google Ads campaign ' . $json['campaign_id'] : ''));
+        $f['campaign'] = ! empty($json['campaign_id']) ? 'Google Ads campaign ' . $json['campaign_id'] : '';
         $ref       = 'GA-' . (string) ($json['lead_id'] ?? '');
         $result    = LeadInbox::add('Google Ads', $ref === 'GA-' ? '' : $ref, $f);
         LeadInbox::notify();

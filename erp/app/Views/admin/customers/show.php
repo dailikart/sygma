@@ -32,6 +32,7 @@
             <td class="text-end"><?= money($i['total']) ?></td><td class="text-end"><?= money($i['amount_paid']) ?></td><td><?= status_badge($i['status']) ?></td></tr><?php endforeach ?>
         <?php if (! $invoices): ?><tr><td colspan="5" class="text-muted">No invoices yet.</td></tr><?php endif ?>
     </tbody></table></div>
+    <?= view('admin/partials/timeline', ['events' => \App\Libraries\Timeline::forCustomer($c)]) ?>
     <div class="card"><div class="card-header bg-white fw-semibold">Payments</div><table class="table table-sm mb-0">
         <thead><tr><th>Receipt</th><th>Date</th><th>Mode</th><th class="text-end">Amount</th></tr></thead><tbody>
         <?php foreach ($payments as $p): ?><tr><td><a href="<?= site_url('admin/vouchers/print/payment/' . $p['id']) ?>" target="_blank"><?= esc($p['receipt_no']) ?></a></td><td><?= fdate($p['payment_date']) ?></td><td><?= esc(strtoupper($p['mode'])) ?></td><td class="text-end"><?= money($p['amount']) ?></td></tr><?php endforeach ?>

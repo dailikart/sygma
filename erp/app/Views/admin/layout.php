@@ -82,6 +82,24 @@
     </div>
 </div>
 <script src="<?= base_url("assets/vendor/bootstrap/js/bootstrap.bundle.min.js") ?>"></script>
+<?php if (auth()->loggedIn()): ?>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="liveToasts" style="z-index:1090"></div>
+<script>
+// Live alerts (hot leads, WhatsApp, tasks): checks every 30 s and pops up new notifications.
+(() => {
+  let last = 0; const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const tick = async () => { try {
+    const r = await fetch('<?= site_url('admin/notifications/poll') ?>?after=' + last, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }); if (! r.ok) return; const d = await r.json();
+    if (last) d.new.forEach(n => { const el = document.createElement('div'); el.className = 'toast show border-0 shadow';
+      el.innerHTML = '<div class="toast-header"><i class="bi bi-bell-fill me-2" style="color:var(--brand)"></i><strong class="me-auto">' + esc(n.title) + '</strong><button type="button" class="btn-close"></button></div>' + (n.message ? '<div class="toast-body"><a href="' + esc(n.url) + '">' + esc(n.message) + '</a></div>' : '<div class="toast-body"><a href="' + esc(n.url) + '">Open</a></div>');
+      el.querySelector('.btn-close').onclick = () => el.remove(); document.getElementById('liveToasts').appendChild(el);
+      if ('Notification' in window && Notification.permission === 'granted') { const x = new Notification(n.title, { body: n.message || '' }); x.onclick = () => { window.focus(); location.href = n.url; }; } });
+    last = d.latest; } catch (e) {} };
+  tick(); setInterval(tick, 30000);
+  if ('Notification' in window && Notification.permission === 'default') document.addEventListener('click', () => Notification.requestPermission(), { once: true });
+})();
+</script>
+<?php endif ?>
 <script src="<?= asset('assets/js/app.js') ?>"></script>
 <script src="<?= base_url('assets/js/searchable-select.js') ?>"></script>
 <?= $this->renderSection('scripts') ?>

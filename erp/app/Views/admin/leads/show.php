@@ -49,6 +49,7 @@
         </div>
     </form>
     <?php endif ?>
+    <?= view('admin/partials/timeline', ['events' => \App\Libraries\Timeline::forLead($lead)]) ?>
     <div class="card"><div class="card-header bg-white fw-semibold">Follow-up history</div>
     <ul class="list-group list-group-flush">
         <?php foreach ($followups as $f): ?>

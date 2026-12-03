@@ -146,6 +146,43 @@ class Reports extends AdminController
         return redirect()->to('admin/ledgers/' . $ledgerId . ($qs ? '?' . $qs : ''));
     }
 
+    /** Leads by source and ad campaign: how many quoted, won, and the sales they brought. */
+    public function sources()
+    {
+        $this->requirePermission('reports.view');
+        $from = (string) ($this->request->getGet('from') ?: date('Y-m-d', strtotime('-90 days')));
+        $to   = (string) ($this->request->getGet('to') ?: date('Y-m-d'));
+        $by   = $this->request->getGet('by') === 'campaign' ? 'campaign' : 'source';
+        $db   = db_connect();
+        $leads = $db->table('leads l')->select('l.id, l.source, l.campaign, l.status, l.customer_id')
+            ->where('l.deleted_at', null)->where('l.created_at >=', $from . ' 00:00:00')->where('l.created_at <=', $to . ' 23:59:59')->get()->getResultArray();
+        $quoted = array_flip(array_map('intval', array_column($db->table('quotations')->select('DISTINCT lead_id', false)->where('lead_id IS NOT NULL', null, false)->get()->getResultArray(), 'lead_id')));
+        $sales  = [];
+        foreach ($db->table('invoices')->select('customer_id, SUM(total) AS t', false)->where('status !=', 'cancelled')->groupBy('customer_id')->get()->getResultArray() as $r) {
+            $sales[(int) $r['customer_id']] = (float) $r['t'];
+        }
+        $rows = [];
+        foreach ($leads as $l) {
+            $k = $by === 'campaign' ? (trim((string) $l['campaign']) ?: '(' . ($l['source'] ?: 'no source') . ', no campaign)') : (trim((string) $l['source']) ?: '(not set)');
+            $r = &$rows[$k];
+            $r ??= ['key' => $k, 'leads' => 0, 'quoted' => 0, 'won' => 0, 'lost' => 0, 'sales' => 0.0];
+            $r['leads']++;
+            $r['quoted'] += isset($quoted[(int) $l['id']]) ? 1 : 0;
+            $won = $l['customer_id'] || $l['status'] === 'confirmed';
+            $r['won'] += $won ? 1 : 0;
+            $r['lost'] += $l['status'] === 'lost' ? 1 : 0;
+            $r['sales'] += $l['customer_id'] ? ($sales[(int) $l['customer_id']] ?? 0) : 0;
+            unset($r);
+        }
+        usort($rows, static fn ($a, $b) => $b['leads'] <=> $a['leads']);
+        if ($this->request->getGet('export') === 'excel') {
+            return $this->excel('Lead_Sources', [$by === 'campaign' ? 'Campaign / ad' : 'Source', 'Leads', 'Quoted', 'Won', 'Lost', 'Conversion %', 'Sales'], array_map(static fn ($r) => [
+                $r['key'], $r['leads'], $r['quoted'], $r['won'], $r['lost'], $r['leads'] ? round($r['won'] * 100 / $r['leads'], 1) : 0, round($r['sales'], 2)], $rows));
+        }
+
+        return $this->render('reports/sources', ['rows' => $rows, 'from' => $from, 'to' => $to, 'by' => $by]);
+    }
+
     public function projects()
     {
         $this->requirePermission('reports.view');

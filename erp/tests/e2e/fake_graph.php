@@ -1,0 +1,24 @@
+<?php
+// Tiny stand-in for graph.facebook.com used by saas_flow.sh (php -S host:port fake_graph.php).
+header('Content-Type: application/json');
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$path = preg_replace('~^/v\d+\.\d+~', '', $path);
+$m    = $_SERVER['REQUEST_METHOD'];
+$q    = $_GET + $_POST;
+if ($m === 'DELETE') {
+    parse_str(file_get_contents('php://input'), $body);
+    $q += $body;
+}
+$out = match (true) {
+    $path === '/oauth/access_token' && ($q['code'] ?? '') === 'bad' => ['error' => ['message' => 'Invalid verification code']],
+    $path === '/oauth/access_token' => ['access_token' => isset($q['fb_exchange_token']) ? 'LONGUSER' : 'SHORTUSER'],
+    $path === '/me/accounts' && ($q['access_token'] ?? '') === 'LONGUSER' => ['data' => [['id' => '555001', 'name' => 'Sun A Solar Page', 'access_token' => 'PAGETOKEN555']]],
+    $path === '/me/businesses' => ['data' => [['id' => '900']]],
+    $path === '/900/owned_pages' => ['data' => [['id' => '555002', 'name' => 'Sun A Business Page', 'access_token' => 'PAGETOKEN556']]],
+    $path === '/900/client_pages' => ['data' => []],
+    preg_match('~^/55500\d/subscribed_apps$~', $path) === 1 => ['success' => str_starts_with((string) ($q['access_token'] ?? ''), 'PAGETOKEN')],
+    preg_match('~^/(\d+)$~', $path, $mm) === 1 && ($q['access_token'] ?? '') === 'PAGETOKEN555' => ['id' => $mm[1], 'created_time' => date('c'), 'ad_name' => 'Rooftop ad', 'campaign_name' => 'Dec campaign', 'platform' => 'fb',
+        'field_data' => [['name' => 'full_name', 'values' => ['Meta Customer ' . $mm[1]]], ['name' => 'phone_number', 'values' => ['+91 98400 ' . substr($mm[1], -5)]], ['name' => 'city', 'values' => ['Erode']], ['name' => 'monthly_bill', 'values' => ['3000']]]],
+    default => ['error' => ['message' => 'fake graph: unknown ' . $m . ' ' . $path]],
+};
+echo json_encode($out);

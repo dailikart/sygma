@@ -62,6 +62,18 @@
 <div class="card card-body mt-3" style="max-width:900px" id="meta-google">
 <?php if (\App\Libraries\Features::on('leads.meta')): ?>
     <label class="form-label fw-semibold"><i class="bi bi-facebook"></i> Facebook / Instagram Lead Ads</label>
+    <?php if (($sc = \App\Libraries\Saas::current()) && \App\Libraries\MetaConnect::ready()): $fbPages = \App\Libraries\MetaConnect::forCompany((int) $sc['id']); $g = service('request')->getGet(); ?>
+    <?php if (! empty($g['meta_connected'])): ?><div class="alert alert-success py-2 small">Connected: <?= esc($g['meta_connected']) ?>. New leads from your lead ads now come into Leads by themselves.</div><?php endif ?>
+    <?php if (! empty($g['meta_error'])): ?><div class="alert alert-danger py-2 small"><?= esc($g['meta_error']) ?></div><?php endif ?>
+    <?php foreach ($fbPages as $pg): ?>
+        <div class="d-flex flex-wrap align-items-center gap-2 border rounded p-2 mb-2 small"><i class="bi bi-check-circle-fill text-success"></i><b><?= esc((string) $pg['page_name']) ?></b>
+            <span class="text-muted">connected <?= date('d M Y', strtotime($pg['connected_at'])) ?> · <?= (int) $pg['leads'] ?> leads<?= $pg['last_lead_at'] ? ', last ' . date('d M H:i', strtotime($pg['last_lead_at'])) : '' ?></span>
+            <form method="post" action="<?= site_url('admin/meta/' . $pg['id'] . '/disconnect') ?>" class="ms-auto"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger" onclick="return confirm('Disconnect this Page? New leads will stop coming into Sygma.')">Disconnect</button></form></div>
+        <?php if ($pg['last_error']): ?><div class="small text-danger mb-2"><?= esc($pg['last_error']) ?></div><?php endif ?>
+    <?php endforeach ?>
+    <a class="btn btn-primary btn-sm mb-2" href="<?= site_url('admin/meta/connect') ?>"><i class="bi bi-facebook"></i> <?= $fbPages ? 'Connect another Page' : 'Connect Facebook' ?></a>
+    <p class="small text-muted mb-3">Log in with the Facebook account that manages your Page, tick the Page your lead ads (Instant Forms) run from, and you are done: every new lead appears in Leads (source Facebook / Instagram) within seconds. No tokens or developer apps needed.</p>
+    <?php else: ?>
     <ol class="small mb-2">
         <li>In <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">Meta for Developers</a> create an app (type Business), add <em>Webhooks</em> → <em>Page</em> → subscribe to <strong>leadgen</strong> with:
             <div class="mt-1">Callback URL</div><?= $copy('metaUrl', site_url('webhooks/meta')) ?>
@@ -70,6 +82,7 @@
         <li>Test with Meta's <a href="https://developers.facebook.com/tools/lead-ads-testing" target="_blank" rel="noopener">Lead Ads Testing Tool</a>: the test lead appears in Leads (source Facebook / Instagram).</li>
     </ol>
     <div class="small text-muted mb-3">Last result: <?= esc((string) setting('Solar.metaLastResult') ?: 'nothing received yet') ?></div>
+    <?php endif ?>
 <?php endif ?>
 <?php if (\App\Libraries\Features::on('leads.google')): ?>
     <label class="form-label fw-semibold"><i class="bi bi-google"></i> Google Ads lead forms</label>

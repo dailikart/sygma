@@ -94,4 +94,59 @@ class LeadInbox
 
         return $t;
     }
+    private const META_FIELDS = [
+        'full_name' => 'name', 'phone_number' => 'phone', 'email' => 'email', 'city' => 'city',
+        'street_address' => 'address', 'company_name' => 'company',
+    ];
+
+    /** A Meta lead's answers from the Graph API; if that fails the lead is still saved with the reason. */
+    public static function metaLead(string $id, string $token, string $graphUrl): array
+    {
+        $error = 'no Page access token in Settings';
+        if ($token !== '') {
+            $url = rtrim($graphUrl, '/') . '/' . rawurlencode($id) . '?' . http_build_query([
+                'fields' => 'field_data,created_time,ad_name,campaign_name,form_id,platform', 'access_token' => $token,
+            ]);
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 8]);
+            $body = curl_exec($ch);
+            $error = $body === false ? curl_error($ch) : '';
+            curl_close($ch);
+            $data = is_string($body) ? json_decode($body, true) : null;
+            if (is_array($data) && isset($data['field_data'])) {
+                $f = ['note' => ''];
+                $first = $last = '';
+                foreach ((array) $data['field_data'] as $fd) {
+                    $name = strtolower((string) ($fd['name'] ?? ''));
+                    $val  = trim(implode(', ', (array) ($fd['values'] ?? [])));
+                    if ($val === '') {
+                        continue;
+                    }
+                    if ($name === 'first_name') {
+                        $first = $val;
+                    } elseif ($name === 'last_name') {
+                        $last = $val;
+                    } elseif (isset(self::META_FIELDS[$name]) && empty($f[self::META_FIELDS[$name]])) {
+                        $f[self::META_FIELDS[$name]] = $val;
+                    } else {
+                        $f['note'] .= ucfirst(str_replace('_', ' ', $name)) . ': ' . $val . "\n";
+                    }
+                }
+                $f['name']  = ($f['name'] ?? '') ?: trim($first . ' ' . $last);
+                $f['title'] = (string) ($data['ad_name'] ?? '');
+                $f['note']  = trim($f['note'] . (! empty($data['campaign_name']) ? 'Campaign: ' . $data['campaign_name'] . "\n" : '')
+                    . (! empty($data['ad_name']) ? 'Ad: ' . $data['ad_name'] . "\n" : '') . (($data['platform'] ?? '') === 'ig' ? 'Platform: Instagram' : 'Platform: Facebook'));
+
+                return $f;
+            }
+            if (is_array($data) && isset($data['error']['message'])) {
+                $error = 'Meta: ' . $data['error']['message'];
+            } elseif ($error === '') {
+                $error = 'unexpected reply from Meta';
+            }
+        }
+        log_message('error', 'Meta lead ' . $id . ' details not read: ' . $error);
+
+        return ['name' => 'Facebook lead ' . $id, 'note' => 'Details could not be read automatically (' . $error . '). Open Meta Business Suite → Leads Center to see this lead, then fix the token in Settings.'];
+    }
 }

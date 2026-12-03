@@ -55,7 +55,8 @@ saas.ownerPassword = 'Owner#Pass2026'
 saas.secret = 'saas-e2e-secret-0123456789'
 encryption.key = hex2bin:0db75599c1c20b5598c951f2e5b4659fe880ecea66ea062a5826579329c1739e
 EOF
-restore() { pkill -f "spark serve --host 127.0.0.1 --port $PORT" 2>/dev/null; pkill -f -- "-S 127.0.0.1:$PORT" 2>/dev/null; [ -f "$W/env.backup" ] && cp "$W/env.backup" .env || rm -f .env; }
+FPORT=$((PORT+7))
+restore() { pkill -f "spark serve --host 127.0.0.1 --port $PORT" 2>/dev/null; pkill -f -- "-S 127.0.0.1:$FPORT" 2>/dev/null; pkill -f -- "-S 127.0.0.1:$PORT" 2>/dev/null; [ -f "$W/env.backup" ] && cp "$W/env.backup" .env || rm -f .env; }
 trap restore EXIT
 (php spark serve --host 127.0.0.1 --port "$PORT" > "$W/serve.log" 2>&1 &)
 for i in $(seq 1 30); do curl -s -o /dev/null "$O/owner/login" && break; sleep 1; done
@@ -328,6 +329,49 @@ eq "…recorded on the company" "$(q "select concat(reminded_on,'|',reminded_day
 eq "…not sent twice the same day" "$(php spark saas:remind --force 2>&1 | grep -c 'quotes:')" "0"
 eq "client Super Admin signs in" "$(login "$W/qc" "http://quotes.test:$PORT" boss@quotes.test 'Quote#2026pw')" "303"
 has "client ERP shows the renewal reminder with the amount" "$(curl -s --resolve "quotes.test:$PORT:127.0.0.1" -b "$W/qc" "http://quotes.test:$PORT/admin")" "Renewal: ₹4,720.00 incl. GST"
+
+section "Connect Facebook (one Meta app, leads routed to the right company)"
+(php -S 127.0.0.1:$FPORT tests/e2e/fake_graph.php > "$W/fg.log" 2>&1 &)
+for i in $(seq 1 20); do curl -s -o /dev/null "http://127.0.0.1:$FPORT/x" && break; sleep 0.3; done
+r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppId=123456 -F metaGraphUrl="http://127.0.0.1:$FPORT/v27.0")
+P=$(get "$OJ" "$O/owner/leads/settings"); has "owner setup shows the OAuth redirect URI for Meta" "$P" "$O/owner/meta/callback"; has "…and the Connect button" "$P" "Connect your Page"
+OFFV=$(q "select value from t_suna_settings where \`key\`='off'"); OFFN=$(php -r '$a = unserialize($argv[1]); echo serialize(array_values(array_diff($a, ["leads.meta"])));' "$OFFV")
+mysql -u"$DBUSER" -p"$DBPASS" "$DB" -e "UPDATE t_suna_settings SET value = '$OFFN' WHERE \`key\`='off'" 2>/dev/null
+login "$W/fa" "$SA" new@suna.test 'Fresh#Pw2026' >/dev/null
+P=$(get "$W/fa" "$SA/admin/settings"); has "company settings: Connect Facebook button" "$P" "Connect Facebook"; hasnt "…no token fields to fill" "$P" "Page access token (long-lived)"
+LOC=$(c "$W/fa" -o /dev/null -w '%{redirect_url}' "$SA/admin/meta/connect")
+has "Connect → Facebook login of the owner's app" "$LOC" "https://www.facebook.com/v27.0/dialog/oauth?client_id=123456"
+has "…returning to the owner address" "$LOC" "redirect_uri=http%3A%2F%2F127.0.0.1%3A$PORT%2Fowner%2Fmeta%2Fcallback"
+ST=$(php -r 'parse_str(parse_url($argv[1], PHP_URL_QUERY), $q); echo $q["state"];' "$LOC")
+eq "tampered state refused" "$(curl -s -o /dev/null -w '%{http_code}' "$O/owner/meta/callback?code=good&state=${ST}x")" "400"
+has "Facebook error → back to the company with the reason" "$(curl -s -o /dev/null -w '%{redirect_url}' "$O/owner/meta/callback?code=bad&state=$ST")" "suna.test:$PORT/admin/settings?meta_error=Facebook%20did%20not%20accept"
+P=$(curl -s -c "$W/fb" -b "$W/fb" "$O/owner/meta/callback?code=good&state=$ST"); has "Pages listed for the company to choose" "$P" "Sun A Solar Page"; has "…including Pages owned by the business portfolio" "$P" "Sun A Business Page"
+FT=$(echo "$P" | grep -o 'name="csrf_test_name" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')
+BACK=$(curl -s -c "$W/fb" -b "$W/fb" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_test_name=$FT" --data-urlencode "state=$ST" -d "pages[]=555001" -d "pages[]=555002" "$O/owner/meta/choose")
+has "choose → back to the company's settings, connected" "$BACK" "suna.test:$PORT/admin/settings?meta_connected=Sun%20A%20Solar%20Page"
+eq "both Pages stored for company A, tokens encrypted" "$(q "select concat(count(*),'|',sum(company_id=$AID),'|',sum(token like 'enc:%')) from saas_meta_pages")" "2|2|2"
+has "company settings list the connected Page" "$(get "$W/fa" "$SA/admin/settings")" "Sun A Solar Page"
+BODY='{"object":"page","entry":[{"id":"555001","time":1,"changes":[{"field":"leadgen","value":{"leadgen_id":"424200111","page_id":"555001","form_id":"7"}}]}]}'
+SIG="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac test-app-secret | sed 's/.* //')"
+curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" --data "$BODY" "$O/owner/webhooks/meta"
+eq "lead from company A's Page lands in company A's Leads with the form answers" "$(q "select concat(name,'|',phone,'|',city,'|',source) from t_suna_leads where external_ref='FB-424200111'")" "Meta Customer 424200111|9840000111|Erode|Facebook / Instagram"
+eq "…not in the owner's leads" "$(q "select count(*) from saas_leads where external_ref='meta:424200111'")" "0"
+eq "…Page lead counter" "$(q "select leads from saas_meta_pages where page_id='555001'")" "1"
+BODY2='{"object":"page","entry":[{"id":"100684679463366","time":1,"changes":[{"field":"leadgen","value":{"leadgen_id":"424200222","page_id":"100684679463366"}}]}]}'
+SIG2="sha256=$(printf '%s' "$BODY2" | openssl dgst -sha256 -hmac test-app-secret | sed 's/.* //')"
+curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG2" --data "$BODY2" "$O/owner/webhooks/meta"
+eq "lead from the owner's own Page → owner Leads" "$(q "select count(*) from saas_leads where external_ref='meta:424200222'")|$(q "select count(*) from t_suna_leads where external_ref='FB-424200222'")" "1|0"
+login "$W/fq" "http://quotes.test:$PORT" boss@quotes.test 'Quote#2026pw' >/dev/null
+LOC2=$(c "$W/fq" -o /dev/null -w '%{redirect_url}' "http://quotes.test:$PORT/admin/meta/connect")
+ST2=$(php -r 'parse_str(parse_url($argv[1], PHP_URL_QUERY), $q); echo $q["state"];' "$LOC2")
+P=$(curl -s -c "$W/fb2" -b "$W/fb2" "$O/owner/meta/callback?code=good&state=$ST2"); FT2=$(echo "$P" | grep -o 'name="csrf_test_name" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')
+B2=$(curl -s -c "$W/fb2" -b "$W/fb2" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_test_name=$FT2" --data-urlencode "state=$ST2" -d "pages[]=555001" "$O/owner/meta/choose")
+has "another company cannot take a Page that is already connected" "$B2" "meta_error=The%20Page%20%22Sun%20A%20Solar%20Page%22%20is%20already%20connected"
+PG2=$(q "select id from saas_meta_pages where page_id='555002'")
+eq "company B cannot disconnect company A's Page" "$(c "$W/fq" -o /dev/null -w '%{http_code}' -X POST "http://quotes.test:$PORT/admin/meta/$PG2/disconnect")" "403"
+T=$(tok "$W/fa" "$SA/admin/settings"); c "$W/fa" -o /dev/null --data-urlencode "csrf_test_name=$T" "$SA/admin/meta/$PG2/disconnect"
+eq "company A disconnects a Page" "$(q "select count(*) from saas_meta_pages where page_id='555002'")" "0"
+has "owner sees connected Pages and which company" "$(get "$OJ" "$O/owner/leads/settings")" "→ Sun A Energy"
 
 section "Owner logins and activity"
 r=$(post "$OJ" "$O/owner/account" "$O/owner/account" -F action=add -F name=Partner -F email=partner@sygma.test -F password='Partner#Pw2026')

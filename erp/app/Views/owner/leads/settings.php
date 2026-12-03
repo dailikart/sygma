@@ -28,7 +28,8 @@
 <div class="col-lg-5">
 <div class="card mb-3"><div class="card-body small">
     <div class="d-flex align-items-center mb-2"><h2 class="h6 mb-0 me-auto">Connected Facebook Pages</h2>
-        <?php if ($ready): ?><a class="btn btn-sm btn-primary" href="<?= site_url('owner/meta/connect') ?>"><i class="bi bi-facebook"></i> Connect your Page</a><?php endif ?></div>
+        <?php if ($ready && ! $hasToken): ?><a class="btn btn-sm btn-primary" href="<?= site_url('owner/meta/connect') ?>" title="Only for YOUR own Page (your leads). Clients connect theirs in their own ERP."><i class="bi bi-facebook"></i> Connect your own Page</a><?php endif ?></div>
+    <?php if ($hasToken): ?><p class="text-muted mb-2">Your own Page is connected with the Page access token on the left; its leads come to your Leads.</p><?php endif ?>
     <?php foreach ($pages as $pg): ?>
     <div class="d-flex align-items-center gap-2 border-bottom py-1"><div class="flex-grow-1"><b><?= esc((string) $pg['page_name']) ?></b> <span class="text-muted"><?= esc($pg['page_id']) ?></span>
         <div class="text-muted">→ <?= $pg['company_id'] ? esc((string) $pg['company']) : 'Your Leads' ?> · <?= (int) $pg['leads'] ?> leads<?= $pg['last_lead_at'] ? ', last ' . date('d M H:i', strtotime($pg['last_lead_at'])) : '' ?></div>

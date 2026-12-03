@@ -38,6 +38,10 @@ them with the steps below.
   `mysqlnd`/`mysqli`, `curl`, `gd`, `zip`, `xml`.
   On XAMPP, open `php.ini`, remove the `;` in front of `extension=intl` and `extension=gd`, then restart Apache.
 - Composer 2, MySQL 8 or MariaDB 10.6+, Git.
+- **Upload limits:** phone photos are often 3–8 MB, but PHP allows only 2 MB by default.
+  `public/.user.ini` raises this to 30 MB per file (roof design photos can be 25 MB) / 64 MB per form on PHP-FPM hosting (cPanel, Plesk).
+  On XAMPP or Apache mod_php, set `upload_max_filesize = 30M` and `post_max_size = 64M` in `php.ini`
+  and restart Apache. If a file is still too large, the CRM now says so and shows the server's limit.
 
 ## 3. Install
 

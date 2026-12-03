@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="upload-limits" data-file="<?= \App\Libraries\UploadLimits::maxFileBytes() ?>" data-post="<?= \App\Libraries\UploadLimits::maxPostBytes() ?>">
     <title><?= strip_tags($this->renderSection('title', true)) ?: 'Sygma Solar Suite' ?> | <?= esc(setting('Solar.companyName')) ?></title>
     <?= view('partials_favicon') ?>
     <?= view('partials_pwa') ?>

@@ -4,6 +4,7 @@ namespace App\Controllers\Admin;
 
 use App\Libraries\Amc;
 use App\Libraries\Messenger;
+use App\Libraries\UploadLimits;
 use App\Libraries\Workflow;
 use RuntimeException;
 
@@ -234,15 +235,23 @@ class Projects extends AdminController
             throw new \App\Exceptions\ForbiddenException();
         }
         $label = preg_replace('/[^a-z0-9_]/', '', (string) $this->request->getPost('label')) ?: 'photo';
-        $n     = 0;
+        // Check every chosen file first; a refused file used to be skipped silently ("Choose a file").
+        $ready = [];
         foreach ($this->request->getFileMultiple('files') ?? [] as $file) {
+            if ($error = UploadLimits::error($file, $file->getClientName() ?: 'File')) {
+                return $this->back($error);
+            }
             if (! $file->isValid() || $file->hasMoved()) {
                 continue;
             }
-            $ext = strtolower($file->getClientExtension() ?: $file->guessExtension());
-            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'heic', 'pdf'], true) || $file->getSizeByUnit('mb') > 10) {
-                return $this->back('Only images / PDF up to 10 MB.');
+            $ext = UploadLimits::extension($file);
+            if (! in_array($ext, UploadLimits::DOC_EXTENSIONS, true) || $file->getSizeByUnit('mb') > 10) {
+                return $this->back('Only images / PDF up to 10 MB ("' . $file->getClientName() . '").');
             }
+            $ready[] = [$file, $ext];
+        }
+        $n = 0;
+        foreach ($ready as [$file, $ext]) {
             $name = $label . '-' . time() . $n . '.' . $ext;
             $file->move(upload_path() . 'projects/' . $project['id'], $name);
             db_connect()->table('project_files')->insert([

@@ -71,3 +71,29 @@ function recalc(table, typing) {
     set('#sum-subtotal', sub); set('#sum-tax', tax); set('#sum-total', sub + tax);
 }
 document.querySelectorAll('table.line-items').forEach(recalc);
+
+// Upload forms: stop before sending when a file is over the server's limit
+// (PHP would otherwise drop it, or the whole form, without saying why).
+document.addEventListener('submit', function (e) {
+    const form = e.target;
+    const meta = document.querySelector('meta[name="upload-limits"]');
+    if (!meta || !(form.enctype || '').includes('multipart')) return;
+    const maxFile = parseInt(meta.dataset.file, 10) || 0;
+    const maxPost = parseInt(meta.dataset.post, 10) || 0;
+    const mb = function (b) { return (b / 1048576).toFixed(1) + ' MB'; };
+    let total = 0;
+    for (const input of form.querySelectorAll('input[type="file"]')) {
+        for (const f of input.files) {
+            total += f.size;
+            if (maxFile && f.size > maxFile) {
+                e.preventDefault();
+                alert('"' + f.name + '" is ' + mb(f.size) + '. The server accepts files up to ' + mb(maxFile) + '. Please choose a smaller file.');
+                return;
+            }
+        }
+    }
+    if (maxPost && total > maxPost * 0.95) {
+        e.preventDefault();
+        alert('The chosen files add up to ' + mb(total) + '. The server accepts at most ' + mb(maxPost) + ' at a time. Upload them in smaller batches.');
+    }
+});

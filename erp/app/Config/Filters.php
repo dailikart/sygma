@@ -30,6 +30,7 @@ class Filters extends BaseFilters
         'demoguard'     => \App\Filters\DemoGuard::class,
         'featureguard'  => \App\Filters\FeatureGuard::class,
         'saasguard'     => \App\Filters\SaasGuard::class,
+        'posttoolarge'  => \App\Filters\PostTooLarge::class,
         'toolbar'       => DebugToolbar::class,
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
@@ -78,6 +79,7 @@ class Filters extends BaseFilters
         'before' => [
             'saasguard', // multi-company: owner address, suspended / expired companies, one company per session
             // 'honeypot',
+            'posttoolarge', // must run before csrf: an oversized form arrives without its token
             'csrf' => ['except' => ['indiamart/push/*', 'webhooks/*', 'owner/webhooks/*']], // IndiaMART server cannot send a form token; the secret address protects it
             'featureguard', // modules / options switched off for this company
             // 'invalidchars',

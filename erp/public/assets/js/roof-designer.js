@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
+import { buildHouse, cards as houseCards } from 'sygma/house-kit';
 
 const INIT = JSON.parse(document.getElementById('rd-init').textContent);
 const $ = (id) => document.getElementById(id);
@@ -36,6 +37,7 @@ const S = {
     mode: 'select',
     drawPts: [],
     dirty: false,
+    house: Object.assign({ on: true, wall: null, load: 1, flow: true, labels: true, zone: false }, saved.house || {}),
 };
 let nextObsId = S.obs.reduce((m, o) => Math.max(m, o.id || 0), 0) + 1;
 
@@ -541,6 +543,7 @@ function init3d() {
     R = { renderer, scene, camera, controls, sun, model, casters: [], panelMeshes: new Map(), target: new THREE.Vector3(), box };
     controls.addEventListener('change', render3d);
     new ResizeObserver(resize3d).observe(box);
+    pickSetup();
     return R;
 }
 function resize3d() {
@@ -565,7 +568,8 @@ const v3 = (x, y, h) => new THREE.Vector3(x, h, -y);
 function build3d() {
     init3d();
     const { model } = R;
-    model.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); });
+    model.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); if (o.isSprite) { o.material.map && o.material.map.dispose(); o.material.dispose(); } });
+    R.house = null; R.dots = []; R.structPick = [];
     model.clear(); R.casters = []; R.panelMeshes.clear();
     const H = +S.roof.h || 6, pts = S.roof.pts;
     if (pts.length < 3) { render3d(); return; }
@@ -640,7 +644,7 @@ function build3d() {
         const m = new THREE.Mesh(geo, mat);
         m.position.copy(v3(p.c[0], p.c[1], H + front + rise / 2 + 0.02));
         m.rotation.set(t, Math.PI - A, 0, 'YXZ');
-        m.castShadow = true; m.receiveShadow = true; m.userData.key = p.key;
+        m.castShadow = true; m.receiveShadow = true; m.userData.key = p.key; m.userData.card = 'panels';
         model.add(m); R.casters.push(m); R.panelMeshes.set(p.key, m);
         // two posts: low edge and high edge
         [[-1, front], [1, front + rise]].forEach(([side, hgt]) => {
@@ -648,14 +652,24 @@ function build3d() {
             const off = (side * (s * Math.cos(t))) / 2 * 0.85;
             const post = new THREE.Mesh(postGeo, MAT.frame);
             post.scale.y = hgt; post.position.copy(v3(p.c[0] + b[0] * off, p.c[1] + b[1] * off, H + hgt / 2));
+            post.userData.card = 'structure'; R.structPick.push(post);
             model.add(post);
         });
     });
+    // the whole house: equipment, cables, earthing, lightning arrester, EB pole
+    if (S.house.on && activePanels().length) {
+        R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain });
+        model.add(R.house.group);
+        R.house.labels.forEach((l) => { l.visible = S.house.labels; });
+        R.house.zone.visible = S.house.zone && !R.plain;
+        if (!R.plain) makeDots();
+    }
     // camera target / framing
     const c = centroid(pts), ext = Math.max(...pts.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1]))) + 4;
     R.target.copy(v3(c[0], c[1], H));
-    if (!R.framed) { R.camera.position.copy(R.target).add(new THREE.Vector3(ext * 1.1, ext * 1.25, ext * 1.6)); R.controls.target.copy(R.target); R.controls.update(); R.framed = true; }
+    if (!R.framed) { R.camera.position.copy(R.target).add(new THREE.Vector3(ext * 1.1, ext * 1.25, ext * 1.6)); R.controls.target.copy(R.target); R.controls.update(); R.framed = true; R.aimHouse = true; }
     R.ext = ext;
+    if (R.house && !R.plain && R.aimHouse) aimHouse();
     const sc = R.sun.shadow.camera; sc.left = -ext * 1.8; sc.right = ext * 1.8; sc.top = ext * 1.8; sc.bottom = -ext * 1.8; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
     updateSun();
 }
@@ -677,7 +691,7 @@ function drawSunPath() {
     // N/E/S/W letters on the ground
     [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, az]) => {
         const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = t === 'N' ? '#dc2626' : '#334155'; x.font = 'bold 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 32, 34);
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.set(rad * 0.08, rad * 0.08, 1);
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) })); s.scale.set(rad * 0.08, rad * 0.08, 1);
         s.position.copy(R.target).addScaledVector(sunVec3(0, az), rad + 2); s.position.y = 0.6; g.add(s);
     });
     R.sunPath = g; R.scene.add(g);
@@ -701,14 +715,135 @@ function updateSun() {
     R.sun.position.copy(R.target).addScaledVector(dir, 150);
     R.sun.target.position.copy(R.target);
     R.sun.intensity = sp.alt > 0 ? 2.4 : 0.05;
+    flowInfo();
     render3d();
+}
+
+// ------------------------------------------------------------------ house: cards, power flow, presentation
+const INV_SIZES = [1, 2, 3, 3.3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100];
+const FACING = { 180: 'South', 150: 'South-east', 210: 'South-west', 90: 'East', 270: 'West', 0: 'North' };
+function houseSpec() {
+    const e = computeEnergy(), l = (R && R.house && R.house.lengths) || {};
+    return { n: e.n, watt: +S.p.watt, kw: e.kw, kwh: e.kwh, inverterKw: INV_SIZES.find((s) => s >= e.kw / 1.15) || Math.ceil(e.kw), facing: FACING[+S.p.az] || S.p.az + '°',
+        tilt: +S.p.tilt, front: +S.p.front || 0, zoneR: R && R.house ? R.house.zoneR : 30,
+        len: { dc: l.dc || 0, ac: l.ac || 0, earth: (l.earthDc || 0) + (l.earthAc || 0) + 4, laDown: l.laDown || 0 } };
+}
+/** Power now: panels' output at this sun position (clear sky) and the house load. */
+function powerNow() {
+    const kw = computeEnergy().kw, sp = sunPos(+S.sun.month, +S.sun.hour);
+    if (sp.alt <= 0 || !kw) return { gen: 0, load: +S.house.load || 0, alt: sp.alt };
+    const t = (+S.p.tilt || 0) * D2R, a = (+S.p.az || 0) * D2R, v = sunVec3(sp.alt, sp.az);
+    const cos = Math.sin(a) * Math.sin(t) * v.x + Math.cos(t) * v.y + Math.cos(a) * Math.sin(t) * -v.z;
+    return { gen: kw * 0.8 * Math.max(0, cos) * Math.pow(Math.sin(sp.alt * D2R), 0.3), load: +S.house.load || 0, alt: sp.alt };
+}
+function overlay() {
+    if (!R) return null;
+    if (!R.ov) {
+        R.box.style.position = 'absolute';
+        const card = document.createElement('div'); card.className = 'rd-card'; card.hidden = true; R.box.appendChild(card);
+        const info = document.createElement('div'); info.className = 'rd-flow'; R.box.appendChild(info);
+        const exit = document.createElement('button'); exit.type = 'button'; exit.className = 'btn btn-sm btn-light rd-exit'; exit.innerHTML = '<i class="bi bi-fullscreen-exit"></i> Exit'; exit.hidden = true;
+        exit.addEventListener('click', () => document.exitFullscreen && document.exitFullscreen()); R.box.appendChild(exit);
+        R.ov = { card, info, exit };
+    }
+    return R.ov;
+}
+function showCard(key) {
+    const ov = overlay(), c = key ? houseCards(houseSpec())[key] : null;
+    if (!c) { ov.card.hidden = true; return; }
+    ov.card.innerHTML = `<button type="button" class="btn-close float-end" aria-label="Close"></button><div class="fw-semibold mb-1"><i class="bi ${c.icon} text-warning"></i> ${c.title}</div>
+        <table class="table table-sm mb-1">${c.rows.map(([k, v]) => `<tr><th class="text-muted fw-normal">${k}</th><td>${v}</td></tr>`).join('')}</table>
+        <div>${c.what}</div>${c.tip ? `<div class="text-success mt-1"><i class="bi bi-check2-circle"></i> ${c.tip}</div>` : ''}`;
+    ov.card.querySelector('.btn-close').addEventListener('click', () => { ov.card.hidden = true; });
+    ov.card.hidden = false;
+}
+/** Camera in front of the equipment wall, a little to the side and above. */
+function aimHouse() {
+    R.aimHouse = false;
+    const h = R.house, d = Math.max(9, (R.ext || 10) * 1.1);
+    const side = new THREE.Vector3(-h.outDir.z, 0, h.outDir.x);
+    R.controls.target.copy(h.wallMid).setY(Math.max(1.5, R.target.y * 0.5));
+    R.camera.position.copy(h.wallMid).addScaledVector(h.outDir, d).addScaledVector(side, d * 0.45).setY(R.target.y * 0.6 + d * 0.45);
+    R.controls.update();
+}
+function makeDots() {
+    const f = R.house.flows, G = new THREE.SphereGeometry(0.07, 10, 8);
+    const mats = { dc: new THREE.MeshBasicMaterial({ color: 0xfb923c }), ac: new THREE.MeshBasicMaterial({ color: 0xfde047 }), grid: new THREE.MeshBasicMaterial({ color: 0x22c55e }) };
+    Object.values(mats).forEach((m) => { m.userData.own = true; });
+    const add = (name, kind) => {
+        const t = f[name]; if (!t) return;
+        const k = Math.max(3, Math.ceil(t.length / 0.8));
+        for (let i = 0; i < k; i++) { const m = new THREE.Mesh(G, mats[kind]); m.visible = false; R.model.add(m); R.dots.push({ m, t, kind, name, off: i / k }); }
+    };
+    ['dc', 'dc2'].forEach((n) => add(n, 'dc')); ['ac1', 'ac2', 'home'].forEach((n) => add(n, 'ac')); add('grid', 'grid');
+    R.dotMats = mats;
+}
+function flowInfo() {
+    const ov = overlay(); if (!ov) return;
+    const show = S.house.on && R.house && !R.plain;
+    ov.info.hidden = !show; if (!show) return;
+    const p = powerNow(), net = p.gen - p.load, f = (x) => x.toFixed(1) + ' kW';
+    const msg = p.alt <= 0 ? 'Night: no solar. The house takes ' + f(p.load) + ' from the grid.'
+        : `Panels make <b>${f(p.gen)}</b> now · house uses <b>${f(p.load)}</b> · ` + (net >= 0 ? `<b class="text-success">${f(net)} goes to the grid</b> (meter runs backwards)` : `<b class="text-danger">${f(-net)} from the grid</b>`);
+    ov.info.innerHTML = `<i class="bi bi-lightning-charge-fill text-warning"></i> ${msg}
+        <span class="ms-2 text-nowrap">House load <input type="number" min="0" max="100" step="0.5" value="${S.house.load}" class="form-control form-control-sm d-inline-block rd-load"> kW</span>
+        <span class="ms-2 text-white-50 text-nowrap"><i class="bi bi-hand-index"></i> Click any part for details</span>`;
+    ov.info.querySelector('.rd-load').addEventListener('change', (e) => { S.house.load = Math.max(0, +e.target.value || 0); S.dirty = true; flowInfo(); startLoop(); });
+}
+function tick(now) {
+    if (!R || R.box.hidden || !R.house || !(S.house.flow || R.controls.autoRotate)) { R && (R.looping = false); return; }
+    const p = powerNow(), net = p.gen - p.load, kw = computeEnergy().kw || 1, sec = now / 1000;
+    R.dots.forEach((d) => {
+        let on = S.house.flow, speed = 0, dir = 1;
+        if (d.kind === 'dc' || d.name === 'ac1' || d.name === 'ac2') { on = on && p.gen > 0.02; speed = 0.4 + 1.6 * (p.gen / kw); }
+        else if (d.name === 'home') { on = on && p.load > 0; speed = 0.5 + 0.3 * Math.min(p.load, 5); }
+        else if (d.name === 'grid') { on = on && Math.abs(net) > 0.02; speed = 0.5 + 1.5 * Math.min(1, Math.abs(net) / kw); dir = net > 0 ? -1 : 1; d.m.material = net > 0 ? R.dotMats.grid : R.dotMats.dc; }
+        d.m.visible = on;
+        if (!on) return;
+        let u = (d.off + (sec * speed) / d.t.length) % 1;
+        if (dir < 0) u = 1 - u;
+        d.m.position.copy(d.t.path.getPointAt(u));
+    });
+    if (R.controls.autoRotate) R.controls.update();
+    render3d();
+    requestAnimationFrame(tick);
+}
+function startLoop() { if (R && !R.looping && R.house && (S.house.flow || R.controls.autoRotate) && !R.box.hidden) { R.looping = true; requestAnimationFrame(tick); } }
+function houseControls() {
+    const sync = () => {
+        ['flowOn', 'labelsOn', 'zoneOn', 'btnWall', 'btnPresent'].forEach((id) => { const e = $(id); if (e) (e.closest('.form-check') || e).classList.toggle('d-none', !S.house.on); });
+    };
+    const bind = (id, key, fn) => { const e = $(id); if (!e) return; e.checked = !!S.house[key]; e.addEventListener('change', () => { S.house[key] = e.checked; S.dirty = true; fn(); sync(); }); };
+    bind('houseOn', 'on', () => { R.aimHouse = S.house.on; build3d(); flowInfo(); startLoop(); if (!S.house.on) showCard(null); });
+    bind('flowOn', 'flow', () => { R.dots.forEach((d) => { d.m.visible = false; }); render3d(); startLoop(); });
+    bind('labelsOn', 'labels', () => { if (R.house) R.house.labels.forEach((l) => { l.visible = S.house.labels; }); render3d(); });
+    bind('zoneOn', 'zone', () => { if (R.house) R.house.zone.visible = S.house.zone; render3d(); });
+    if ($('btnWall')) $('btnWall').addEventListener('click', () => { if (!R.house) return; S.house.wall = (R.house.wall + 1) % S.roof.pts.length; S.dirty = true; R.aimHouse = true; build3d(); startLoop(); });
+    if ($('btnPresent')) $('btnPresent').addEventListener('click', () => { init3d(); if (R.box.requestFullscreen) R.box.requestFullscreen(); R.controls.autoRotate = true; R.controls.autoRotateSpeed = 0.7; startLoop(); });
+    document.addEventListener('fullscreenchange', () => { if (!R) return; const fs = document.fullscreenElement === R.box; overlay().exit.hidden = !fs; if (!fs) { R.controls.autoRotate = false; } });
+    sync();
+}
+function pickSetup() {
+    const cv = R.renderer.domElement, ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+    let down = null;
+    cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; R.controls.autoRotate = false; });
+    cv.addEventListener('pointerup', (e) => {
+        if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+        const r = cv.getBoundingClientRect();
+        ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(ptr, R.camera);
+        const list = [...(R.house ? R.house.pick : []), ...R.panelMeshes.values(), ...(R.structPick || [])];
+        const hit = ray.intersectObjects(list.filter((o) => o.visible), true).find((h) => h.object.userData.card);
+        showCard(hit ? hit.object.userData.card : null);
+    });
 }
 
 // view switching
 function switchView(v) {
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     $('plan').hidden = v !== 'plan'; $('view3d').hidden = v !== '3d';
-    if (v === '3d') { init3d(); build3d(); resize3d(); }
+    $('houseBar') && $('houseBar').classList.toggle('d-none', v !== '3d');
+    if (v === '3d') { init3d(); build3d(); resize3d(); startLoop(); }
 }
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
 
@@ -790,7 +925,7 @@ async function save() {
             name, lead_id: $('dLead').value || null,
             latitude: $('dLat').value || null, longitude: $('dLng').value || null,
             data: { version: 1, roof: S.roof, obs: S.obs, p: S.p, removed: [...S.removed], sun: S.sun, sim: S.sim ? { perPanel: S.sim.perPanel, monthlyLoss: S.sim.monthlyLoss } : null,
-                bg: S.bg ? Object.fromEntries(Object.entries(S.bg).filter(([k]) => k !== 'url')) : null, google: S.google },
+                bg: S.bg ? Object.fromEntries(Object.entries(S.bg).filter(([k]) => k !== 'url')) : null, google: S.google, house: S.house },
             photo_ids: S.photos.map((p) => p.id),
             panel_item_id: S.p.itemId, panel_watt: S.p.watt, panel_count: e.n,
             kwh_per_kwp: S.yield ? S.yield.kwh_per_kwp : 0, shading_loss: e.loss || 0,
@@ -1073,6 +1208,7 @@ layout();
 renderPlan();
 renderObsList();
 facingCompare();
+houseControls();
 sunLabel();
 fetchYield();
 results();

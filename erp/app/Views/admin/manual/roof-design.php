@@ -42,6 +42,15 @@
     <li><strong>Sun path</strong> (3D view, under the picture): orange line = the sun on 21 June, yellow = 21 March / September, blue = 21 December; the big dot is the sun at the chosen month and time. Untick <em>Sun path</em> to hide it. Below it, <em>Facing</em> compares how much sunlight the panels get in a year facing South, East, West… at your tilt (best = 100%).</li>
     <li><strong>Shading loss</strong> counts the shadows of everything you added. It assumes about 80% of the year's sunlight is direct; cloudy-day (diffuse) light is not blocked.</li>
 </ul>
+<h4>Full-house view: show the customer the complete system</h4>
+<ol class="steps">
+    <li>In the <strong>3D view</strong>, <em>House &amp; equipment</em> (on by default) shows the whole house: doors and windows, the <strong>DCDB, inverter, ACDB, net meter and main board</strong> on the back wall, the <strong>DC cable</strong> in conduit from the panels over the parapet and down the wall (orange), the <strong>AC cables</strong> (black), the <strong>three earthing pits</strong> (DC, AC, lightning) with their strips (green), the <strong>lightning arrester</strong> on the staircase room with its copper down conductor, and the <strong>EB pole</strong> with the service wire.</li>
+    <li><strong>Click any part</strong> to open its card: what it is, its size for this system (inverter kW and phase, cable size and route length, earthing, LA protection radius…) and why it matters.</li>
+    <li><em>Power flow</em>: moving dots show the power at the chosen month and hour: panels → DCDB → inverter → ACDB → net meter → house, and to the grid (green) when solar is more than the house uses, or from the grid (orange) at night. Type the <em>House load</em> (kW) to show the customer how much they export. <span class="btnname">Play day</span> runs a whole day.</li>
+    <li><span class="btnname">Wall</span> moves the equipment to the next wall; <em>Labels</em> and <em>LA zone</em> (the area the lightning arrester protects) can be switched on and off. These choices are saved with the design.</li>
+    <li><span class="btnname">Present</span>: full screen, slowly turning, for showing on a laptop or TV. Press <kbd>Esc</kbd> or <em>Exit</em> to leave.</li>
+</ol>
+<p class="small text-muted">Cable lengths are measured along the routes drawn and are a guide for the bill of materials; check them at the survey.</p>
 <h4>Quotation from the design</h4>
 <ol class="steps">
     <li>Click <span class="btnname">Create quotation from design</span>.</li>

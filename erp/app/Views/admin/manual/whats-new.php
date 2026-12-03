@@ -1,5 +1,11 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-house-gear"></i> 3D full-house view with equipment and power flow</h4>
+<ul>
+    <li>The 3D roof designer now shows the whole house: inverter, DCDB, ACDB, net meter, cable routes, three earthing pits, lightning arrester and the EB connection.</li>
+    <li>Click any part for its card (size for this system, cable length, why it matters); moving dots show the power flowing to the house and the grid at any hour; <span class="btnname">Present</span> for full-screen customer demos. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-geo-alt"></i> Map, day route, GPS check-in, Messenger and Instagram chats</h4>
 <ul>
     <li><span class="path">Map &amp; Routes → Map</span>: leads, projects, AMC visits and complaints on a map; each person sees their own, managers see the whole team.</li>

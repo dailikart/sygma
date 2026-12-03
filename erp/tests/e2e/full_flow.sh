@@ -534,6 +534,14 @@ has "PDF shows payback and net cost" "$(pdftotext "$W/quote.pdf" - 2>/dev/null |
 QT=$(q "select share_token from quotations where id=$QQ")
 eq "share link opens the PDF without login" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$B/quote/$QT" | cut -d';' -f1)" "200 application/pdf"
 eq "…and records that the customer opened it" "$(q "select viewed_at is not null from quotations where id=$QQ")" "1"
+eq "hot lead: quote opening put on the timeline" "$(q "select count(*) from touchpoints where kind='quote_opened' and ref_id=$QQ and lead_id=$QL")" "1"
+eq "…and the salesperson got a 🔥 alert" "$(q "select count(*) from notifications where link like '%quotations/$QQ' and message='Good time to call.'")" "1"
+curl -s -o /dev/null "$B/quote/$QT"
+eq "…opening it again soon does not alert twice" "$(q "select count(*) from touchpoints where kind='quote_opened' and ref_id=$QQ")" "1"
+HN=$(q "select id from notifications where link like '%quotations/$QQ' and message='Good time to call.'")
+has "live pop-up poll returns the alert" "$(curl -s -b "$M" "$B/admin/notifications/poll?after=$((HN-1))")" "Good time to call"
+has "lead page shows the customer timeline" "$(curl -s -b "$M" "$B/admin/leads/$QL")" "Customer timeline"
+has "…with the quotation opening" "$(curl -s -b "$M" "$B/admin/leads/$QL")" "opened"
 eq "wrong share link is 404" "$(curl -s -o /dev/null -w '%{http_code}' "$B/quote/0123456789abcdef0123456789abcdef")" "404"
 eq "WhatsApp button opens wa.me with the link" "$(curl -s -b "$M" -o /dev/null -w '%{redirect_url}' "$B/admin/quotations/$QQ/whatsapp" | grep -o '^https://wa.me/919555500001?text=.*quote%2F'$QT | wc -l)" "1"
 eq "…and marks it sent" "$(q "select status from quotations where id=$QQ")" "sent"
@@ -985,6 +993,13 @@ mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE invoices SET due_date = CURDATE(
 has "overdue invoices shown as overdue" "$(curl -s -b "$A" "$B/admin/payments-due?show=overdue")" "5 days overdue"
 has "WhatsApp template event payment_due available" "$(curl -s -b "$A" "$B/admin/whatsapp-templates/new")" "payment_due"
 
+section "Lead sources report"
+SR=$(curl -s -b "$A" "$B/admin/reports/sources?from=2000-01-01")
+has "sources report lists Referral leads" "$SR" "Referral"
+has "…with conversion" "$SR" "Conversion"
+has "…by campaign view" "$(curl -s -b "$A" "$B/admin/reports/sources?from=2000-01-01&by=campaign")" "Ad / campaign"
+eq "…Excel export" "$(curl -s -b "$A" -o /dev/null -w '%{content_type}' "$B/admin/reports/sources?from=2000-01-01&export=excel" | grep -c ms-excel)" "1"
+
 section "Every admin page loads for the Super Admin"
 PAGES="admin admin/designs admin/designs/new admin/tasks admin/notifications admin/profile admin/users admin/users/new admin/roles admin/settings admin/user-log admin/message-log admin/whatsapp-templates
 admin/leads admin/leads/1 admin/leads/new admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due
@@ -993,7 +1008,7 @@ admin/stock admin/stock/item/1 admin/stock/item/1/lots admin/stock/lots admin/st
 admin/suppliers admin/purchase-orders admin/purchase-orders/1 admin/purchase-orders/new admin/purchases admin/purchases/1 admin/purchases/new admin/purchase-returns admin/purchase-returns/1
 admin/incomes admin/incomes/new admin/expenses admin/expenses/new admin/supplier-payments admin/income-heads admin/expense-heads admin/bank-accounts admin/ledgers
 admin/accounts/day-book admin/accounts/trial-balance admin/accounts/journal admin/reports/income-expense admin/reports/usage admin/reports/suppliers admin/reports/projects
-admin/reports/subsidy admin/reports/finance admin/accounts/profit-loss admin/document-types admin/maintenance admin/tally admin/purchases/1/pdf admin/purchase-orders/1/pdf admin/purchase-returns/1/pdf admin/documents/1 admin/files/1"
+admin/reports/subsidy admin/reports/finance admin/reports/sources admin/accounts/profit-loss admin/document-types admin/maintenance admin/tally admin/purchases/1/pdf admin/purchase-orders/1/pdf admin/purchase-returns/1/pdf admin/documents/1 admin/files/1"
 fails=""; for p in $PAGES; do c=$(code "$A" "$p"); [ "$c" == 200 ] || fails="$fails $p($c)"; done
 eq "all $(wc -w <<<"$PAGES") pages return 200" "${fails:-none}" "none"
 errs=$(tail -n +"$((LOGSTART+1))" "$LOGF" 2>/dev/null | grep -h "CRITICAL" | grep -v "ForbiddenException\|PageNotFound\|Broken pipe\|input ended\|SecurityException" | sort -u | head -5)

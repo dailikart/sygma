@@ -25,6 +25,11 @@ class PublicQuote extends BaseController
         if (! $q['viewed_at']) {
             db_connect()->table('quotations')->where('id', $q['id'])->update(['viewed_at' => date('Y-m-d H:i:s')]);
         }
+        if (! auth()->loggedIn()) { // staff checking the link do not count
+            \App\Libraries\HotLead::touch('quote_opened', $q['party_name'] . ' opened quotation ' . $q['quote_no'], $q['lead_id'] ? (int) $q['lead_id'] : null,
+                $q['customer_id'] ? (int) $q['customer_id'] : null, (int) $q['id'], 'admin/quotations/' . $q['id'],
+                \App\Libraries\HotLead::owners($q['lead_id'] ? (int) $q['lead_id'] : null, $q['customer_id'] ? (int) $q['customer_id'] : null, [(int) $q['created_by']]));
+        }
         $d = Quotations::dataFor($q);
         Pdf::stream(Quotations::pdfView($d), $d, str_replace('/', '-', $q['quote_no']), false);
     }

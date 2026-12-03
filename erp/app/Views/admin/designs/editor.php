@@ -163,6 +163,10 @@ $init = [
                     <input id="sunHour" type="range" min="6" max="18" step="0.25" value="10" class="form-range" style="max-width:260px">
                     <span id="sunLabel" class="text-muted" style="min-width:150px"></span>
                     <button id="btnPlay" type="button" class="btn btn-sm btn-outline-secondary"><i class="bi bi-play-fill"></i> Play day</button>
+                    <label class="form-check-label d-flex align-items-center gap-1 ms-2" title="Sun's path across the sky on 21 June, 21 March / September and 21 December"><input id="sunPathChk" type="checkbox" class="form-check-input mt-0" checked> Sun path</label>
+                    <span class="small text-muted"><span style="color:#f97316">━</span> 21 Jun <span style="color:#eab308">━</span> 21 Mar/Sep <span style="color:#3b82f6">━</span> 21 Dec</span>
+                </div>
+                <div class="small text-muted mt-1" id="facingCompare"></div>
                 </div>
             </div>
         </div>

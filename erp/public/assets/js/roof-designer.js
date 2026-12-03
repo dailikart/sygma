@@ -410,13 +410,13 @@ num('rPar', (v) => { S.roof.parapet = Math.max(0, v); });
 num('pWatt', (v) => { S.p.watt = v; });
 num('pLen', (v) => { S.p.len = Math.max(0.5, v); });
 num('pWid', (v) => { S.p.wid = Math.max(0.5, v); });
-num('pTilt', (v) => { S.p.tilt = Math.max(0, Math.min(60, v)); fetchYield(); });
+num('pTilt', (v) => { S.p.tilt = Math.max(0, Math.min(60, v)); fetchYield(); facingCompare(); });
 num('pFront', (v) => { S.p.front = Math.max(0, v); });
 num('pSetback', (v) => { S.p.setback = Math.max(0, v); });
 num('pClear', (v) => { S.p.clear = Math.max(0, v); });
 num('pGap', (v) => { S.p.gap = Math.max(0, v); });
 $('pOrient').addEventListener('change', () => { S.p.orient = $('pOrient').value; changed({ geometry: true }); });
-$('pAz').addEventListener('change', () => { S.p.az = +$('pAz').value; fetchYield(); changed({ geometry: true }); });
+$('pAz').addEventListener('change', () => { S.p.az = +$('pAz').value; fetchYield(); changed({ geometry: true }); facingCompare(); });
 $('pGapAuto').addEventListener('change', () => { S.p.gapAuto = $('pGapAuto').checked; $('pGap').disabled = S.p.gapAuto; changed({ geometry: true }); });
 $('btnRefill').addEventListener('click', () => { S.removed.clear(); changed({ geometry: true }); });
 ['dLat', 'dLng'].forEach((id) => $(id).addEventListener('change', () => { fetchYield(); changed({ geometry: true }); }));
@@ -449,6 +449,7 @@ function sunLabel() {
     $('sunLabel').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · sun ${sp.alt > 0 ? Math.round(sp.alt) + '° high' : 'below horizon'}`;
 }
 $('sunMonth').addEventListener('change', () => { S.sun.month = +$('sunMonth').value; sunLabel(); renderPlan(); updateSun(); });
+if ($('sunPathChk')) $('sunPathChk').addEventListener('change', updateSun);
 $('sunHour').addEventListener('input', () => { S.sun.hour = +$('sunHour').value; sunLabel(); renderPlan(); updateSun(); });
 let playTimer = null;
 $('btnPlay').addEventListener('click', () => {
@@ -658,7 +659,42 @@ function build3d() {
     const sc = R.sun.shadow.camera; sc.left = -ext * 1.8; sc.right = ext * 1.8; sc.top = ext * 1.8; sc.bottom = -ext * 1.8; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
     updateSun();
 }
+/** Sun path arcs (21 Jun, 21 Mar/Sep, 21 Dec) and a sun marker, around the building. */
+function drawSunPath() {
+    if (!R) return;
+    if (R.sunPath) { R.scene.remove(R.sunPath); R.sunPath.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); R.sunPath = null; }
+    const chk = $('sunPathChk');
+    if (chk && !chk.checked) return;
+    const g = new THREE.Group(), rad = Math.max(10, new THREE.Box3().setFromObject(R.model).getSize(new THREE.Vector3()).length() * 0.6);
+    [[5, 0xf97316, 'Jun 21'], [2, 0xfacc15, 'Mar / Sep 21'], [11, 0x3b82f6, 'Dec 21']].forEach(([mo, col]) => {
+        const pts = [];
+        for (let h = 4; h <= 20; h += 0.25) { const sp = sunPos(mo, h); if (sp.alt > 0) pts.push(R.target.clone().addScaledVector(sunVec3(sp.alt, sp.az), rad)); }
+        if (pts.length > 1) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: col, linewidth: 2 })));
+        for (let h = 6; h <= 18; h += 3) { const sp = sunPos(mo, h); if (sp.alt > 0) { const d = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.012, 10, 8), new THREE.MeshBasicMaterial({ color: col })); d.position.copy(R.target).addScaledVector(sunVec3(sp.alt, sp.az), rad); g.add(d); } }
+    });
+    const sp = sunPos(+S.sun.month, +S.sun.hour);
+    if (sp.alt > 0) { const m = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.03, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd34d })); m.position.copy(R.target).addScaledVector(sunVec3(sp.alt, sp.az), rad); g.add(m); }
+    // N/E/S/W letters on the ground
+    [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, az]) => {
+        const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = t === 'N' ? '#dc2626' : '#334155'; x.font = 'bold 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 32, 34);
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.set(rad * 0.08, rad * 0.08, 1);
+        s.position.copy(R.target).addScaledVector(sunVec3(0, az), rad + 2); s.position.y = 0.6; g.add(s);
+    });
+    R.sunPath = g; R.scene.add(g);
+}
+/** Relative yearly sunlight on the panels for each facing at the chosen tilt (simple clear-sky model, 100% = best). */
+function facingCompare() {
+    const box = $('facingCompare');
+    if (!box) return;
+    const tilt = (+S.p.tilt || 0) * D2R, opts = [['South', 180], ['South-east', 150], ['South-west', 210], ['East', 90], ['West', 270], ['North', 0]];
+    const score = (az) => { let t = 0; const n = [Math.cos(az * D2R) * Math.sin(tilt), Math.cos(tilt)], e = Math.sin(az * D2R) * Math.sin(tilt);
+        for (let mo = 0; mo < 12; mo++) for (let h = 5; h <= 19; h += 0.5) { const sp = sunPos(mo, h); if (sp.alt <= 0) continue;
+            const v = sunVec3(sp.alt, sp.az); const c = e * v.x + n[1] * v.y + n[0] * -v.z; if (c > 0) t += c * Math.pow(Math.sin(sp.alt * D2R), 0.3); } return t; };
+    const res = opts.map(([name, az]) => [name, az, score(az)]); const best = Math.max(...res.map((r) => r[2])) || 1;
+    box.innerHTML = '<b>Facing at ' + (+S.p.tilt || 0) + '° tilt:</b> ' + res.map(([name, az, s]) => `<span class="${+S.p.az === az ? 'fw-bold text-dark' : ''}">${name} ${Math.round((s / best) * 100)}%</span>`).join(' · ') + ' <span class="text-muted">(sunlight on the panels over a year, best = 100%)</span>';
+}
 function updateSun() {
+    drawSunPath();
     if (!R) return;
     const sp = sunPos(+S.sun.month, +S.sun.hour);
     const dir = sunVec3(Math.max(sp.alt, 0.5), sp.az);
@@ -1036,6 +1072,7 @@ loadForm(true);
 layout();
 renderPlan();
 renderObsList();
+facingCompare();
 sunLabel();
 fetchYield();
 results();

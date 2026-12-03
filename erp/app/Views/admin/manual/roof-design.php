@@ -39,6 +39,7 @@
 <ul>
     <li><strong>System size</strong> = panels × watt.</li>
     <li><strong>Generation / year</strong> = size × kWh per kW for this location, tilt and facing × (1 − shading loss). The kWh per kW comes from PVGIS (European Commission solar data, free, worldwide). If PVGIS cannot be reached, the <em>units per kW per day</em> from <span class="path">Settings → Quotation</span> is used and the screen says so.</li>
+    <li><strong>Sun path</strong> (3D view, under the picture): orange line = the sun on 21 June, yellow = 21 March / September, blue = 21 December; the big dot is the sun at the chosen month and time. Untick <em>Sun path</em> to hide it. Below it, <em>Facing</em> compares how much sunlight the panels get in a year facing South, East, West… at your tilt (best = 100%).</li>
     <li><strong>Shading loss</strong> counts the shadows of everything you added. It assumes about 80% of the year's sunlight is direct; cloudy-day (diffuse) light is not blocked.</li>
 </ul>
 <h4>Quotation from the design</h4>

@@ -85,7 +85,7 @@ class WaInbox
         if (! $leadId) {
             $lead = $phone !== '' ? $db->table('leads')->select('id')->where('phone', $phone)->where('deleted_at', null)->orderBy('id', 'DESC')->get()->getRowArray() : null;
             if (! $lead) {
-                LeadInbox::add($ad !== '' ? 'WhatsApp ad' : 'WhatsApp', 'WA-' . $wamid, ['name' => $name ?: 'WhatsApp ' . $phone, 'phone' => $phone,
+                LeadInbox::add($ad !== '' ? 'WhatsApp ad' : 'WhatsApp', 'WA-' . $wamid, ['name' => $name ?: 'WhatsApp ' . $phone, 'phone' => $phone, 'campaign' => $ad,
                     'note' => trim('First WhatsApp message: ' . ($text !== '' ? $text : '[' . $type . ']') . ($ad !== '' ? "\nAd: " . $ad : ''))]);
                 LeadInbox::notify();
                 $lead = $db->table('leads')->select('id')->where('external_ref', 'WA-' . $wamid)->get()->getRowArray();

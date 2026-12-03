@@ -86,6 +86,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('/', 'Dashboard::index', ['as' => 'admin.dashboard']);
     $routes->get('tasks', 'Tasks::index');
     $routes->get('notifications', 'Notifications::index');
+    $routes->get('notifications/poll', 'Notifications::poll');
     $routes->get('notifications/(:num)', 'Notifications::open/$1');
     $routes->post('notifications/read-all', 'Notifications::readAll');
     $routes->get('profile', 'Profile::index');
@@ -350,6 +351,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('reports/suppliers', 'Reports::suppliers');
     $routes->get('reports/suppliers/(:num)', 'Reports::supplierLedger/$1');
     $routes->get('reports/projects', 'Reports::projects');
+    $routes->get('reports/sources', 'Reports::sources');
     $routes->get('reports/project-profit', 'Reports::projectProfit');
     $routes->get('reports/subsidy', 'Reports::subsidy');
     $routes->get('reports/finance', 'Reports::finance');

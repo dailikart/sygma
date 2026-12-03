@@ -24,6 +24,10 @@ class PublicStatus extends BaseController
         }
         $db->table('projects')->where('id', $p['id'])->update(['status_viewed_at' => date('Y-m-d H:i:s')]);
         $customer = $db->table('customers')->select('id, name, city, phone')->where('id', $p['customer_id'])->get()->getRowArray();
+        if (! auth()->loggedIn() && $this->request->getMethod() === 'GET') {
+            \App\Libraries\HotLead::touch('status_opened', ($customer['name'] ?? 'Customer') . ' opened the status page of ' . $p['project_no'], null, (int) $p['customer_id'], (int) $p['id'],
+                'admin/projects/' . $p['id'], \App\Libraries\HotLead::owners(null, (int) $p['customer_id']), 360);
+        }
         $invoice  = $p['invoice_id'] ? $db->table('invoices')->select('id, invoice_no, invoice_date, total, amount_paid, status, finance_mode, loan_bank, eb_charges_by, eb_charges_amount')->where('id', $p['invoice_id'])->get()->getRowArray() : null;
         $stages   = Workflow::stages((int) $p['id']);
         $subsidy  = null;

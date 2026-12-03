@@ -1,5 +1,13 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-fire"></i> Hot-lead alerts, customer timeline and lead sources</h4>
+<ul>
+    <li><strong>Hot-lead alert</strong>: when a customer opens the quotation link or the project status page, the salesperson gets a 🔥 pop-up at once (and a desktop notification if allowed). A good moment to call.</li>
+    <li><strong>Customer timeline</strong> on every lead and customer page: enquiry, follow-ups, WhatsApp chats, messages sent, quotations sent and opened, invoices, payments, project stages and complaints, in one list. More: <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>
+    <li><span class="path">Reports → Lead Sources &amp; Ads</span>: leads, quoted, won and sales by source (Facebook, Google, WhatsApp, referral…) or by ad / campaign. More: <a href="<?= site_url('admin/manual/reports') ?>">Reports</a>.</li>
+    <li>3D designer: <strong>Sun path</strong> lines for 21 June, 21 March / September and 21 December, and a comparison of the panel facing (South, East, West…). More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-whatsapp"></i> WhatsApp inbox, auto-replies and leads from WhatsApp ads</h4>
 <ul>
     <li>Connect your own WhatsApp number (Meta Cloud API) in <span class="path">Settings → WhatsApp Cloud API (Meta)</span>.</li>

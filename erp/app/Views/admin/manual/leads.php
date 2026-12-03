@@ -29,6 +29,11 @@
     <li>Next: <a href="<?= site_url('admin/manual/invoices') ?>">create the invoice</a>.</li>
 </ol>
 <p class="small text-muted">A lead you lose: set the status to <strong>Lost</strong>. It leaves the open list but stays in the history.</p>
+<h4>Customer timeline and hot-lead alerts</h4>
+<ul>
+    <li>The lead page and the customer page show a <strong>Customer timeline</strong>: the enquiry and its source / ad, follow-ups, WhatsApp chats, messages sent, quotations (sent, opened), invoices, payments, project stages and complaints. Use the buttons to show one kind only.</li>
+    <li>When the customer opens the quotation link or the project status page, the salesperson (the lead's assignee, else whoever created it) gets a 🔥 pop-up in the app straight away. Allow desktop notifications when asked to see them outside the browser tab too. The same alert is not repeated for 2 hours.</li>
+</ul>
 <h4>Delete a lead</h4>
 <ul>
     <li>For a wrong or duplicate entry: open the lead → <span class="btnname">Delete</span> and confirm.</li>

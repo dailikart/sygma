@@ -48,6 +48,11 @@ class Settings extends AdminController
         'Google Ads leads' => [
             'googleEnabled' => ['Import Google Ads lead-form leads', 'bool'],
         ],
+        'Payment reminders' => [
+            'payReminderEnabled' => ['Remind customers about invoice balances (WhatsApp template "payment_due" + email)', 'bool'],
+            'payReminderDays'    => 'Days around the due date: e.g. 3,0,-3,-7 = 3 days before, on the day, 3 and 7 days after',
+            'payReminderEmail'   => ['Also send the reminder by email', 'bool'],
+        ],
         'Google Maps (3D roof design)' => [
             'googleMapsKey' => 'Google Maps API key: browser key restricted to this website; enable Maps JavaScript, Places, Maps Static and Solar APIs',
         ],

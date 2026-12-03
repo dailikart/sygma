@@ -62,6 +62,9 @@ class Solar extends BaseConfig
 
     /** Days before an AMC visit to remind the customer and service team. */
     public int $amcReminderDays = 3;
+    public bool $payReminderEnabled = true;
+    public string $payReminderDays = '3,0,-3,-7';
+    public bool $payReminderEmail = true;
 
     // Invoice: EPC composite-supply layout (Settings → Invoice)
     public string $epcSac       = '995461';

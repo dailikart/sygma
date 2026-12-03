@@ -144,7 +144,7 @@ class Saas
             return;
         }
         $cmd = (string) (\CodeIgniter\CLI\CLI::getSegment(1) ?? '');
-        if (preg_match('/^(migrate|db:|amc:|indiamart:|queue:|demo:|features)/', $cmd)) {
+        if (preg_match('/^(migrate|db:|amc:|payments:|indiamart:|queue:|demo:|features)/', $cmd)) {
             \CodeIgniter\CLI\CLI::error("Multi-company mode: run company commands through saas:run, e.g.\n  php spark saas:run \"{$cmd}\"            (every active company)\n  php spark saas:run \"{$cmd}\" --company=code");
             exit(1);
         }

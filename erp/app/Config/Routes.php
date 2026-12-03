@@ -248,6 +248,8 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('invoices/(:num)/eb-charges', 'Invoices::ebCharges/$1');
     $routes->post('invoices/(:num)/tranches', 'Invoices::tranches/$1');
     $routes->get('payments', 'Payments::index');
+    $routes->get('payments-due', 'PaymentsDue::index');
+    $routes->post('payments-due/(:num)/remind', 'PaymentsDue::remind/$1');
     $routes->post('invoices/(:num)/payments', 'Payments::store/$1');
     $routes->get('payments/(:num)/receipt', 'Payments::receipt/$1');
 

@@ -154,6 +154,7 @@ On the live server, add these cron entries (`crontab -e`, adjust the path):
 
 ```bash
 0 8 * * * cd /var/www/solar && php spark amc:remind >> /dev/null 2>&1
+30 9 * * * cd /var/www/solar && php spark payments:remind >> /dev/null 2>&1
 ```
 
 `amc:remind` notifies the service team and the customer before each AMC visit
@@ -190,6 +191,7 @@ Same provider and API as the school ERP (`Webase_whatsapp`).
 | Full end-to-end test (fresh MySQL DB `solar_e2e`, ~155 checks) | `tests/e2e/full_flow.sh` |
 | Create a user from the command line | `php spark shield:user create -n ravi -e ravi@company.com -g marketing` |
 | Send AMC reminders now | `php spark amc:remind` |
+| Send payment reminders now | `php spark payments:remind` |
 
 ## 12. Code map
 

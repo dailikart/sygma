@@ -237,7 +237,7 @@ class OwnerLeads extends Owner
             L::set('metaGraphUrl', trim((string) ($p['metaGraphUrl'] ?? '')) ?: 'https://graph.facebook.com/v27.0');
             L::set('metaAppId', preg_replace('/\D/', '', (string) ($p['metaAppId'] ?? '')));
             L::set('metaConfigId', preg_replace('/\D/', '', (string) ($p['metaConfigId'] ?? '')));
-            foreach (['metaAppSecret', 'metaPageToken'] as $k) {
+            foreach (['metaAppSecret', 'metaPageToken', 'metaSystemToken'] as $k) {
                 if (trim((string) ($p[$k] ?? '')) !== '') {
                     L::set($k, trim((string) $p[$k]));
                 }
@@ -259,6 +259,8 @@ class OwnerLeads extends Owner
             'verify'   => L::secret('metaVerifyToken'),
             'hasSecret' => L::get('metaAppSecret') !== '',
             'hasToken' => L::get('metaPageToken') !== '',
+            'hasSystem' => L::get('metaSystemToken') !== '',
+            'numbers'  => \App\Libraries\Saas::db()->table(\App\Libraries\WaCloud::T_NUMBERS . ' n')->select('n.*, c.name company')->join(\App\Libraries\Saas::T_COMPANIES . ' c', 'c.id = n.company_id', 'left')->get()->getResultArray(),
             'graph'    => L::get('metaGraphUrl', 'https://graph.facebook.com/v27.0'),
             'appId'    => L::get('metaAppId'),
             'configId' => L::get('metaConfigId'),
@@ -299,6 +301,19 @@ class OwnerLeads extends Owner
         $added = 0;
         foreach ((array) ($data['entry'] ?? []) as $entry) {
             foreach ((array) ($entry['changes'] ?? []) as $ch) {
+                if (($ch['field'] ?? '') === 'messages') {
+                    // WhatsApp Cloud API → the company that owns the number
+                    $num = \App\Libraries\WaCloud::byPhoneId((string) ($ch['value']['metadata']['phone_number_id'] ?? ''));
+                    if ($num && $num['company_id'] && ($company = Saas::find((int) $num['company_id']))) {
+                        try {
+                            Saas::within($company, static fn () => \App\Libraries\WaInbox::handle((array) $ch['value'], $num));
+                        } catch (\Throwable $e) {
+                            log_message('error', 'WhatsApp for ' . $company['code'] . ': ' . $e->getMessage());
+                        }
+                    }
+
+                    continue;
+                }
                 if (($ch['field'] ?? '') !== 'leadgen' || empty($ch['value']['leadgen_id'])) {
                     continue;
                 }

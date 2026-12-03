@@ -9,6 +9,7 @@ $menu = [
     ['Marketing', null, 'bi-megaphone', ['leads.view', 'customers.view'], [
         ['Leads', 'admin/leads', ['leads.view']],
         ['Customers', 'admin/customers', ['customers.view']],
+        ['WhatsApp Inbox', 'admin/whatsapp', ['leads.view']],
     ]],
     ['Sales', null, 'bi-receipt', ['invoices.view', 'payments.manage', 'quotations.view', 'quotations.manage', 'designs.view', 'designs.manage'], [
         ['3D Roof Designs', 'admin/designs', ['designs.view', 'designs.manage']],

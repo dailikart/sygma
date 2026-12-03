@@ -1,5 +1,11 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-whatsapp"></i> WhatsApp inbox, auto-replies and leads from WhatsApp ads</h4>
+<ul>
+    <li>Connect your own WhatsApp number (Meta Cloud API) in <span class="path">Settings → WhatsApp Cloud API (Meta)</span>.</li>
+    <li>Every chat appears in <span class="path">Marketing → WhatsApp Inbox</span>; new chats become leads, also from click-to-WhatsApp ads; welcome menu, option answers, bill-photo thanks and away message are sent automatically. More: <a href="<?= site_url('admin/manual/whatsapp-inbox') ?>">WhatsApp inbox</a>.</li>
+</ul>
+
 <h4><i class="bi bi-bell"></i> Payment reminders</h4>
 <ul>
     <li>Customers get a WhatsApp and email reminder about an invoice balance before and after its due date (default 3 days before, on the day, 3 and 7 days after).</li>

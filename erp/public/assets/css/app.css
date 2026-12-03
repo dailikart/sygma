@@ -32,6 +32,8 @@ body { background: var(--page-bg); font-size: .925rem; }
 .stage-steps { display: flex; flex-wrap: wrap; gap: .5rem; }
 .stage-step { flex: 1 1 140px; border-radius: .5rem; padding: .6rem .75rem; background: #fff; border: 1px solid #e5e7eb; font-size: .85rem; }
 .stage-step.done { border-color: #198754; background: #e8f5ee; }
+.stage-step.selected { outline: 3px solid var(--bs-primary, #0d6efd); outline-offset: 1px; }
+a.stage-step { cursor: pointer; }
 .stage-step.active { border-color: #0d6efd; background: #e7f0ff; box-shadow: 0 0 0 2px rgba(13,110,253,.15); }
 .stage-step.rejected { border-color: #dc3545; background: #fdecee; }
 .line-items input, .line-items select { min-width: 70px; }

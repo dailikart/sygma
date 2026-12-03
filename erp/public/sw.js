@@ -1,6 +1,6 @@
 /* Sygma Solar Suite service worker: lets the CRM install as an app and shows a friendly page when offline.
    Only the app's own scripts, styles and icons are cached – never customer data or pages. */
-const CACHE = 'sygma-v2';
+const CACHE = 'sygma-v3'; // bump whenever app.js / app.css change so phones get the new copy
 const OFFLINE = 'offline.html';
 const PRECACHE = [OFFLINE, 'assets/vendor/bootstrap/css/bootstrap.min.css', 'assets/vendor/bootstrap-icons/bootstrap-icons.min.css', 'favicon.png', 'logo-sm.png'];
 

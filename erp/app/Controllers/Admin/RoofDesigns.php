@@ -171,6 +171,9 @@ class RoofDesigns extends AdminController
     {
         $this->requirePermission('designs.manage');
         $file = $this->request->getFile('photo');
+        if ($error = \App\Libraries\UploadLimits::error($file, $file?->getClientName() ?: 'Photo')) {
+            return $this->fail($error);
+        }
         if ($file === null || ! $file->isValid()) {
             return $this->fail('Choose a photo to upload.');
         }

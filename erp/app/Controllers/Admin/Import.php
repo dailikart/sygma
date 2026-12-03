@@ -128,6 +128,9 @@ class Import extends AdminController
     {
         $def  = $this->def($entity);
         $file = $this->request->getFile('file');
+        if ($error = \App\Libraries\UploadLimits::error($file, $file?->getClientName() ?: 'File')) {
+            return $this->back($error);
+        }
         if (! $file || ! $file->isValid()) {
             return $this->back('Choose the Excel / CSV file to upload.');
         }

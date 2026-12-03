@@ -235,11 +235,14 @@ class Dispatches extends AdminController
             return $this->back('This dispatch is not on the road.');
         }
         $photo = $this->request->getFile('photo');
+        if ($error = \App\Libraries\UploadLimits::error($photo, 'Delivery photo')) {
+            return $this->back($error);
+        }
         if (! $photo || ! $photo->isValid()) {
             return $this->back('Take or choose a photo of the material at the site.');
         }
-        $ext = strtolower($photo->getClientExtension() ?: $photo->guessExtension());
-        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'heic'], true)) {
+        $ext = \App\Libraries\UploadLimits::extension($photo);
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'], true)) {
             return $this->back('The delivery photo must be an image.');
         }
         $db   = db_connect();

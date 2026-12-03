@@ -20,8 +20,18 @@
 
 <h4>The inbox</h4>
 <ol class="steps">
-    <li><span class="path">Marketing → WhatsApp Inbox</span>: chats newest first, unread counts, and an <span class="badge text-bg-warning">Ad</span> tag with the ad's headline for chats that came from an ad. New messages appear by themselves.</li>
+    <li><span class="path">Marketing → Chat Inbox</span>: chats newest first, unread counts, and an <span class="badge text-bg-warning">Ad</span> tag with the ad's headline for chats that came from an ad. New messages appear by themselves.</li>
     <li>A new number writing in becomes a lead (source <em>WhatsApp</em> or <em>WhatsApp ad</em>) and the assigned salesperson (or the marketing team) is notified. <span class="btnname">Lead</span> opens it.</li>
     <li>Type a reply and send. Free replies are allowed for 24 hours after the customer's last message; after that WhatsApp allows only a template: map one to the event <strong>chat_followup</strong> to get a <span class="btnname">Send follow-up template</span> button.</li>
     <li>Photos and documents the customer sends open from the chat.</li>
+</ol>
+
+<h4>Facebook Messenger and Instagram messages</h4>
+<p>Messages people send to your <strong>Facebook Page</strong> and your <strong>Instagram</strong> business account come into the same inbox (tabs <em>WhatsApp · Messenger · Instagram</em>).</p>
+<ol class="steps">
+    <li>Connect the Facebook Page in <span class="path">Settings → Lead integrations → Connect Facebook</span> (the same button as for lead ads). If the Page was connected before this feature, click <span class="btnname">Connect Facebook</span> once more so it is also subscribed to messages.</li>
+    <li>For Instagram: in Instagram, the account must be a <strong>professional (business) account linked to that Facebook Page</strong>, and <em>Settings → Messages → Allow access to messages</em> (connected tools) must be on.</li>
+    <li>A new chat becomes a lead (source <em>Messenger</em>, <em>Instagram</em>, or <em>… ad</em> when it came from an ad), with the person's name from Facebook / Instagram. If they type a mobile number in the chat, it is added to the lead.</li>
+    <li>The same welcome menu, answers, bill-photo thanks and away message as on WhatsApp are sent automatically.</li>
+    <li>Reply from Sygma within <strong>24 hours</strong> of their last message (Meta's rule; there are no templates on Messenger / Instagram). After that, call them.</li>
 </ol>

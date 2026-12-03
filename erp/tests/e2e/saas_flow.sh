@@ -427,6 +427,30 @@ has "another company cannot take a connected number" "$(get "$W/fq2" "http://quo
 has "company B's inbox does not see company A's chats" "$(get "$W/fq2" "http://quotes.test:$PORT/admin/whatsapp")" "No WhatsApp number is connected"
 has "owner sees the connected number and its company" "$(get "$OJ" "$O/owner/leads/settings")" "Sun A Solar → Sun A Energy"
 
+section "Facebook Messenger and Instagram chats in the same inbox"
+eq "Page subscribed to messages too, linked Instagram account stored" "$(q "select concat(messaging,'|',ig_id,'|',ig_username) from saas_meta_pages where page_id='555001'")" "1|17841400001|sunasolar"
+wa <<'J'
+{"object":"page","entry":[{"id":"555001","time":1,"messaging":[{"sender":{"id":"9001001"},"recipient":{"id":"555001"},"timestamp":1,"message":{"mid":"m_IN1","text":"Hi, price for 3 kW? My number 98765 43210"}}]}]}
+J
+eq "Messenger chat → lead in company A with name from Facebook and the number typed" "$(q "select concat(name,'|',phone,'|',source) from t_suna_leads where external_ref='DM-messenger-9001001'")" "Kavin R|9876543210|Messenger"
+eq "…chat stored as a Messenger contact" "$(q "select concat(channel,'|',page_id,'|',unread) from t_suna_wa_contacts where wa_id='9001001'")" "messenger|555001|1"
+MC=$(q "select id from t_suna_wa_contacts where wa_id='9001001'")
+has "…welcome auto-reply sent on Messenger" "$(q "select concat(status,'|',body) from t_suna_wa_messages where contact_id=$MC and direction='out' order by id limit 1")" "sent|"
+wa <<'J'
+{"object":"page","entry":[{"id":"555001","time":2,"messaging":[{"sender":{"id":"555001"},"recipient":{"id":"9001001"},"timestamp":2,"message":{"mid":"m_ECHO1","is_echo":true,"text":"echo of our reply"}}]}]}
+J
+eq "…our own replies coming back (echo) are not stored as customer messages" "$(q "select count(*) from t_suna_wa_messages where wa_message_id='m_ECHO1'")" "0"
+wa <<'J'
+{"object":"instagram","entry":[{"id":"17841400001","time":3,"messaging":[{"sender":{"id":"7001001"},"recipient":{"id":"17841400001"},"timestamp":3,"message":{"mid":"ig_IN1","text":"Interested in solar for my house"}}]}]}
+J
+eq "Instagram DM → lead in company A (found through the linked Instagram account)" "$(q "select concat(name,'|',source) from t_suna_leads where external_ref='DM-instagram-7001001'")" "Insta Priya|Instagram"
+eq "…not in company B" "$(q "select count(*) from t_quotes_wa_contacts where wa_id in ('7001001','9001001')")" "0"
+P=$(get "$W/fa" "$SA/admin/whatsapp?ch=instagram"); has "inbox Instagram tab shows the Instagram chat" "$P" "Insta Priya"; hasnt "…and not the Messenger one" "$P" "Kavin R"
+T=$(tok "$W/fa" "$SA/admin/whatsapp?c=$MC"); c "$W/fa" -o /dev/null --data-urlencode "csrf_test_name=$T" --data-urlencode "text=Hi Kavin, 3 kW is about 1.9 lakh." "$SA/admin/whatsapp/$MC/send"
+eq "staff reply goes out through the Page" "$(q "select concat(status,'|',user_id is not null,'|',wa_message_id like 'm_OUT%') from t_suna_wa_messages where body like 'Hi Kavin, 3 kW%'")" "sent|1|1"
+LK=$(q "select id from t_suna_leads where external_ref='DM-messenger-9001001'")
+has "lead timeline shows the Messenger chat" "$(get "$W/fa" "$SA/admin/leads/$LK")" "Messenger from customer"
+
 section "Owner logins and activity"
 r=$(post "$OJ" "$O/owner/account" "$O/owner/account" -F action=add -F name=Partner -F email=partner@sygma.test -F password='Partner#Pw2026')
 eq "second owner login added" "$(ologin "$W/o2" partner@sygma.test 'Partner#Pw2026')" "303 $O/owner"

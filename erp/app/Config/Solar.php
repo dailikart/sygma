@@ -130,6 +130,10 @@ class Solar extends BaseConfig
     public bool $metaEnabled = false;
     /** Page access token (long-lived) used to read each lead's details. */
     public string $metaPageToken = '';
+    public string $metaPageId    = '';
+    public string $officeLat      = '';
+    public string $officeLng      = '';
+    public int $checkinRadiusM    = 300;
     /** App secret, to check that calls really come from Meta. */
     public string $metaAppSecret = '';
     public string $metaVerifyToken = '';

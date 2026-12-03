@@ -1,6 +1,8 @@
 <?= $this->extend('admin/layout') ?>
-<?= $this->section('title') ?>WhatsApp Inbox<?= $this->endSection() ?>
+<?= $this->section('title') ?>Inbox<?= $this->endSection() ?>
 <?= $this->section('content') ?>
+<?php $chIcon = static fn (string $c): string => ['messenger' => '<i class="bi bi-messenger" style="color:#0866ff" title="Messenger"></i>', 'instagram' => '<i class="bi bi-instagram" style="color:#d62976" title="Instagram"></i>'][$c] ?? '<i class="bi bi-whatsapp text-success" title="WhatsApp"></i>';
+      $who = static fn (array $c): string => $c['lead_name'] ?: ($c['name'] ?: (($c['channel'] ?? 'whatsapp') === 'whatsapp' ? '+' . $c['wa_id'] : ucfirst($c['channel']) . ' user')); ?>
 <style>
 .wa-list { max-height: 72vh; overflow-y: auto; } .wa-thread { height: 60vh; overflow-y: auto; background: #efeae2; }
 .wa-b { max-width: 78%; padding: 8px 11px; border-radius: 10px; margin: 4px 0; white-space: pre-wrap; word-wrap: break-word; font-size: .92rem; }
@@ -10,29 +12,34 @@
 <?php if (! $number): ?>
 <div class="alert alert-warning">No WhatsApp number is connected yet. An administrator connects the company's number in <a href="<?= site_url('admin/settings') ?>#whatsapp-cloud">Settings → WhatsApp Cloud API (Meta)</a>.</div>
 <?php else: ?>
-<div class="small text-muted mb-2"><i class="bi bi-whatsapp text-success"></i> <?= esc($number['verified_name']) ?> · <?= esc($number['display_phone']) ?> — new messages appear here by themselves.</div>
+<div class="small text-muted mb-2"><i class="bi bi-whatsapp text-success"></i> <?= esc($number['verified_name']) ?> · <?= esc($number['display_phone']) ?> — new messages appear here by themselves. Facebook Page and Instagram chats come here too once the Page is connected.</div>
 <?php endif ?>
 <div class="row g-3">
 <div class="col-lg-4">
-    <form class="mb-2" method="get"><input name="q" value="<?= esc($q) ?>" class="form-control form-control-sm" placeholder="Search name or number"></form>
+    <div class="btn-group btn-group-sm mb-2 w-100" role="group">
+        <?php foreach (['' => 'All', 'whatsapp' => 'WhatsApp', 'messenger' => 'Messenger', 'instagram' => 'Instagram'] as $k => $t): ?>
+        <a class="btn btn-outline-secondary <?= $ch === $k ? 'active' : '' ?>" href="<?= site_url('admin/whatsapp' . ($k !== '' ? '?ch=' . $k : '')) ?>"><?= $k !== '' ? $chIcon($k) . ' ' : '' ?><?= $t ?></a>
+        <?php endforeach ?>
+    </div>
+    <form class="mb-2" method="get"><?php if ($ch): ?><input type="hidden" name="ch" value="<?= esc($ch) ?>"><?php endif ?><input name="q" value="<?= esc($q) ?>" class="form-control form-control-sm" placeholder="Search name or number"></form>
     <div class="list-group wa-list">
     <?php foreach ($contacts as $c): ?>
         <a href="<?= site_url('admin/whatsapp?c=' . $c['id']) ?>" class="list-group-item list-group-item-action <?= $sel && (int) $sel['id'] === (int) $c['id'] ? 'active' : '' ?>">
-            <div class="d-flex justify-content-between"><b class="text-truncate"><?= esc($c['lead_name'] ?: ($c['name'] ?: '+' . $c['wa_id'])) ?></b>
+            <div class="d-flex justify-content-between"><b class="text-truncate"><?= $chIcon((string) $c['channel']) ?> <?= esc($who($c)) ?></b>
                 <small class="text-nowrap ms-2"><?= date('d M H:i', strtotime($c['last_message_at'])) ?></small></div>
             <div class="d-flex justify-content-between small"><span class="text-truncate"><?= esc((string) $c['last_text']) ?></span>
                 <?php if ($c['unread']): ?><span class="badge text-bg-success rounded-pill ms-2"><?= (int) $c['unread'] ?></span><?php endif ?></div>
             <?php if ($c['ad_headline']): ?><div class="small"><span class="badge text-bg-warning">Ad</span> <?= esc($c['ad_headline']) ?></div><?php endif ?>
         </a>
     <?php endforeach ?>
-    <?php if (! $contacts): ?><div class="list-group-item text-muted small">No chats yet. When a customer messages your WhatsApp number (or taps your click-to-WhatsApp ad), the chat and a new lead appear here.</div><?php endif ?>
+    <?php if (! $contacts): ?><div class="list-group-item text-muted small">No chats yet. When a customer messages your WhatsApp number, your Facebook Page or your Instagram account (or taps a click-to-message ad), the chat and a new lead appear here.</div><?php endif ?>
     </div>
 </div>
 <div class="col-lg-8">
 <?php if ($sel): ?>
     <div class="card">
         <div class="card-header bg-white d-flex flex-wrap align-items-center gap-2">
-            <b><?= esc($sel['lead_name'] ?: ($sel['name'] ?: '+' . $sel['wa_id'])) ?></b><span class="text-muted small">+<?= esc($sel['wa_id']) ?></span>
+            <b><?= $chIcon((string) $sel['channel']) ?> <?= esc($who($sel)) ?></b><?php if ($sel['channel'] === 'whatsapp'): ?><span class="text-muted small">+<?= esc($sel['wa_id']) ?></span><?php endif ?>
             <?php if ($sel['ad_headline']): ?><span class="badge text-bg-warning">From ad: <?= esc($sel['ad_headline']) ?></span><?php endif ?>
             <?php if ($sel['lead_id']): ?><a class="btn btn-sm btn-outline-primary ms-auto" href="<?= site_url('admin/leads/' . $sel['lead_id']) ?>"><i class="bi bi-person"></i> Lead<?= $sel['lead_status'] ? ' · ' . esc($sel['lead_status']) : '' ?></a><?php endif ?>
         </div>
@@ -48,11 +55,13 @@
         <?php endforeach ?>
         </div>
         <div class="card-body border-top">
-        <?php if (can('leads.manage') && $number): ?>
+        <?php if (can('leads.manage') && ($number || $sel['channel'] !== 'whatsapp')): ?>
             <?php if ($open): ?>
             <form method="post" action="<?= site_url('admin/whatsapp/' . $sel['id'] . '/send') ?>" class="d-flex gap-2"><?= csrf_field() ?>
                 <textarea name="text" class="form-control" rows="2" placeholder="Type a reply…" required></textarea><button class="btn btn-success"><i class="bi bi-send"></i></button></form>
                 <div class="form-text">Free replies are allowed for 24 hours after the customer's last message (until <?= date('d M H:i', strtotime($sel['last_in_at']) + 86400) ?>).</div>
+            <?php elseif ($sel['channel'] !== 'whatsapp'): ?>
+            <div class="small text-muted">More than 24 hours since the customer last wrote: Meta allows replies only within 24 hours of their last message. Call them, or wait for them to write again.</div>
             <?php else: ?>
             <div class="small text-muted mb-2">More than 24 hours since the customer last wrote. WhatsApp allows only an approved template now.</div>
             <form method="post" action="<?= site_url('admin/whatsapp/' . $sel['id'] . '/send') ?>"><?= csrf_field() ?>

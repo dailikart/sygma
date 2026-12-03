@@ -993,6 +993,32 @@ mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE invoices SET due_date = CURDATE(
 has "overdue invoices shown as overdue" "$(curl -s -b "$A" "$B/admin/payments-due?show=overdue")" "5 days overdue"
 has "WhatsApp template event payment_due available" "$(curl -s -b "$A" "$B/admin/whatsapp-templates/new")" "payment_due"
 
+section "Map, day route and GPS check-in"
+eq "map opens for the admin" "$(code "$A" admin/map)" "200"
+eq "…and for marketing" "$(code "$M" admin/map)" "200"
+eq "…not for the store" "$(code "$W/store1" admin/map)" "403"
+ajax() { local j=$1 u=$2; shift 2; curl -s -b "$j" -c "$j" -H 'X-Requested-With: XMLHttpRequest' -F "csrf_test_name=$(tok "$j" admin/profile)" "$@" "$B/$u"; }
+SVU=$(q "select id from users where username='service1'")
+VV=$(q "select id from amc_visits where status<>'done' order by id limit 1"); CU=$(q "select a.customer_id from amc_visits v join amc_contracts a on a.id=v.amc_contract_id where v.id=$VV")
+mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE amc_visits SET assigned_to=$SVU, due_date=CURDATE() WHERE id=$VV; UPDATE customers SET latitude=NULL, longitude=NULL WHERE id=$CU" 2>/dev/null
+CUN=$(q "select name from customers where id=$CU")
+RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "technician's day route lists today's AMC visit" "$RT" "$CUN"; has "…with a Check in button" "$RT" "js-checkin"
+has "first check-in at a site without a location saves it" "$(ajax "$W/service1" admin/checkins -F kind=amc_visit -F ref=$VV -F lat=11.341 -F lng=77.7172 -F acc=12)" "saved as the site location"
+eq "…on the customer" "$(q "select concat(latitude,',',longitude) from customers where id=$CU")" "11.341000,77.717200"
+has "check-in 56 m away counts as at the site" "$(ajax "$W/service1" admin/checkins -F kind=amc_visit -F ref=$VV -F lat=11.3415 -F lng=77.7172 -F acc=10)" "56 m from the saved site location."
+has "check-in 6.6 km away is flagged" "$(ajax "$W/service1" admin/checkins -F kind=amc_visit -F ref=$VV -F lat=11.40 -F lng=77.7172)" "far from the site"
+eq "…three check-ins recorded for the technician" "$(q "select count(*) from checkins where user_id=$SVU and kind='amc_visit' and ref_id=$VV")" "3"
+CK=$(curl -s -b "$A" "$B/admin/checkins"); has "manager's check-ins list shows the technician" "$CK" "service1"; has "…and who was away from the site" "$CK" "away · 6.6 km"
+hasnt "technician sees only their own check-ins" "$(curl -s -b "$W/service1" "$B/admin/checkins")" "Whole team"
+has "customer timeline shows the site visit" "$(curl -s -b "$A" "$B/admin/customers/$CU")" "Site visit check-in"
+RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "route marks the visit as checked in" "$RT" "Checked in"; has "…with a Google Maps navigation link" "$RT" "https://www.google.com/maps/dir/?api=1"
+has "technician's map shows their AMC visit" "$(curl -s -b "$W/service1" "$B/admin/map/data?layers=amc")" "$CUN"
+has "…marketing sees no AMC layer" "$(curl -s -b "$M" "$B/admin/map/data?layers=amc" | tr -d ' \n')" '{"points":[]}'
+eq "marketing sets a lead's location on the map" "$(ajax "$M" admin/map/locate -F kind=lead -F id=$QL -F lat=11.25 -F lng=77.5 | tr -d ' \n' | grep -o '"ok":true')" '"ok":true'
+has "…lead appears on their map" "$(curl -s -b "$M" "$B/admin/map/data?layers=leads")" "Quote Lead Kumar"
+eq "technician cannot change locations" "$(curl -s -o /dev/null -w '%{http_code}' -b "$W/service1" -c "$W/service1" -H 'X-Requested-With: XMLHttpRequest' -F "csrf_test_name=$(tok "$W/service1" admin/profile)" -F kind=lead -F id=$QL -F lat=1 -F lng=1 "$B/admin/map/locate")" "403"
+eq "route order: nearest first, no zig-zag" "$(php -r 'require "app/Libraries/FieldMap.php"; $s=[["n"=>"C","lat"=>0.03,"lng"=>0],["n"=>"A","lat"=>0.01,"lng"=>0],["n"=>"X","lat"=>null,"lng"=>null],["n"=>"B","lat"=>0.02,"lng"=>0.001]]; echo implode("", array_column(App\Libraries\FieldMap::order([0,0], $s), "n"));')" "ABCX"
+
 section "Lead sources report"
 SR=$(curl -s -b "$A" "$B/admin/reports/sources?from=2000-01-01")
 has "sources report lists Referral leads" "$SR" "Referral"
@@ -1008,7 +1034,7 @@ admin/stock admin/stock/item/1 admin/stock/item/1/lots admin/stock/lots admin/st
 admin/suppliers admin/purchase-orders admin/purchase-orders/1 admin/purchase-orders/new admin/purchases admin/purchases/1 admin/purchases/new admin/purchase-returns admin/purchase-returns/1
 admin/incomes admin/incomes/new admin/expenses admin/expenses/new admin/supplier-payments admin/income-heads admin/expense-heads admin/bank-accounts admin/ledgers
 admin/accounts/day-book admin/accounts/trial-balance admin/accounts/journal admin/reports/income-expense admin/reports/usage admin/reports/suppliers admin/reports/projects
-admin/reports/subsidy admin/reports/finance admin/reports/sources admin/accounts/profit-loss admin/document-types admin/maintenance admin/tally admin/purchases/1/pdf admin/purchase-orders/1/pdf admin/purchase-returns/1/pdf admin/documents/1 admin/files/1"
+admin/reports/subsidy admin/reports/finance admin/reports/sources admin/map admin/map/route admin/checkins admin/accounts/profit-loss admin/document-types admin/maintenance admin/tally admin/purchases/1/pdf admin/purchase-orders/1/pdf admin/purchase-returns/1/pdf admin/documents/1 admin/files/1"
 fails=""; for p in $PAGES; do c=$(code "$A" "$p"); [ "$c" == 200 ] || fails="$fails $p($c)"; done
 eq "all $(wc -w <<<"$PAGES") pages return 200" "${fails:-none}" "none"
 errs=$(tail -n +"$((LOGSTART+1))" "$LOGF" 2>/dev/null | grep -h "CRITICAL" | grep -v "ForbiddenException\|PageNotFound\|Broken pipe\|input ended\|SecurityException" | sort -u | head -5)

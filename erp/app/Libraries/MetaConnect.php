@@ -16,7 +16,7 @@ class MetaConnect
 {
     public const T_PAGES = 'saas_meta_pages';
 
-    public const SCOPES = 'leads_retrieval,pages_show_list,pages_read_engagement,pages_manage_metadata,pages_manage_ads,business_management';
+    public const SCOPES = 'leads_retrieval,pages_show_list,pages_read_engagement,pages_manage_metadata,pages_manage_ads,business_management,pages_messaging,instagram_basic,instagram_manage_messages';
 
     public static function install($db, $forge): void
     {
@@ -37,6 +37,13 @@ class MetaConnect
             $forge->addUniqueKey('page_id');
             $forge->addKey('company_id');
             $forge->createTable(self::T_PAGES, true);
+        }
+        if (! $db->fieldExists('ig_id', self::T_PAGES)) {
+            $forge->addColumn(self::T_PAGES, [
+                'ig_id'       => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => true],
+                'ig_username' => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
+                'messaging'   => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
+            ]);
         }
     }
 
@@ -131,12 +138,19 @@ class MetaConnect
         if ($have && (int) $have['company_id'] !== (int) $companyId) {
             throw new RuntimeException('The Page "' . $page['name'] . '" is already connected to another Sygma account. Disconnect it there first.');
         }
-        $r = self::call('POST', $page['id'] . '/subscribed_apps', ['subscribed_fields' => 'leadgen', 'access_token' => $page['access_token']]);
+        // leads + Messenger / Instagram messages; if the login did not grant messaging, leads only
+        $r = self::call('POST', $page['id'] . '/subscribed_apps', ['subscribed_fields' => 'leadgen,messages', 'access_token' => $page['access_token']]);
+        $messaging = ! empty($r['success']);
+        if (! $messaging) {
+            $r = self::call('POST', $page['id'] . '/subscribed_apps', ['subscribed_fields' => 'leadgen', 'access_token' => $page['access_token']]);
+        }
         if (empty($r['success'])) {
             throw new RuntimeException('Could not connect "' . $page['name'] . '": ' . self::err($r));
         }
+        $ig = self::call('GET', (string) $page['id'], ['fields' => 'instagram_business_account{id,username}', 'access_token' => $page['access_token']]);
         $row = ['page_name' => mb_substr((string) $page['name'], 0, 150), 'company_id' => $companyId, 'token' => self::enc((string) $page['access_token']),
-            'connected_by' => mb_substr($who, 0, 150), 'connected_at' => date('Y-m-d H:i:s'), 'last_error' => null];
+            'connected_by' => mb_substr($who, 0, 150), 'connected_at' => date('Y-m-d H:i:s'), 'last_error' => null, 'messaging' => $messaging ? 1 : 0,
+            'ig_id' => $ig['instagram_business_account']['id'] ?? null, 'ig_username' => isset($ig['instagram_business_account']['username']) ? mb_substr((string) $ig['instagram_business_account']['username'], 0, 100) : null];
         $db = Saas::db();
         $have ? $db->table(self::T_PAGES)->where('id', $have['id'])->update($row) : $db->table(self::T_PAGES)->insert($row + ['page_id' => (string) $page['id']]);
         Saas::log('meta_connected', $companyId, $page['name'] . ' (' . $page['id'] . ') by ' . $who, 0);
@@ -182,6 +196,29 @@ class MetaConnect
         }
 
         return $t;
+    }
+
+    /** The Page whose linked Instagram business account has this id. */
+    public static function byIg(string $igId): ?array
+    {
+        return $igId === '' ? null : (Saas::db()->table(self::T_PAGES)->where('ig_id', $igId)->get()->getRowArray() ?: null);
+    }
+
+    /** Reply to a Messenger / Instagram chat (allowed within 24 hours of the customer's last message). */
+    public static function sendDm(string $pageId, string $token, string $to, string $text): array
+    {
+        $r = self::call('POST', $pageId . '/messages', ['recipient' => json_encode(['id' => $to]), 'message' => json_encode(['text' => $text]),
+            'messaging_type' => 'RESPONSE', 'access_token' => $token]);
+
+        return ! empty($r['message_id']) ? ['ok' => true, 'id' => (string) $r['message_id']] : ['ok' => false, 'error' => self::err($r)];
+    }
+
+    /** Name of the person behind a Messenger PSID / Instagram IGSID ('' if Meta does not tell). */
+    public static function dmName(string $channel, string $id, string $token): string
+    {
+        $r = self::call('GET', $id, ['fields' => $channel === 'instagram' ? 'name,username' : 'first_name,last_name', 'access_token' => $token]);
+
+        return trim((string) ($channel === 'instagram' ? ($r['name'] ?? '') ?: ($r['username'] ?? '') : trim(($r['first_name'] ?? '') . ' ' . ($r['last_name'] ?? ''))));
     }
 
     public static function noteLead(array $row, ?string $error): void

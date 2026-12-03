@@ -48,6 +48,17 @@ class LeadWebhooks extends BaseController
         $json  = json_decode($raw, true) ?: [];
         $stats = ['added' => 0, 'merged' => 0, 'skipped' => 0];
         foreach ((array) ($json['entry'] ?? []) as $entry) {
+            // Messenger / Instagram direct messages → Inbox
+            $tok = (string) setting('Solar.metaPageToken');
+            foreach ((array) ($entry['messaging'] ?? []) as $ev) {
+                if ($tok !== '') {
+                    try {
+                        \App\Libraries\DmInbox::handle((array) $ev, ($json['object'] ?? '') === 'instagram' ? 'instagram' : 'messenger', (string) (setting('Solar.metaPageId') ?: $entry['id'] ?? ''), $tok);
+                    } catch (\Throwable $e) {
+                        log_message('error', 'Meta message: ' . $e->getMessage());
+                    }
+                }
+            }
             foreach ((array) ($entry['changes'] ?? []) as $ch) {
                 if (($ch['field'] ?? '') !== 'leadgen' || empty($ch['value']['leadgen_id'])) {
                     continue;

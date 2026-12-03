@@ -53,7 +53,7 @@ $work = \App\Libraries\ServiceDesk::canWork($t); $pending = in_array($t['status'
         <?php if ($contract): ?><div>AMC <?= esc($contract['contract_no']) ?>: <?= fdate($contract['start_date']) ?> – <?= fdate($contract['end_date']) ?></div><?php endif ?>
     </div>
     <div class="card card-body mb-3">
-        <h3 class="h6">Technician</h3>
+        <h3 class="h6 d-flex align-items-center">Technician <?php if ($pending): ?><span class="ms-auto"><?= view('admin/partials/checkin', ['kind' => 'ticket', 'ref' => $t['id']]) ?></span><?php endif ?></h3>
         <div class="mb-2"><?= $t['assigned_to'] ? '<strong>' . esc(user_name($t['assigned_to'])) . '</strong>' . ($t['scheduled_date'] ? ' · visit ' . fdate($t['scheduled_date']) : '') : '<span class="text-danger">Not assigned yet</span>' ?></div>
         <?php if (can('amc.manage') && $pending): ?>
         <form method="post" action="<?= site_url('admin/service/' . $t['id'] . '/assign') ?>" class="d-flex flex-wrap gap-2"><?= csrf_field() ?>

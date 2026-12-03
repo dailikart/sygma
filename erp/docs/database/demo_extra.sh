@@ -109,3 +109,20 @@ DLEAD=$(q "select id from leads where name='Deepa Raghavan' and deleted_at is nu
 php -r '$d=json_decode(file_get_contents($argv[1]),true); $d["lead_id"]=(int)$argv[3]; $d["snapshot"]="data:image/png;base64,".base64_encode(file_get_contents($argv[2])); echo json_encode($d);' docs/database/fixtures/demo-design.json docs/database/fixtures/demo-design.png "$DLEAD" > "$W/design.json"
 curl -s -b "$M" -c "$M" -H "Content-Type: application/json" -H "X-CSRF-TOKEN: $(tok "$M" admin/leads/new)" -H "X-Requested-With: XMLHttpRequest" --data-binary @"$W/design.json" "$B/admin/designs/save" | php -r '$r=json_decode(stream_get_contents(STDIN),true); echo "  • ", ($r["ok"]??false) ? $r["design_no"]." · ".$r["capacity_kw"]." kW · ".round($r["kwh_year"])." kWh/year" : "FAILED: ".json_encode($r), "\n";'
 grep -iE "CRITICAL|ERROR" "writable/logs/log-$D.log" 2>/dev/null | tail -3 || true
+
+echo "Map & routes: site locations, office, today's route for the service technician"
+SITES="Erode:11.3410:77.7172 Salem:11.6643:78.1460 Tiruppur:11.1085:77.3411 Karur:10.9601:78.0766 Coimbatore:11.0168:76.9558 Chennai:13.0827:80.2707 Madurai:9.9252:78.1198 Namakkal:11.2189:78.1677 Bengaluru:12.9716:77.5946 Perundurai:11.2750:77.5870"
+for s in $SITES; do
+  IFS=: read -r city lat lng <<<"$s"
+  # spread the sites of one town a little (≈ 0–3 km)
+  q "UPDATE leads SET latitude = $lat + ((CAST(id AS SIGNED) * 37) % 50 - 25) / 1000, longitude = $lng + ((CAST(id AS SIGNED) * 53) % 50 - 25) / 1000 WHERE city = '$city' AND latitude IS NULL"
+  q "UPDATE customers SET latitude = $lat + ((CAST(id AS SIGNED) * 41) % 50 - 25) / 1000, longitude = $lng + ((CAST(id AS SIGNED) * 29) % 50 - 25) / 1000 WHERE city = '$city' AND latitude IS NULL"
+done
+q "DELETE FROM settings WHERE class LIKE '%Solar' AND \`key\` IN ('officeLat','officeLng')"
+q "INSERT INTO settings (class, \`key\`, value, type, context, created_at, updated_at) VALUES ('Config\\\\Solar','officeLat','11.2750','string',NULL,NOW(),NOW()), ('Config\\\\Solar','officeLng','77.5870','string',NULL,NOW(),NOW())"
+SVC=$(q "select u.id from users u join auth_identities i on i.user_id = u.id where i.secret like 'service1@%' limit 1")
+if [ -n "$SVC" ]; then
+  q "UPDATE amc_visits SET assigned_to = $SVC, due_date = CURDATE() WHERE status <> 'done' ORDER BY due_date LIMIT 3"
+  q "UPDATE service_tickets SET assigned_to = $SVC, scheduled_date = CURDATE() WHERE status NOT IN ('resolved','closed') AND assigned_to IS NULL"
+fi
+step "$(q "select count(*) from leads where latitude is not null") leads and $(q "select count(*) from customers where latitude is not null") customers on the map"

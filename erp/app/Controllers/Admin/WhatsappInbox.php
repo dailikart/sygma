@@ -2,6 +2,8 @@
 
 namespace App\Controllers\Admin;
 
+use App\Libraries\DmInbox;
+use App\Libraries\MetaConnect;
 use App\Libraries\WaCloud;
 use App\Libraries\WaInbox;
 use App\Libraries\WhatsApp;
@@ -19,6 +21,10 @@ class WhatsappInbox extends AdminController
         if ($q !== '') {
             $b->groupStart()->like('c.name', $q)->orLike('c.wa_id', $q)->orLike('l.name', $q)->groupEnd();
         }
+        $ch = (string) $this->request->getGet('ch');
+        if (in_array($ch, ['whatsapp', 'messenger', 'instagram'], true)) {
+            $b->where('c.channel', $ch);
+        }
         $contacts = $b->orderBy('c.last_message_at', 'DESC')->limit(200)->get()->getResultArray();
         $sel = null;
         $msgs = [];
@@ -32,7 +38,7 @@ class WhatsappInbox extends AdminController
         $open = $sel && $sel['last_in_at'] && strtotime($sel['last_in_at']) > time() - 86400;
         $tpl  = $db->table('whatsapp_templates')->where(['event' => 'chat_followup', 'is_active' => 1])->get()->getRowArray();
 
-        return $this->render('whatsapp/inbox', ['contacts' => $contacts, 'sel' => $sel, 'msgs' => $msgs, 'open' => $open, 'q' => $q,
+        return $this->render('whatsapp/inbox', ['contacts' => $contacts, 'ch' => $ch, 'sel' => $sel, 'msgs' => $msgs, 'open' => $open, 'q' => $q,
             'number' => WaCloud::current(), 'followTpl' => $tpl, 'last' => (int) ($db->table('wa_messages')->selectMax('id', 'm')->get()->getRow()->m ?? 0)]);
     }
 
@@ -64,7 +70,14 @@ class WhatsappInbox extends AdminController
             return $back;
         }
         if (! $c['last_in_at'] || strtotime($c['last_in_at']) < time() - 86400) {
-            return $back->with('error', 'More than 24 hours since the customer last wrote: WhatsApp allows only an approved template now.');
+            return $back->with('error', $c['channel'] === 'whatsapp' ? 'More than 24 hours since the customer last wrote: WhatsApp allows only an approved template now.'
+                : 'More than 24 hours since the customer last wrote: Meta allows a reply only within 24 hours. Call them instead.');
+        }
+        if ($c['channel'] !== 'whatsapp') {
+            $r = $num ? MetaConnect::sendDm($num[0], $num[1], $c['wa_id'], $text) : ['ok' => false, 'error' => 'Facebook Page not connected'];
+            WaInbox::recordOutTo((int) $c['id'], 'text', $text, $r['id'] ?? null, (int) auth()->id(), $r['ok'] ? 'sent' : 'failed', $r['ok'] ? null : ($r['error'] ?? ''));
+
+            return $r['ok'] ? $back : $back->with('error', 'Not sent: ' . ($r['error'] ?? ''));
         }
         $r = WaCloud::sendText($num, $c['wa_id'], $text);
         WaInbox::recordOut($c['wa_id'], 'text', $text, $r['id'] ?? null, (int) auth()->id(), $r['ok'] ? 'sent' : 'failed', $r['ok'] ? null : ($r['error'] ?? ''));
@@ -114,8 +127,8 @@ class WhatsappInbox extends AdminController
     private function contact($id): array
     {
         $c   = db_connect()->table('wa_contacts')->where('id', (int) $id)->get()->getRowArray();
-        $num = WaCloud::current();
-        if (! $c || ! $num) {
+        $num = $c && $c['channel'] !== 'whatsapp' ? DmInbox::route($c) : WaCloud::current();
+        if (! $c || (! $num && $c['channel'] === 'whatsapp')) {
             throw PageNotFoundException::forPageNotFound();
         }
 

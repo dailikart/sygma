@@ -33,14 +33,15 @@ class Timeline
             }
         }
         if ($db->tableExists('wa_contacts') && ($leadIds || $waIds)) {
-            $b = $db->table('wa_messages m')->select('m.*, c.id AS cid')->join('wa_contacts c', 'c.id = m.contact_id')->groupStart();
+            $b = $db->table('wa_messages m')->select('m.*, c.id AS cid, c.channel')->join('wa_contacts c', 'c.id = m.contact_id')->groupStart();
             $leadIds ? $b->whereIn('c.lead_id', $leadIds) : $b->where('1 = 0', null, false);
             if ($waIds) {
                 $b->orWhereIn('c.wa_id', $waIds);
             }
             foreach ($b->groupEnd()->orderBy('m.id', 'DESC')->limit(150)->get()->getResultArray() as $m) {
                 $in = $m['direction'] === 'in';
-                $add($m['created_at'], 'bi-whatsapp', 'chat', $in ? 'WhatsApp from customer' : ($m['user_id'] ? 'WhatsApp reply' : 'WhatsApp auto-reply'), (string) $m['body'] . ($m['media_path'] ? ' [' . $m['type'] . ']' : ''), 'admin/whatsapp?c=' . $m['cid'], $m['user_id']);
+                $ch = ['messenger' => ['bi-messenger', 'Messenger'], 'instagram' => ['bi-instagram', 'Instagram']][$m['channel'] ?? ''] ?? ['bi-whatsapp', 'WhatsApp'];
+                $add($m['created_at'], $ch[0], 'chat', $in ? $ch[1] . ' from customer' : ($m['user_id'] ? $ch[1] . ' reply' : $ch[1] . ' auto-reply'), (string) $m['body'] . ($m['media_path'] ? ' [' . $m['type'] . ']' : ''), 'admin/whatsapp?c=' . $m['cid'], $m['user_id']);
             }
         }
         $recips = array_merge($phones, array_map(static fn ($p) => '91' . $p, $phones), $emails);
@@ -71,6 +72,18 @@ class Timeline
             }
             foreach ($t->groupEnd()->orderBy('id', 'DESC')->limit(100)->get()->getResultArray() as $r) {
                 $add($r['created_at'], 'bi-eye', 'opened', (string) $r['detail'], '', $r['kind'] === 'quote_opened' ? 'admin/quotations/' . $r['ref_id'] : 'admin/projects/' . $r['ref_id']);
+            }
+        }
+        if (($leadIds || $customerId) && $db->tableExists('checkins')) {
+            $k = $db->table('checkins')->groupStart();
+            $leadIds ? $k->whereIn('lead_id', $leadIds) : $k->where('1 = 0', null, false);
+            if ($customerId) {
+                $k->orWhere('customer_id', $customerId);
+            }
+            $radius = (int) setting('Solar.checkinRadiusM') ?: 300;
+            foreach ($k->groupEnd()->orderBy('id', 'DESC')->limit(100)->get()->getResultArray() as $r) {
+                $where = $r['distance_m'] === null ? 'site location saved' : ((int) $r['distance_m'] <= $radius ? 'at the site' : 'away from the site (' . round($r['distance_m'] / 1000, 1) . ' km)');
+                $add($r['created_at'], 'bi-geo-alt-fill', 'visit', 'Site visit check-in', $where, 'admin/checkins?from=' . substr($r['created_at'], 0, 10), $r['user_id']);
             }
         }
         if ($customerId) {

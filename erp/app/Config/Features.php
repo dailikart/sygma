@@ -124,8 +124,8 @@ class Features extends BaseConfig
         'whatsapp' => [
             'title'       => 'WhatsApp messages',
             'description' => 'Automatic WhatsApp messages to customers (WeBase Cloud API).',
-            'routes'      => ['admin/whatsapp-templates'],
-            'settings'    => ['WhatsApp (WeBase Cloud API)'],
+            'routes'      => ['admin/whatsapp-templates', 'admin/whatsapp'],
+            'settings'    => ['WhatsApp (WeBase Cloud API)', 'WhatsApp Cloud API (Meta)', 'WhatsApp auto-replies'],
         ],
     ];
 }

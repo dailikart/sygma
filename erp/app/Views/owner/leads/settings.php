@@ -11,6 +11,9 @@
         <div class="col-md-6"><label class="form-label small">App ID</label><input name="metaAppId" class="form-control form-control-sm" value="<?= esc($appId) ?>" placeholder="e.g. 4666456356965019"></div>
         <div class="col-md-6"><label class="form-label small">Login configuration ID <span class="text-muted">(optional)</span></label><input name="metaConfigId" class="form-control form-control-sm" value="<?= esc($configId) ?>" placeholder="Facebook Login for Business → Configurations"></div>
     </div>
+    <div class="mb-2"><label class="form-label small">System user access token (WhatsApp) <?= $hasSystem ? '<span class="badge text-bg-success">saved</span>' : '' ?></label>
+        <input name="metaSystemToken" class="form-control form-control-sm" autocomplete="off" placeholder="<?= $hasSystem ? 'leave blank to keep' : 'Business settings → System users → Generate token (whatsapp_business_messaging, whatsapp_business_management)' ?>">
+        <div class="form-text">Used for client WhatsApp numbers shared with your business as partner, so clients never handle tokens.</div></div>
     <div class="mb-3"><label class="form-label small">Valid OAuth Redirect URI (add in Meta: Facebook Login for Business → Settings)</label><input class="form-control form-control-sm font-monospace" readonly value="<?= esc($redirect) ?>" onclick="this.select()"></div>
     <hr>
     <h2 class="h6">Facebook / Instagram Lead Ads → owner Leads</h2>
@@ -37,6 +40,11 @@
         <form method="post" action="<?= site_url('owner/meta/' . $pg['id'] . '/disconnect') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-link text-danger p-0" data-confirm="Disconnect <?= esc((string) $pg['page_name']) ?>?">Disconnect</button></form></div>
     <?php endforeach ?>
     <?php if (! $pages): ?><p class="text-muted mb-0">None yet. <?= $ready ? 'Client companies connect theirs in their ERP: Settings → Facebook / Instagram Lead Ads → Connect Facebook.' : 'Enter the App ID and App secret to switch on "Connect Facebook" for you and your clients.' ?></p><?php endif ?>
+</div></div>
+<div class="card mb-3"><div class="card-body small">
+    <h2 class="h6">Connected WhatsApp numbers</h2>
+    <?php foreach ($numbers as $n): ?><div class="border-bottom py-1"><b><?= esc((string) $n['display_phone']) ?></b> <?= esc((string) $n['verified_name']) ?> → <?= esc((string) ($n['company'] ?? '—')) ?><div class="text-muted">last message <?= $n['last_in_at'] ? date('d M H:i', strtotime($n['last_in_at'])) : 'none yet' ?></div></div><?php endforeach ?>
+    <?php if (! $numbers): ?><p class="text-muted mb-0">None yet. Companies connect theirs in Settings → WhatsApp Cloud API (Meta). The webhook is the same Callback URL and Verify token (Meta app → WhatsApp → Configuration, field <b>messages</b>).</p><?php endif ?>
 </div></div>
 <div class="card"><div class="card-body small">
     <h2 class="h6">How to connect (once)</h2>

@@ -3,7 +3,8 @@
 namespace App\Libraries;
 
 /**
- * WeBase WhatsApp Cloud API gateway (same provider and API as the school ERP,
+ * WhatsApp sending: the company's own number on Meta Cloud API (WaCloud) when connected,
+ * else the WeBase WhatsApp Cloud API gateway (same provider and API as the school ERP,
  * dailikart/demo application/libraries/Webase_whatsapp.php).
  *
  *   POST {base_url}/{vendor_uid}/contact/send-template-message?token={api_token}
@@ -15,6 +16,10 @@ class WhatsApp
 {
     public static function isEnabled(): bool
     {
+        if (Features::on('whatsapp') && WaCloud::current()) {
+            return true; // the company's own number on Meta Cloud API
+        }
+
         return Features::on('whatsapp') && (bool) setting('Solar.whatsappEnabled')
             && setting('Solar.whatsappBaseUrl') && setting('Solar.whatsappVendorUid') && setting('Solar.whatsappApiToken');
     }
@@ -38,6 +43,14 @@ class WhatsApp
         $to = self::normalizePhone($phone);
         if ($to === '') {
             return ['ok' => false, 'error' => 'Missing phone number.'];
+        }
+        if ($cloud = WaCloud::current()) {
+            $r = WaCloud::sendTemplate($cloud, $to, $template, $language ?: 'en', $params);
+            if ($r['ok']) {
+                WaInbox::recordOut($to, 'template', $template . ($params ? ': ' . implode(' · ', $params) : ''), $r['id'], null);
+            }
+
+            return $r;
         }
         $payload = [
             'phone_number'      => $to,

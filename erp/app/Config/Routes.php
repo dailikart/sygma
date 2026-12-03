@@ -249,6 +249,12 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('invoices/(:num)/tranches', 'Invoices::tranches/$1');
     $routes->get('payments', 'Payments::index');
     $routes->get('payments-due', 'PaymentsDue::index');
+    $routes->get('whatsapp', 'WhatsappInbox::index');
+    $routes->get('whatsapp/poll', 'WhatsappInbox::poll');
+    $routes->get('whatsapp/media/(:num)', 'WhatsappInbox::media/$1');
+    $routes->post('whatsapp/(:num)/send', 'WhatsappInbox::send/$1');
+    $routes->post('whatsapp/connect', 'WhatsappInbox::connect');
+    $routes->post('whatsapp/disconnect', 'WhatsappInbox::disconnect');
     $routes->post('payments-due/(:num)/remind', 'PaymentsDue::remind/$1');
     $routes->post('invoices/(:num)/payments', 'Payments::store/$1');
     $routes->get('payments/(:num)/receipt', 'Payments::receipt/$1');

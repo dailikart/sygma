@@ -73,6 +73,24 @@
     <div class="small text-muted mb-3">Last result: <?= esc((string) setting('Solar.metaLastResult') ?: 'nothing received yet') ?></div>
     <?php endif ?>
             </div>
+        <?php elseif ($group === 'WhatsApp Cloud API (Meta)'): $wn = \App\Libraries\WaCloud::current(); ?>
+            <div class="col-12" id="whatsapp-cloud">
+            <?php if ($wn): ?>
+                <div class="d-flex flex-wrap align-items-center gap-2 border rounded p-2 small"><i class="bi bi-check-circle-fill text-success"></i><b><?= esc((string) $wn['display_phone']) ?></b> <?= esc((string) $wn['verified_name']) ?>
+                    <span class="text-muted">connected <?= date('d M Y', strtotime($wn['connected_at'])) ?> · last message <?= $wn['last_in_at'] ? date('d M H:i', strtotime($wn['last_in_at'])) : 'none yet' ?></span>
+                    <a class="btn btn-sm btn-outline-success ms-auto" href="<?= site_url('admin/whatsapp') ?>">Open inbox</a>
+                    <button type="submit" form="waDisconnectForm" class="btn btn-sm btn-outline-danger" onclick="return confirm('Disconnect this WhatsApp number from Sygma?')">Disconnect</button></div>
+                <p class="small text-muted mt-2 mb-0">All WhatsApp messages from Sygma (invoices, reminders, auto-replies) now go from this number. Meta bills your WhatsApp account directly for paid templates; replies within 24 hours are free.</p>
+            <?php else: ?>
+                <p class="small mb-2">Use your own WhatsApp number on Meta's Cloud API: chats appear in <b>Marketing → WhatsApp Inbox</b>, new chats become leads, auto-replies answer instantly. In Meta WhatsApp Manager, add your number (and a payment method), then share the WhatsApp account with Sygma (partner) or create an access token, and enter:</p>
+                <div class="row g-2">
+                    <div class="col-md-4"><input name="wa_phone_id" form="waConnectForm" class="form-control form-control-sm" placeholder="Phone number ID"></div>
+                    <div class="col-md-4"><input name="wa_waba_id" form="waConnectForm" class="form-control form-control-sm" placeholder="WhatsApp Business Account ID"></div>
+                    <div class="col-md-4"><input name="wa_token" form="waConnectForm" class="form-control form-control-sm" autocomplete="off" placeholder="Access token (blank if shared with Sygma)"></div>
+                </div>
+                <button type="submit" form="waConnectForm" class="btn btn-sm btn-success mt-2"><i class="bi bi-whatsapp"></i> Connect WhatsApp</button>
+            <?php endif ?>
+            </div>
         <?php elseif ($group === 'Google Ads leads'): ?>
             <div class="col-12 border-top pt-3">
     <ol class="small mb-2">
@@ -92,6 +110,8 @@
 <button class="btn btn-primary">Save settings</button>
 </form>
 <form method="post" action="<?= site_url('admin/indiamart/pull') ?>" id="imPullForm"><?= csrf_field() ?></form>
+<form method="post" action="<?= site_url('admin/whatsapp/connect') ?>" id="waConnectForm"><?= csrf_field() ?></form>
+<form method="post" action="<?= site_url('admin/whatsapp/disconnect') ?>" id="waDisconnectForm"><?= csrf_field() ?></form>
 <?php if (($sc2 = \App\Libraries\Saas::current()) && \App\Libraries\MetaConnect::ready()): foreach (\App\Libraries\MetaConnect::forCompany((int) $sc2['id']) as $pg): ?>
 <form method="post" action="<?= site_url('admin/meta/' . $pg['id'] . '/disconnect') ?>" id="fbDisc<?= (int) $pg['id'] ?>"><?= csrf_field() ?></form>
 <?php endforeach; endif ?>

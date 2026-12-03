@@ -83,6 +83,7 @@ class OwnerLeads
             $forge->createTable(self::T_NOTES, true);
         }
         MetaConnect::install($db, $forge);
+        WaCloud::install($db, $forge);
         if (! $db->tableExists(self::T_SET, false)) {
             $forge->addField([
                 'k' => ['type' => 'VARCHAR', 'constraint' => 60],

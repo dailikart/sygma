@@ -193,6 +193,19 @@ Until Meta approves the app (App Review: Advanced Access for `leads_retrieval`, 
 `pages_read_engagement`, `pages_manage_metadata`, `pages_manage_ads`, `business_management`), only people with a
 role on the app (App roles → Administrators / Testers) can connect.
 
+## WhatsApp Cloud API (companies' own numbers)
+
+One Meta app serves every company. In the Meta app add the **WhatsApp** use case and, under WhatsApp →
+Configuration, the same Callback URL / Verify token as for lead ads, subscribed to the field **messages**.
+In the owner panel (Leads → Meta ads setup) save a **System user access token** of your business
+(`whatsapp_business_messaging`, `whatsapp_business_management`).
+
+A company (e.g. KL Solar Tech) adds its number and a payment method in **its own** WhatsApp Manager (Meta bills
+it directly), shares the WhatsApp account with your business as partner, and enters the Phone number ID and
+WhatsApp Business Account ID in Sygma → Settings → WhatsApp Cloud API (Meta) → **Connect WhatsApp**. Messages
+to that number are filed in that company only (by phone number ID): Marketing → WhatsApp Inbox, new leads,
+auto-replies (Settings → WhatsApp auto-replies). All WhatsApp templates the company sends then go from its number.
+
 ## After each new version
 
 Merge to main (Git deploy updates the files) → owner panel → **Database updates for all**.

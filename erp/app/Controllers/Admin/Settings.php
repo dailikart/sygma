@@ -53,6 +53,15 @@ class Settings extends AdminController
             'payReminderDays'    => 'Days around the due date: e.g. 3,0,-3,-7 = 3 days before, on the day, 3 and 7 days after',
             'payReminderEmail'   => ['Also send the reminder by email', 'bool'],
         ],
+        'WhatsApp Cloud API (Meta)' => [],
+        'WhatsApp auto-replies' => [
+            'waAutoReply'  => ['Reply automatically to WhatsApp messages (Meta Cloud API number)', 'bool'],
+            'waWelcome'    => ['Welcome message for a new chat ({name}, {company}); the menu is added below it', 'textarea'],
+            'waMenu'       => ['Menu: one option per line as  number | title | reply', 'textarea'],
+            'waBillThanks' => ['Reply when they send a photo / document after choosing an option', 'textarea'],
+            'waHours'      => 'Office hours (e.g. 09:00-19:00; outside them the away message is sent once a day)',
+            'waAwayText'   => ['Away message ({hours})', 'textarea'],
+        ],
         'Google Maps (3D roof design)' => [
             'googleMapsKey' => 'Google Maps API key: browser key restricted to this website; enable Maps JavaScript, Places, Maps Static and Solar APIs',
         ],
@@ -94,6 +103,10 @@ class Settings extends AdminController
         $fields = array_diff_key($this->fields, array_flip(\App\Libraries\Features::hiddenSettings()));
         if (isset($fields['Meta (Facebook / Instagram) leads']) && \App\Libraries\Saas::current() && \App\Libraries\MetaConnect::ready()) {
             $fields['Meta (Facebook / Instagram) leads'] = []; // "Connect Facebook" instead of tokens
+        }
+
+        if (! \App\Libraries\Saas::current()) {
+            unset($fields['WhatsApp Cloud API (Meta)'], $fields['WhatsApp auto-replies']); // multi-company install only (owner's Meta app)
         }
 
         return $this->render('settings/index', ['fields' => $fields]);

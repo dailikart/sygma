@@ -9,7 +9,16 @@ if ($m === 'DELETE') {
     parse_str(file_get_contents('php://input'), $body);
     $q += $body;
 }
+$auth = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+$json = json_decode((string) file_get_contents('php://input'), true) ?: [];
 $out = match (true) {
+    // WhatsApp Cloud API
+    $path === '/777001' && str_contains((string) ($q['fields'] ?? ''), 'display_phone_number') => str_contains($auth, 'SYSTOKEN') ? ['display_phone_number' => '+91 90000 77700', 'verified_name' => 'Sun A Solar', 'id' => '777001'] : ['error' => ['message' => 'Invalid OAuth access token']],
+    $path === '/777100/subscribed_apps' => ['success' => true],
+    $path === '/777001/messages' => ['messaging_product' => 'whatsapp', 'messages' => [['id' => 'wamid.OUT' . substr(md5(json_encode($json) . microtime()), 0, 10)]]],
+    $path === '/888001' => ['url' => 'http://' . $_SERVER['HTTP_HOST'] . '/media/888001', 'mime_type' => 'image/jpeg'],
+    $path === '/media/888001' => null,
+
     $path === '/oauth/access_token' && ($q['code'] ?? '') === 'bad' => ['error' => ['message' => 'Invalid verification code']],
     $path === '/oauth/access_token' => ['access_token' => isset($q['fb_exchange_token']) ? 'LONGUSER' : 'SHORTUSER'],
     $path === '/me/accounts' && ($q['access_token'] ?? '') === 'LONGUSER' => ['data' => [['id' => '555001', 'name' => 'Sun A Solar Page', 'access_token' => 'PAGETOKEN555']]],
@@ -21,4 +30,9 @@ $out = match (true) {
         'field_data' => [['name' => 'full_name', 'values' => ['Meta Customer ' . $mm[1]]], ['name' => 'phone_number', 'values' => ['+91 98400 ' . substr($mm[1], -5)]], ['name' => 'city', 'values' => ['Erode']], ['name' => 'monthly_bill', 'values' => ['3000']]]],
     default => ['error' => ['message' => 'fake graph: unknown ' . $m . ' ' . $path]],
 };
+if ($out === null) {
+    header('Content-Type: image/jpeg');
+    echo "\xFF\xD8\xFF\xE0fake-jpeg-bill";
+    exit;
+}
 echo json_encode($out);

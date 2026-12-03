@@ -377,6 +377,56 @@ T=$(tok "$W/fa" "$SA/admin/settings"); c "$W/fa" -o /dev/null --data-urlencode "
 eq "company A disconnects a Page" "$(q "select count(*) from saas_meta_pages where page_id='555002'")" "0"
 has "owner sees connected Pages and which company" "$(get "$OJ" "$O/owner/leads/settings")" "→ Sun A Energy"
 
+section "WhatsApp Cloud API: connect, inbox, leads, auto-replies"
+r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppId=123456 -F metaGraphUrl="http://127.0.0.1:$FPORT/v27.0" -F metaSystemToken=SYSTOKEN)
+eq "owner system-user token saved (encrypted store not needed: owner settings)" "$(q "select v='SYSTOKEN' from saas_settings where k='metaSystemToken'")" "1"
+OFFV=$(q "select value from t_suna_settings where \`key\`='off'"); OFFN=$(php -r '$a = unserialize($argv[1]); echo serialize(array_values(array_diff($a, ["whatsapp"])));' "$OFFV")
+mysql -u"$DBUSER" -p"$DBPASS" "$DB" -e "UPDATE t_suna_settings SET value = '$OFFN' WHERE \`key\`='off'; INSERT INTO t_suna_settings (class, \`key\`, value, type, created_at, updated_at) VALUES ('Config\\\\Solar', 'waHours', '00:00-23:59', 'string', NOW(), NOW())" 2>/dev/null
+P=$(get "$W/fa" "$SA/admin/settings"); has "company settings: Connect WhatsApp" "$P" "Connect WhatsApp"; has "…auto-reply settings with a ready menu" "$P" "Get a free quote"
+T=$(tok "$W/fa" "$SA/admin/settings"); c "$W/fa" -o /dev/null --data-urlencode "csrf_test_name=$T" -d wa_phone_id=777001 -d wa_waba_id=777100 "$SA/admin/whatsapp/connect"
+eq "number checked with Meta and stored for company A (owner token, none stored)" "$(q "select concat(display_phone,'|',verified_name,'|',company_id=$AID,'|',token is null) from saas_wa_numbers")" "+91 90000 77700|Sun A Solar|1|1"
+has "settings show the connected number" "$(get "$W/fa" "$SA/admin/settings")" "+91 90000 77700"
+wa() { local B; B=$(cat); local S="sha256=$(printf '%s' "$B" | openssl dgst -sha256 -hmac test-app-secret | sed 's/.* //')"; curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $S" --data "$B" "$O/owner/webhooks/meta"; }
+wa <<'J'
+{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"messaging_product":"whatsapp","metadata":{"display_phone_number":"919000077700","phone_number_id":"777001"},"contacts":[{"profile":{"name":"Ravi Shankar"},"wa_id":"919876500001"}],"messages":[{"from":"919876500001","id":"wamid.IN1","timestamp":"1","type":"text","text":{"body":"Hi, I need rooftop solar"},"referral":{"source_type":"ad","headline":"Rooftop solar offer"}}]}}]}]}
+J
+eq "WhatsApp ad chat → new lead in company A (source WhatsApp ad)" "$(q "select concat(name,'|',phone,'|',source) from t_suna_leads where external_ref='WA-wamid.IN1'")" "Ravi Shankar|9876500001|WhatsApp ad"
+eq "…not in other companies or the owner's leads" "$(q "select count(*) from t_quotes_leads where phone='9876500001'")|$(q "select count(*) from saas_leads where phone='9876500001'")" "0|0"
+eq "…chat stored with the ad" "$(q "select concat(name,'|',unread,'|',ad_headline) from t_suna_wa_contacts where wa_id='919876500001'")" "Ravi Shankar|1|Rooftop solar offer"
+has "…instant welcome auto-reply with the menu" "$(q "select body from t_suna_wa_messages where direction='out' order by id limit 1")" "1. Get a free quote"
+wa <<'J'
+{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"contacts":[{"profile":{"name":"Ravi Shankar"},"wa_id":"919876500001"}],"messages":[{"from":"919876500001","id":"wamid.IN2","timestamp":"2","type":"text","text":{"body":"1"}}]}}]}]}
+J
+has "reply 1 → the quote option's answer (asks for the EB bill)" "$(q "select body from t_suna_wa_messages where direction='out' order by id desc limit 1")" "EB bill"
+LID=$(q "select id from t_suna_leads where external_ref='WA-wamid.IN1'")
+has "…choice noted on the lead" "$(q "select group_concat(note) from t_suna_lead_followups where lead_id=$LID")" 'chose "Get a free quote"'
+wa <<'J'
+{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"contacts":[{"profile":{"name":"Ravi Shankar"},"wa_id":"919876500001"}],"messages":[{"from":"919876500001","id":"wamid.IN3","timestamp":"3","type":"image","image":{"id":"888001","mime_type":"image/jpeg","caption":"my EB bill"}}]}}]}]}
+J
+MP=$(q "select media_path from t_suna_wa_messages where wa_message_id='wamid.IN3'")
+eq "photo of the bill downloaded into company A's own folder" "$([ -f "writable/uploads/tenants/suna/$MP" ] && echo yes)" "yes"
+has "…and thanked automatically" "$(q "select body from t_suna_wa_messages where direction='out' order by id desc limit 1")" "we received it"
+wa <<'J'
+{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"messages":[{"from":"919876500001","id":"wamid.IN1","timestamp":"1","type":"text","text":{"body":"Hi, I need rooftop solar"}}]}}]}]}
+J
+eq "the same message twice is stored once" "$(q "select count(*) from t_suna_wa_messages where wa_message_id='wamid.IN1'")" "1"
+WOUT=$(q "select wa_message_id from t_suna_wa_messages where direction='out' order by id limit 1")
+printf '{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"statuses":[{"id":"%s","status":"read","recipient_id":"919876500001"}]}}]}]}' "$WOUT" | wa
+eq "delivery status (read) recorded" "$(q "select status from t_suna_wa_messages where wa_message_id='$WOUT'")" "read"
+CID=$(q "select id from t_suna_wa_contacts where wa_id='919876500001'")
+P=$(get "$W/fa" "$SA/admin/whatsapp?c=$CID"); has "inbox shows the chat" "$P" "Hi, I need rooftop solar"; has "…the bill photo" "$P" "admin/whatsapp/media/"; has "…and the ad" "$P" "From ad: Rooftop solar offer"
+eq "photo served to staff" "$(c "$W/fa" -o /dev/null -w '%{http_code} %{content_type}' "$SA/admin/whatsapp/media/$(q "select id from t_suna_wa_messages where wa_message_id='wamid.IN3'")")" "200 image/jpeg"
+T=$(tok "$W/fa" "$SA/admin/whatsapp?c=$CID"); c "$W/fa" -o /dev/null --data-urlencode "csrf_test_name=$T" --data-urlencode "text=Hello Ravi, our engineer will call you at 4 pm." "$SA/admin/whatsapp/$CID/send"
+eq "staff reply sent from Sygma (by the user)" "$(q "select concat(user_id is not null,'|',status) from t_suna_wa_messages where body like 'Hello Ravi%'")" "1|sent"
+eq "unread cleared when opened" "$(q "select unread from t_suna_wa_contacts where id=$CID")" "0"
+OFFQ=$(q "select value from t_quotes_settings where \`key\`='off'"); OFFQN=$(php -r '$a = unserialize($argv[1]); echo serialize(array_values(array_diff($a, ["whatsapp"])));' "$OFFQ")
+mysql -u"$DBUSER" -p"$DBPASS" "$DB" -e "UPDATE t_quotes_settings SET value = '$OFFQN' WHERE \`key\`='off'" 2>/dev/null
+login "$W/fq2" "http://quotes.test:$PORT" boss@quotes.test 'Quote#2026pw' >/dev/null
+T=$(tok "$W/fq2" "http://quotes.test:$PORT/admin/settings"); c "$W/fq2" -o /dev/null --data-urlencode "csrf_test_name=$T" -d wa_phone_id=777001 -d wa_waba_id=777100 "http://quotes.test:$PORT/admin/whatsapp/connect"
+has "another company cannot take a connected number" "$(get "$W/fq2" "http://quotes.test:$PORT/admin/settings")" "already connected to another Sygma account"
+has "company B's inbox does not see company A's chats" "$(get "$W/fq2" "http://quotes.test:$PORT/admin/whatsapp")" "No WhatsApp number is connected"
+has "owner sees the connected number and its company" "$(get "$OJ" "$O/owner/leads/settings")" "Sun A Solar → Sun A Energy"
+
 section "Owner logins and activity"
 r=$(post "$OJ" "$O/owner/account" "$O/owner/account" -F action=add -F name=Partner -F email=partner@sygma.test -F password='Partner#Pw2026')
 eq "second owner login added" "$(ologin "$W/o2" partner@sygma.test 'Partner#Pw2026')" "303 $O/owner"

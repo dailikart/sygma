@@ -338,7 +338,7 @@ section "Connect Facebook (one Meta app, leads routed to the right company)"
 (php -S 127.0.0.1:$FPORT tests/e2e/fake_graph.php > "$W/fg.log" 2>&1 &)
 for i in $(seq 1 20); do curl -s -o /dev/null "http://127.0.0.1:$FPORT/x" && break; sleep 0.3; done
 r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppId=123456 -F metaGraphUrl="http://127.0.0.1:$FPORT/v27.0")
-P=$(get "$OJ" "$O/owner/leads/settings"); has "owner setup shows the OAuth redirect URI for Meta" "$P" "$O/owner/meta/callback"; has "…and the Connect button" "$P" "Connect your Page"
+P=$(get "$OJ" "$O/owner/leads/settings"); has "owner setup shows the OAuth redirect URI for Meta" "$P" "$O/owner/meta/callback"; has "…and the Connect button (no owner Page token yet)" "$P" "Connect your own Page"
 OFFV=$(q "select value from t_suna_settings where \`key\`='off'"); OFFN=$(php -r '$a = unserialize($argv[1]); echo serialize(array_values(array_diff($a, ["leads.meta"])));' "$OFFV")
 mysql -u"$DBUSER" -p"$DBPASS" "$DB" -e "UPDATE t_suna_settings SET value = '$OFFN' WHERE \`key\`='off'" 2>/dev/null
 login "$W/fa" "$SA" new@suna.test 'Fresh#Pw2026' >/dev/null

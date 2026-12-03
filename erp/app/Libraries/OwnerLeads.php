@@ -165,6 +165,10 @@ class OwnerLeads
         $id = (int) $db->insertID();
         self::note($id, 'created', 'Lead from ' . (self::SOURCES[$source] ?? $source) . (! empty($f['campaign']) ? ' – ' . $f['campaign'] : ''), $ownerId);
 
+        if ($source !== 'other' && $ownerId === null) {
+            self::alert($id); // came in by itself (ad, website): tell the owner now
+        }
+
         return ['added', $id];
     }
 
@@ -233,6 +237,26 @@ class OwnerLeads
         $out['due'] = $db->table(self::T_LEADS)->whereNotIn('stage', ['won', 'lost'])->where('next_followup <=', date('Y-m-d'))->countAllResults();
 
         return $out;
+    }
+
+    /** Email to the owner about a new lead (Business details email, else the owner login email). */
+    public static function alert(int $id): void
+    {
+        try {
+            $l  = Saas::db()->table(self::T_LEADS)->where('id', $id)->get()->getRowArray();
+            $to = OwnerBilling::biz()['bizEmail'] ?: (string) env('saas.ownerEmail', '');
+            if (! $l || ! filter_var($to, FILTER_VALIDATE_EMAIL) || self::get('leadAlertEmail', '1') !== '1') {
+                return;
+            }
+            $host = Saas::ownerHosts()[0] ?? '';
+            $link = $host !== '' ? 'https://' . $host . '/owner/leads/' . $id : '';
+            OwnerBilling::mail($to, 'New lead: ' . $l['name'] . ($l['phone'] ? ' (' . $l['phone'] . ')' : '') . ' – ' . (self::SOURCES[$l['source']] ?? $l['source']),
+                "A new lead just came in.\n\nName: {$l['name']}\n" . ($l['company_name'] ? "Company: {$l['company_name']}\n" : '') . ($l['phone'] ? "Phone: {$l['phone']}\n" : '')
+                . ($l['email'] ? "Email: {$l['email']}\n" : '') . ($l['city'] ? "City: {$l['city']}\n" : '') . 'Source: ' . (self::SOURCES[$l['source']] ?? $l['source']) . ($l['campaign'] ? ' – ' . $l['campaign'] : '')
+                . ($l['notes'] ? "\n\n{$l['notes']}" : '') . ($link ? "\n\nOpen: {$link}" : '') . ($l['phone'] ? "\nWhatsApp: https://wa.me/91{$l['phone']}" : ''));
+        } catch (\Throwable $e) {
+            log_message('error', 'Lead alert: ' . $e->getMessage());
+        }
     }
 
     private static function s($v, int $max): ?string

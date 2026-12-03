@@ -47,6 +47,24 @@ class OwnerLeads extends Owner
         return $this->page('owner/leads/index', ['leads' => $leads, 'qs' => $qs, 'counts' => L::counts(), 'stage' => $stage, 'q' => $q, 'source' => (string) ($g['source'] ?? ''), 'title' => 'Leads']);
     }
 
+    /** For the live alert in the owner panel: leads newer than ?after=<id>. */
+    public function poll()
+    {
+        if (! session()->get('owner_id') || ! Saas::enabled() || ! Saas::isOwnerRequest()) {
+            return $this->response->setStatusCode(401)->setJSON(['error' => 'sign in']);
+        }
+        $after = (int) $this->request->getGet('after');
+        $db    = Saas::db();
+        $max   = (int) ($db->table(L::T_LEADS)->selectMax('id', 'm')->get()->getRow()->m ?? 0);
+        $new   = $after > 0 ? $db->table(L::T_LEADS)->select('id, name, phone, company_name, source')->where('id >', $after)->orderBy('id')->limit(10)->get()->getResultArray() : [];
+        foreach ($new as &$n) {
+            $n['source'] = L::SOURCES[$n['source']] ?? $n['source'];
+            $n['url']    = site_url('owner/leads/' . $n['id']);
+        }
+
+        return $this->response->setJSON(['latest' => $max, 'new' => $new, 'due' => L::counts()['due']]);
+    }
+
     public function create()
     {
         if ($r = $this->guard()) {

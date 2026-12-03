@@ -52,5 +52,47 @@
 <script>
 document.addEventListener('submit', e => { const b = e.target.querySelector('[data-confirm]'); if (b && ! confirm(b.dataset.confirm)) e.preventDefault(); });
 </script>
+<?php if (! empty($me)): ?>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="leadToasts" style="z-index:1090"></div>
+<script>
+// Live lead alerts: checks every 20 s; a sound, a pop-up here and (if allowed) a desktop notification.
+(() => {
+  const url = '<?= site_url('owner/leads/poll') ?>';
+  let last = 0;
+  const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.frequency.value = 880; g.gain.value = .08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .25); } catch (e) {} };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const show = l => {
+    const el = document.createElement('div');
+    el.className = 'toast show border-0 shadow'; el.setAttribute('role', 'alert');
+    el.innerHTML = '<div class="toast-header bg-warning-subtle"><i class="bi bi-bell-fill text-warning me-2"></i><strong class="me-auto">New lead</strong><small>' + esc(l.source) + '</small><button type="button" class="btn-close" data-bs-dismiss="toast"></button></div>'
+      + '<div class="toast-body"><a href="' + esc(l.url) + '" class="fw-semibold">' + esc(l.name) + '</a>' + (l.company_name ? ' – ' + esc(l.company_name) : '') + (l.phone ? '<div class="small">' + esc(l.phone) + '</div>' : '') + '</div>';
+    document.getElementById('leadToasts').appendChild(el);
+    el.querySelector('.btn-close').onclick = () => el.remove();
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const n = new Notification('New lead: ' + l.name, { body: (l.phone || '') + ' · ' + l.source, icon: '<?= base_url('logo-sm.png') ?>' });
+      n.onclick = () => { window.focus(); location.href = l.url; };
+    }
+  };
+  const tick = async () => {
+    try {
+      const r = await fetch(url + '?after=' + last, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      if (! r.ok) return;
+      const d = await r.json();
+      if (last && d.new.length) { d.new.forEach(show); beep(); document.title = '(' + d.new.length + ') ' + document.title.replace(/^\(\d+\) /, ''); }
+      last = d.latest;
+    } catch (e) {}
+  };
+  tick(); setInterval(tick, 20000);
+  if ('Notification' in window && Notification.permission === 'default') {
+    const b = document.createElement('button');
+    b.className = 'btn btn-sm btn-warning position-fixed shadow'; b.style.cssText = 'left:16px;bottom:16px;z-index:1080';
+    b.innerHTML = '<i class="bi bi-bell"></i> Turn on new-lead alerts';
+    b.onclick = () => Notification.requestPermission().then(() => b.remove());
+    document.body.appendChild(b);
+  }
+})();
+</script>
+<?php endif ?>
 </body>
 </html>

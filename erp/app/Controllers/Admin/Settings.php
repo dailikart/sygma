@@ -39,7 +39,13 @@ class Settings extends AdminController
         'Meta (Facebook / Instagram) leads' => [
             'metaEnabled'   => ['Import Facebook / Instagram Lead Ads as leads', 'bool'],
             'metaPageToken' => ['Page access token (long-lived)', 'password'],
+            'metaPageId'    => 'Facebook Page ID (for Messenger / Instagram chats in the Inbox)',
             'metaAppSecret' => ['App secret (to verify calls from Meta)', 'password'],
+        ],
+        'Map & routes' => [
+            'officeLat'      => 'Office latitude (start of the day route)',
+            'officeLng'      => 'Office longitude',
+            'checkinRadiusM' => ['Check-in counts as "at the site" within (metres)', 'number'],
         ],
         'Google Ads leads' => [
             'googleEnabled' => ['Import Google Ads lead-form leads', 'bool'],

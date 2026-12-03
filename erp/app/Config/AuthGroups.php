@@ -84,6 +84,9 @@ class AuthGroups extends ShieldAuthGroups
         // Payroll
         'payroll.view'        => 'Payroll: view employees, attendance, salaries and payslips',
         'payroll.manage'      => 'Payroll: employees, attendance, salary runs, advances, approve and pay',
+        // Map & routes
+        'map.view'            => 'Map & routes: own leads, visits and jobs on the map, day route, GPS check-in',
+        'map.all'             => "Map & routes: the whole team's leads, jobs and check-ins",
         // Reports
         'reports.view'        => 'Reports: view',
         'tally.export'        => 'Tally: export XML / Excel',
@@ -94,24 +97,24 @@ class AuthGroups extends ShieldAuthGroups
             'users.*', 'roles.*', 'settings.*', 'entries.*', 'leads.*', 'customers.*', 'quotations.*', 'designs.*', 'invoices.*', 'payments.*',
             'projects.*', 'survey.*', 'dispatch.*', 'delivery.*', 'installation.*', 'eb.*', 'subsidy.*',
             'inventory.*', 'suppliers.*', 'purchases.*', 'accounts.*', 'reports.*', 'tally.*',
-            'documents.*', 'amc.*', 'payroll.*',
+            'documents.*', 'amc.*', 'payroll.*', 'map.*',
         ],
         'admin' => [
             'users.manage', 'entries.edit', 'entries.delete', 'leads.*', 'customers.*', 'quotations.*', 'designs.*', 'invoices.*', 'payments.*', 'projects.*',
             'survey.*', 'dispatch.*', 'delivery.*', 'installation.*', 'eb.*', 'subsidy.*',
-            'inventory.view', 'purchases.view', 'accounts.view', 'reports.*', 'documents.*', 'amc.*',
+            'inventory.view', 'purchases.view', 'accounts.view', 'reports.*', 'documents.*', 'amc.*', 'map.*',
         ],
-        'marketing' => ['leads.view', 'leads.manage', 'customers.*', 'quotations.view', 'quotations.manage', 'designs.view', 'designs.manage', 'documents.upload', 'invoices.*', 'projects.view'],
+        'marketing' => ['leads.view', 'leads.manage', 'customers.*', 'quotations.view', 'quotations.manage', 'designs.view', 'designs.manage', 'documents.upload', 'invoices.*', 'projects.view', 'map.view'],
         'accounts'  => [
             'customers.view', 'quotations.view', 'invoices.view', 'payments.manage', 'projects.view', 'purchases.view',
             'suppliers.manage', 'accounts.*', 'reports.view', 'tally.export', 'payroll.*',
         ],
-        'surveyor'  => ['survey.update', 'designs.view', 'designs.manage'],
+        'surveyor'  => ['survey.update', 'designs.view', 'designs.manage', 'map.view'],
         'store'     => ['dispatch.manage', 'inventory.*', 'suppliers.manage', 'purchases.*', 'projects.view'],
         'delivery'  => ['delivery.update'],
-        'installer' => ['installation.update'],
+        'installer' => ['installation.update', 'map.view'],
         'liaison'   => ['eb.update', 'subsidy.update', 'projects.view', 'customers.view', 'documents.upload'],
-        'service'   => ['amc.*', 'customers.view'],
+        'service'   => ['amc.*', 'customers.view', 'map.view'],
         'staff'     => [],
     ];
 }

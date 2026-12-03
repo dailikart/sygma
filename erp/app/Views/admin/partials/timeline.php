@@ -1,4 +1,4 @@
-<?php /* $events from Timeline::build() */ $kinds = ['all' => 'All', 'chat' => 'WhatsApp', 'followup' => 'Follow-ups', 'quote' => 'Quotes', 'opened' => 'Opened', 'message' => 'Sent', 'invoice' => 'Billing', 'project' => 'Project', 'service' => 'Service']; ?>
+<?php /* $events from Timeline::build() */ $kinds = ['all' => 'All', 'chat' => 'Chats', 'followup' => 'Follow-ups', 'quote' => 'Quotes', 'opened' => 'Opened', 'message' => 'Sent', 'invoice' => 'Billing', 'project' => 'Project', 'service' => 'Service', 'visit' => 'Visits']; ?>
 <div class="card mb-3" id="timeline"><div class="card-header bg-white d-flex flex-wrap align-items-center gap-2"><span class="fw-semibold"><i class="bi bi-clock-history"></i> Customer timeline</span>
     <span class="small text-muted">every touchpoint, newest first</span>
     <div class="ms-auto d-flex flex-wrap gap-1"><?php foreach ($kinds as $k => $t): ?><button type="button" class="btn btn-sm <?= $k === 'all' ? 'btn-primary' : 'btn-outline-primary' ?> py-0 tl-f" data-k="<?= $k ?>"><?= $t ?></button><?php endforeach ?></div></div>

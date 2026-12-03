@@ -9,7 +9,12 @@ $menu = [
     ['Marketing', null, 'bi-megaphone', ['leads.view', 'customers.view'], [
         ['Leads', 'admin/leads', ['leads.view']],
         ['Customers', 'admin/customers', ['customers.view']],
-        ['WhatsApp Inbox', 'admin/whatsapp', ['leads.view']],
+        ['Chat Inbox', 'admin/whatsapp', ['leads.view']],
+    ]],
+    ['Map & Routes', null, 'bi-geo-alt', ['map.view', 'map.all'], [
+        ['Map', 'admin/map', ['map.view', 'map.all']],
+        ['Day Route', 'admin/map/route', ['map.view', 'map.all']],
+        ['Check-ins', 'admin/checkins', ['map.view', 'map.all']],
     ]],
     ['Sales', null, 'bi-receipt', ['invoices.view', 'payments.manage', 'quotations.view', 'quotations.manage', 'designs.view', 'designs.manage'], [
         ['3D Roof Designs', 'admin/designs', ['designs.view', 'designs.manage']],

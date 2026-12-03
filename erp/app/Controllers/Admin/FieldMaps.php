@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Controllers\Admin;
+
+use App\Libraries\FieldMap;
+
+/** Map & Routes: team map, a person's day route, GPS check-ins. */
+class FieldMaps extends AdminController
+{
+    private function all(): bool
+    {
+        return can('map.all');
+    }
+
+    /** null = everyone (map.all with no filter), else one user's own items. */
+    private function scopeUser(): ?int
+    {
+        if (! $this->all()) {
+            return (int) auth()->id();
+        }
+        $u = (int) $this->request->getGet('user');
+
+        return $u ?: null;
+    }
+
+    private function staff(): array
+    {
+        return $this->all() ? db_connect()->table('users')->select('id, username')->where('active', 1)->where('deleted_at', null)->orderBy('username')->get()->getResultArray() : [];
+    }
+
+    public function index()
+    {
+        $this->requirePermission('map.view', 'map.all');
+        $db  = db_connect();
+        $own = $this->all() ? null : (int) auth()->id();
+        $missing = 0;
+        if (can('leads.view')) {
+            $b = $db->table('leads')->where('deleted_at', null)->where('latitude', null)->whereNotIn('status', ['lost']);
+            if ($own) {
+                $b->groupStart()->where('assigned_to', $own)->orGroupStart()->where('assigned_to', null)->where('created_by', $own)->groupEnd()->groupEnd();
+            }
+            $missing += $b->countAllResults();
+        }
+        if ($this->all() || can('customers.manage')) {
+            $missing += $db->table('customers')->where('deleted_at', null)->where('latitude', null)->countAllResults();
+        }
+
+        return $this->render('map/index', ['staff' => $this->staff(), 'user' => $this->scopeUser(), 'missing' => $missing,
+            'office' => FieldMap::office(), 'mapsKey' => (string) setting('Solar.googleMapsKey'), 'canLocate' => $this->canLocate()]);
+    }
+
+    public function data()
+    {
+        $this->requirePermission('map.view', 'map.all');
+        $layers = array_filter(explode(',', (string) ($this->request->getGet('layers') ?: 'leads,projects,amc')));
+        $pts    = FieldMap::points($layers, $this->scopeUser(), can('projects.view'));
+        if (in_array('checkins', $layers, true)) {
+            $b = db_connect()->table('checkins k')->select('k.*, u.username')->join('users u', 'u.id = k.user_id', 'left')->where('k.created_at >=', date('Y-m-d 00:00:00'));
+            if ($u = $this->scopeUser()) {
+                $b->where('k.user_id', $u);
+            }
+            foreach ($b->orderBy('k.id')->get()->getResultArray() as $k) {
+                $pts[] = ['layer' => 'checkins', 'lat' => (float) $k['latitude'], 'lng' => (float) $k['longitude'], 'title' => (string) $k['username'] . ' checked in',
+                    'sub' => date('h:i A', strtotime($k['created_at'])) . ($k['distance_m'] !== null ? ' · ' . self::dist((int) $k['distance_m']) . ' from the site' : ''), 'phone' => '', 'url' => site_url('admin/checkins')];
+            }
+        }
+
+        return $this->response->setJSON(['points' => $pts]);
+    }
+
+    private function canLocate(): bool
+    {
+        return can('leads.manage') || can('customers.manage') || can('map.all');
+    }
+
+    /** Leads / customers without a location (for "Find on map" and geocoding). */
+    public function missing()
+    {
+        $this->requirePermission('map.view', 'map.all');
+        $db  = db_connect();
+        $out = [];
+        $own = $this->all() ? null : (int) auth()->id();
+        if (can('leads.view')) {
+            $b = $db->table('leads')->select('id, name, address, city')->where('deleted_at', null)->where('latitude', null)->whereNotIn('status', ['lost']);
+            if ($own) {
+                $b->groupStart()->where('assigned_to', $own)->orGroupStart()->where('assigned_to', null)->where('created_by', $own)->groupEnd()->groupEnd();
+            }
+            foreach ($b->orderBy('id', 'DESC')->limit(200)->get()->getResultArray() as $r) {
+                $out[] = ['kind' => 'lead', 'id' => (int) $r['id'], 'name' => $r['name'], 'address' => trim($r['address'] . ', ' . $r['city'], ', ')];
+            }
+        }
+        if ($this->all() || can('customers.manage')) {
+            foreach ($db->table('customers')->select('id, name, address, city, state, pincode')->where('deleted_at', null)->where('latitude', null)->orderBy('id', 'DESC')->limit(200)->get()->getResultArray() as $r) {
+                $out[] = ['kind' => 'customer', 'id' => (int) $r['id'], 'name' => $r['name'], 'address' => trim(implode(', ', array_filter([$r['address'], $r['city'], $r['state'], $r['pincode']])), ', ')];
+            }
+        }
+
+        return $this->response->setJSON(['items' => $out]);
+    }
+
+    /** Saves a lead's / customer's location (picked on the map or found from the address). */
+    public function locate()
+    {
+        $this->requirePermission('map.view', 'map.all');
+        if (! $this->canLocate()) {
+            return $this->response->setStatusCode(403)->setJSON(['ok' => false]);
+        }
+        $kind = (string) $this->request->getPost('kind');
+        $id   = (int) $this->request->getPost('id');
+        $lat  = (float) $this->request->getPost('lat');
+        $lng  = (float) $this->request->getPost('lng');
+        if (! in_array($kind, ['lead', 'customer'], true) || ! $id || abs($lat) > 90 || abs($lng) > 180 || ($lat == 0 && $lng == 0)) {
+            return $this->response->setStatusCode(422)->setJSON(['ok' => false, 'error' => 'Invalid location']);
+        }
+        db_connect()->table($kind === 'lead' ? 'leads' : 'customers')->where('id', $id)->update(['latitude' => round($lat, 6), 'longitude' => round($lng, 6)]);
+
+        return $this->response->setJSON(['ok' => true, 'csrf' => csrf_hash()]);
+    }
+
+    /** A person's day: stops in a short driving order, numbered, with Google Maps navigation. */
+    public function route()
+    {
+        $this->requirePermission('map.view', 'map.all');
+        $date = (string) ($this->request->getGet('date') ?: date('Y-m-d'));
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            $date = date('Y-m-d');
+        }
+        $uid = $this->all() ? ((int) $this->request->getGet('user') ?: (int) auth()->id()) : (int) auth()->id();
+        $lat = $this->request->getGet('lat');
+        $lng = $this->request->getGet('lng');
+        $start = is_numeric($lat) && is_numeric($lng) ? [(float) $lat, (float) $lng] : FieldMap::office();
+        $stops = FieldMap::order($start, FieldMap::stops($uid, $date));
+        $km    = 0;
+        $prev  = $start;
+        foreach ($stops as &$s) {
+            $s['leg_m'] = $prev && $s['lat'] !== null ? (int) round(FieldMap::metres($prev[0], $prev[1], $s['lat'], $s['lng']) * 1.3) : null; // road ≈ 1.3 × straight line
+            $km += ($s['leg_m'] ?? 0) / 1000;
+            if ($s['lat'] !== null) {
+                $prev = [$s['lat'], $s['lng']];
+            }
+            $s['checked'] = (bool) db_connect()->table('checkins')->where(['kind' => $s['kind'], 'ref_id' => $s['ref'], 'user_id' => $uid])->where('created_at >=', $date . ' 00:00:00')->where('created_at <=', $date . ' 23:59:59')->countAllResults();
+        }
+        unset($s);
+
+        return $this->render('map/route', ['stops' => $stops, 'date' => $date, 'uid' => $uid, 'staff' => $this->staff(), 'start' => $start,
+            'startIsOffice' => ! (is_numeric($lat) && is_numeric($lng)) && $start !== null, 'km' => $km, 'nav' => self::navLinks($start, $stops)]);
+    }
+
+    /** Google Maps directions links (up to 9 stops between start and end per link). */
+    public static function navLinks(?array $start, array $stops): array
+    {
+        $pts = array_values(array_filter($stops, static fn ($s) => $s['lat'] !== null));
+        $out = [];
+        for ($i = 0; $i < count($pts); $i += 10) {
+            $chunk = array_slice($pts, $i, 10);
+            $dest  = array_pop($chunk);
+            $q = ['api' => 1, 'destination' => $dest['lat'] . ',' . $dest['lng'], 'travelmode' => 'driving'];
+            $origin = $i === 0 ? $start : [$pts[$i - 1]['lat'], $pts[$i - 1]['lng']];
+            if ($origin) {
+                $q['origin'] = $origin[0] . ',' . $origin[1];
+            }
+            if ($chunk) {
+                $q['waypoints'] = implode('|', array_map(static fn ($s) => $s['lat'] . ',' . $s['lng'], $chunk));
+            }
+            $out[] = 'https://www.google.com/maps/dir/?' . http_build_query($q);
+        }
+
+        return $out;
+    }
+
+    /** GPS check-in at a lead / AMC visit / complaint / project site (JSON). */
+    public function checkin()
+    {
+        $this->requirePermission('map.view', 'map.all');
+        $p = $this->request->getPost();
+        $lat = (float) ($p['lat'] ?? 0);
+        $lng = (float) ($p['lng'] ?? 0);
+        if (! in_array($p['kind'] ?? '', ['lead', 'customer', 'amc_visit', 'ticket', 'project'], true) || abs($lat) > 90 || abs($lng) > 180 || ($lat == 0 && $lng == 0)) {
+            return $this->response->setStatusCode(422)->setJSON(['ok' => false, 'error' => 'No GPS location received.']);
+        }
+        try {
+            $r = FieldMap::checkin((int) auth()->id(), (string) $p['kind'], (int) ($p['ref'] ?? 0), $lat, $lng, isset($p['acc']) && $p['acc'] !== '' ? (int) $p['acc'] : null, trim((string) ($p['note'] ?? '')));
+        } catch (\RuntimeException $e) {
+            return $this->response->setStatusCode(404)->setJSON(['ok' => false, 'error' => $e->getMessage()]);
+        }
+        $r['message'] = $r['distance'] === null ? ($r['saved_location'] ? 'Checked in. This location is now saved as the site location.' : 'Checked in.')
+            : 'Checked in, ' . self::dist($r['distance']) . ' from the saved site location' . ($r['at_site'] ? '.' : ' (far from the site).');
+        $r['csrf'] = csrf_hash();
+
+        return $this->response->setJSON($r);
+    }
+
+    public function checkins()
+    {
+        $this->requirePermission('map.view', 'map.all');
+        $from = (string) ($this->request->getGet('from') ?: date('Y-m-d'));
+        $to   = (string) ($this->request->getGet('to') ?: $from);
+        $b    = db_connect()->table('checkins k')->select('k.*, u.username, l.name AS lead_name, c.name AS customer_name')
+            ->join('users u', 'u.id = k.user_id', 'left')->join('leads l', 'l.id = k.lead_id', 'left')->join('customers c', 'c.id = k.customer_id', 'left')
+            ->where('k.created_at >=', $from . ' 00:00:00')->where('k.created_at <=', $to . ' 23:59:59');
+        if ($u = $this->scopeUser()) {
+            $b->where('k.user_id', $u);
+        }
+
+        return $this->render('map/checkins', ['rows' => $b->orderBy('k.id', 'DESC')->limit(1000)->get()->getResultArray(), 'from' => $from, 'to' => $to,
+            'staff' => $this->staff(), 'user' => $this->scopeUser(), 'radius' => (int) setting('Solar.checkinRadiusM') ?: 300]);
+    }
+
+    public static function dist(int $m): string
+    {
+        return $m >= 1000 ? round($m / 1000, 1) . ' km' : $m . ' m';
+    }
+}

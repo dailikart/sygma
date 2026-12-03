@@ -22,6 +22,7 @@
                 <input name="findings" class="form-control form-control-sm" placeholder="Cleaning done, generation OK…" style="min-width:160px;flex:1">
                 <input type="file" name="photo" accept="image/*" capture="environment" class="form-control form-control-sm" style="max-width:200px">
                 <button class="btn btn-sm btn-success">Done</button></form>
+            <div class="mt-1"><?= view('admin/partials/checkin', ['kind' => 'amc_visit', 'ref' => $v['id']]) ?></div>
             <?php endif ?></td></tr>
     <?php endforeach ?>
 </tbody></table></div></div>

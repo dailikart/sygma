@@ -127,5 +127,12 @@ class Features extends BaseConfig
             'routes'      => ['admin/whatsapp-templates', 'admin/whatsapp'],
             'settings'    => ['WhatsApp (WeBase Cloud API)', 'WhatsApp Cloud API (Meta)', 'WhatsApp auto-replies'],
         ],
+        'map' => [
+            'title'       => 'Map & routes',
+            'description' => 'Leads, projects and service jobs on a map, day route for field staff, GPS check-in at visits.',
+            'permissions' => ['map'],
+            'routes'      => ['admin/map', 'admin/checkins'],
+            'settings'    => ['Map & routes'],
+        ],
     ];
 }

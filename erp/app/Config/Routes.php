@@ -250,6 +250,13 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('invoices/(:num)/tranches', 'Invoices::tranches/$1');
     $routes->get('payments', 'Payments::index');
     $routes->get('payments-due', 'PaymentsDue::index');
+    $routes->get('map', 'FieldMaps::index');
+    $routes->get('map/data', 'FieldMaps::data');
+    $routes->get('map/missing', 'FieldMaps::missing');
+    $routes->post('map/locate', 'FieldMaps::locate');
+    $routes->get('map/route', 'FieldMaps::route');
+    $routes->get('checkins', 'FieldMaps::checkins');
+    $routes->post('checkins', 'FieldMaps::checkin');
     $routes->get('whatsapp', 'WhatsappInbox::index');
     $routes->get('whatsapp/poll', 'WhatsappInbox::poll');
     $routes->get('whatsapp/media/(:num)', 'WhatsappInbox::media/$1');

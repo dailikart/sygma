@@ -53,10 +53,10 @@ class WaInbox
         $ad   = ! empty($m['referral']) ? trim((string) ($m['referral']['headline'] ?? $m['referral']['body'] ?? 'WhatsApp ad')) : '';
         $now  = date('Y-m-d H:i:s');
 
-        $contact = $db->table('wa_contacts')->where('wa_id', $waId)->get()->getRowArray();
+        $contact = $db->table('wa_contacts')->where('wa_id', $waId)->where('channel', 'whatsapp')->get()->getRowArray();
         $newChat = ! $contact || ! $contact['last_in_at'] || strtotime($contact['last_in_at']) < time() - 86400;
         if (! $contact) {
-            $db->table('wa_contacts')->insert(['wa_id' => $waId, 'name' => $name ?: null, 'created_at' => $now]);
+            $db->table('wa_contacts')->insert(['channel' => 'whatsapp', 'wa_id' => $waId, 'name' => $name ?: null, 'created_at' => $now]);
             $contact = $db->table('wa_contacts')->where('id', $db->insertID())->get()->getRowArray();
         }
 
@@ -102,11 +102,17 @@ class WaInbox
                 : Notifier::role('marketing', $title, mb_substr($text, 0, 150), 'admin/whatsapp?c=' . $contact['id']);
         }
 
-        self::autoReply(array_merge($contact, ['name' => $name ?: $contact['name']]), $newChat, $type, $text, $number, $leadId);
+        self::autoReply(array_merge($contact, ['name' => $name ?: $contact['name']]), $newChat, $type, $text, $leadId, static function (string $msg) use ($contact, $number): void {
+            $r = WaCloud::sendText($number, $contact['wa_id'], $msg);
+            self::recordOut($contact['wa_id'], 'text', $msg, $r['id'] ?? null, null, $r['ok'] ? 'sent' : 'failed', $r['ok'] ? null : ($r['error'] ?? ''));
+        });
     }
 
-    /** The company's auto-replies (Settings → WhatsApp auto-replies). Free: always inside the 24-hour window. */
-    private static function autoReply(array $contact, bool $newChat, string $type, string $text, array $number, int $leadId): void
+    /**
+     * The company's auto-replies (Settings → WhatsApp auto-replies), also used for Messenger / Instagram chats.
+     * Free: always inside the 24-hour window. $send(string $text) delivers and records one message.
+     */
+    public static function autoReply(array $contact, bool $newChat, string $type, string $text, int $leadId, callable $send): void
     {
         if (! setting('Solar.waAutoReply')) {
             return;
@@ -114,11 +120,10 @@ class WaInbox
         $db    = db_connect();
         $first = trim(explode(' ', (string) $contact['name'])[0] ?? '');
         $vars  = ['{name}' => $first !== '' ? $first : 'there', '{company}' => (string) setting('Solar.companyName'), '{hours}' => (string) setting('Solar.waHours')];
-        $say   = static function (string $msg) use ($contact, $number, $vars): void {
+        $say   = static function (string $msg) use ($send, $vars): void {
             $msg = trim(strtr($msg, $vars));
             if ($msg !== '') {
-                $r = WaCloud::sendText($number, $contact['wa_id'], $msg);
-                self::recordOut($contact['wa_id'], 'text', $msg, $r['id'] ?? null, null, $r['ok'] ? 'sent' : 'failed', $r['ok'] ? null : ($r['error'] ?? ''));
+                $send($msg);
             }
         };
         if (! self::officeOpen()) {
@@ -180,13 +185,20 @@ class WaInbox
         if (! $db->tableExists('wa_contacts')) {
             return;
         }
-        $c = $db->table('wa_contacts')->where('wa_id', $waId)->get()->getRowArray();
+        $c = $db->table('wa_contacts')->where('wa_id', $waId)->where('channel', 'whatsapp')->get()->getRowArray();
         if (! $c) {
-            $db->table('wa_contacts')->insert(['wa_id' => $waId, 'created_at' => date('Y-m-d H:i:s')]);
+            $db->table('wa_contacts')->insert(['channel' => 'whatsapp', 'wa_id' => $waId, 'created_at' => date('Y-m-d H:i:s')]);
             $c = ['id' => $db->insertID()];
         }
-        $db->table('wa_messages')->insert(['contact_id' => $c['id'], 'direction' => 'out', 'type' => $type, 'body' => $body, 'wa_message_id' => $wamid ?: null,
+        self::recordOutTo((int) $c['id'], $type, $body, $wamid, $userId, $status, $error);
+    }
+
+    /** Stores a message we sent to a known contact (any channel). */
+    public static function recordOutTo(int $contactId, string $type, string $body, ?string $msgId, ?int $userId, string $status = 'sent', ?string $error = null): void
+    {
+        $db = db_connect();
+        $db->table('wa_messages')->insert(['contact_id' => $contactId, 'direction' => 'out', 'type' => $type, 'body' => $body, 'wa_message_id' => $msgId ?: null,
             'status' => $status, 'error' => $error ? mb_substr($error, 0, 255) : null, 'user_id' => $userId, 'created_at' => date('Y-m-d H:i:s')]);
-        $db->table('wa_contacts')->where('id', $c['id'])->update(['last_message_at' => date('Y-m-d H:i:s'), 'last_text' => mb_substr('↩ ' . $body, 0, 255)]);
+        $db->table('wa_contacts')->where('id', $contactId)->update(['last_message_at' => date('Y-m-d H:i:s'), 'last_text' => mb_substr('↩ ' . $body, 0, 255)]);
     }
 }

@@ -300,6 +300,21 @@ class OwnerLeads extends Owner
         $data  = json_decode($raw, true);
         $added = 0;
         foreach ((array) ($data['entry'] ?? []) as $entry) {
+            // Messenger (object "page", entry id = Page) / Instagram (object "instagram", entry id = IG account)
+            if (! empty($entry['messaging'])) {
+                $ig   = ($data['object'] ?? '') === 'instagram';
+                $page = $ig ? MetaConnect::byIg((string) ($entry['id'] ?? '')) : MetaConnect::byPage((string) ($entry['id'] ?? ''));
+                if ($page && $page['company_id'] && ($company = Saas::find((int) $page['company_id']))) {
+                    $tok = MetaConnect::token($page);
+                    foreach ((array) $entry['messaging'] as $ev) {
+                        try {
+                            Saas::within($company, static fn () => \App\Libraries\DmInbox::handle((array) $ev, $ig ? 'instagram' : 'messenger', (string) $page['page_id'], $tok));
+                        } catch (\Throwable $e) {
+                            log_message('error', 'Meta message for ' . $company['code'] . ': ' . $e->getMessage());
+                        }
+                    }
+                }
+            }
             foreach ((array) ($entry['changes'] ?? []) as $ch) {
                 if (($ch['field'] ?? '') === 'messages') {
                     // WhatsApp Cloud API → the company that owns the number

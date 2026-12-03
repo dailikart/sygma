@@ -25,6 +25,11 @@ $out = match (true) {
     $path === '/me/businesses' => ['data' => [['id' => '900']]],
     $path === '/900/owned_pages' => ['data' => [['id' => '555002', 'name' => 'Sun A Business Page', 'access_token' => 'PAGETOKEN556']]],
     $path === '/900/client_pages' => ['data' => []],
+    // Messenger / Instagram
+    preg_match('~^/55500\d$~', $path) === 1 && str_contains((string) ($q['fields'] ?? ''), 'instagram_business_account') => $path === '/555001' ? ['id' => '555001', 'instagram_business_account' => ['id' => '17841400001', 'username' => 'sunasolar']] : ['id' => substr($path, 1)],
+    $path === '/9001001' => ['first_name' => 'Kavin', 'last_name' => 'R', 'id' => '9001001'],
+    $path === '/7001001' => ['name' => 'Insta Priya', 'username' => 'priya.ig', 'id' => '7001001'],
+    preg_match('~^/55500\d/messages$~', $path) === 1 => str_starts_with((string) ($q['access_token'] ?? ''), 'PAGETOKEN') ? ['recipient_id' => json_decode((string) ($q['recipient'] ?? '{}'), true)['id'] ?? '', 'message_id' => 'm_OUT' . substr(md5(json_encode($q) . microtime()), 0, 10)] : ['error' => ['message' => 'bad token']],
     preg_match('~^/55500\d/subscribed_apps$~', $path) === 1 => ['success' => str_starts_with((string) ($q['access_token'] ?? ''), 'PAGETOKEN')],
     preg_match('~^/(\d+)$~', $path, $mm) === 1 && ($q['access_token'] ?? '') === 'PAGETOKEN555' => ['id' => $mm[1], 'created_time' => date('c'), 'ad_name' => 'Rooftop ad', 'campaign_name' => 'Dec campaign', 'platform' => 'fb',
         'field_data' => [['name' => 'full_name', 'values' => ['Meta Customer ' . $mm[1]]], ['name' => 'phone_number', 'values' => ['+91 98400 ' . substr($mm[1], -5)]], ['name' => 'city', 'values' => ['Erode']], ['name' => 'monthly_bill', 'values' => ['3000']]]],

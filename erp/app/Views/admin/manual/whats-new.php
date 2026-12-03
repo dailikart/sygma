@@ -1,5 +1,13 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-geo-alt"></i> Map, day route, GPS check-in, Messenger and Instagram chats</h4>
+<ul>
+    <li><span class="path">Map &amp; Routes → Map</span>: leads, projects, AMC visits and complaints on a map; each person sees their own, managers see the whole team.</li>
+    <li><span class="path">Map &amp; Routes → Day Route</span>: the day's visits in a short driving order, numbered, with Google Maps navigation.</li>
+    <li><strong>Check in</strong> at the site with the phone's GPS; managers see who was at the site and who was away. More: <a href="<?= site_url('admin/manual/map-routes') ?>">Map &amp; routes</a>.</li>
+    <li>Facebook Page and Instagram messages now come into the <span class="path">Chat Inbox</span> with WhatsApp; new chats become leads and get the auto-replies. More: <a href="<?= site_url('admin/manual/whatsapp-inbox') ?>">Chat inbox</a>.</li>
+</ul>
+
 <h4><i class="bi bi-fire"></i> Hot-lead alerts, customer timeline and lead sources</h4>
 <ul>
     <li><strong>Hot-lead alert</strong>: when a customer opens the quotation link or the project status page, the salesperson gets a 🔥 pop-up at once (and a desktop notification if allowed). A good moment to call.</li>

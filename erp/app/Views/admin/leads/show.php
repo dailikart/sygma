@@ -8,7 +8,8 @@
         <p class="mb-1"><i class="bi bi-telephone"></i> <a href="tel:<?= esc($lead['phone']) ?>"><?= esc($lead['phone']) ?></a>
             <a class="ms-2 small" target="_blank" href="https://wa.me/91<?= esc(preg_replace('/\D/', '', substr($lead['phone'], -10))) ?>"><i class="bi bi-whatsapp text-success"></i> WhatsApp</a></p>
         <?php if ($lead['email']): ?><p class="mb-1"><i class="bi bi-envelope"></i> <?= esc($lead['email']) ?></p><?php endif ?>
-        <p class="mb-1"><i class="bi bi-geo-alt"></i> <?= esc(trim(($lead['address'] ?? '') . ' ' . ($lead['city'] ?? ''))) ?: '—' ?></p>
+        <p class="mb-1"><i class="bi bi-geo-alt"></i> <?= esc(trim(($lead['address'] ?? '') . ' ' . ($lead['city'] ?? ''))) ?: '—' ?>
+            <?php if ($lead['latitude'] !== null): ?><a class="ms-2 small" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=<?= $lead['latitude'] ?>,<?= $lead['longitude'] ?>"><i class="bi bi-sign-turn-right"></i> Navigate</a><?php endif ?></p>
         <table class="table table-sm mt-2 mb-0">
             <tr><th>Type</th><td><?= status_badge($lead['customer_type']) ?></td></tr>
             <tr><th>Required kW</th><td><?= qty($lead['required_kw']) ?></td></tr>
@@ -21,6 +22,7 @@
         <div class="d-flex gap-2 mt-3">
             <?php if (can('leads.manage')): ?><a href="<?= site_url('admin/leads/' . $lead['id'] . '/edit') ?>" class="btn btn-sm btn-outline-primary">Edit</a><?php endif ?>
             <?php if ($lead['customer_id']): ?><a href="<?= site_url('admin/customers/' . $lead['customer_id']) ?>" class="btn btn-sm btn-success">Open customer</a><?php endif ?>
+            <?= view('admin/partials/checkin', ['kind' => 'lead', 'ref' => $lead['id']]) ?>
             <?php if (can('leads.delete') && ! $lead['customer_id']): ?><form method="post" action="<?= site_url('admin/leads/' . $lead['id'] . '/delete') ?>" class="ms-auto"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger" data-confirm="Delete lead <?= esc($lead['name']) ?>? Its follow-ups go with it."><i class="bi bi-trash"></i> Delete</button></form><?php endif ?>
         </div>
     </div></div>

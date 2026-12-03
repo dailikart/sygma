@@ -3,6 +3,7 @@
 <?= $this->section('content') ?>
 <form method="post" action="<?= site_url('admin/settings') ?>" style="max-width:900px" autocomplete="off" enctype="multipart/form-data">
 <?= csrf_field() ?>
+<?php $copy = static fn (string $id, string $val) => '<div class="input-group input-group-sm mt-1" style="max-width:700px"><input class="form-control" readonly value="' . esc($val) . '" id="' . $id . '" onclick="this.select()"><button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById(\'' . $id . '\').value)">Copy</button></div>'; ?>
 <?php foreach ($fields as $group => $items): ?>
     <div class="card mb-3"><div class="card-header bg-white fw-semibold"><?= esc($group) ?></div><div class="card-body row g-3">
         <?php foreach ($items as $key => $def): [$label, $type] = is_array($def) ? $def : [$def, 'text']; $val = setting('Solar.' . $key); ?>
@@ -37,16 +38,8 @@
             <div class="col-12 small text-muted">These names must match the ledgers in your Tally company exactly. Customer, supplier, bank/cash, income-head and expense-head ledgers use the names entered in those masters.</div>
         <?php elseif (str_starts_with($group, 'Email')): ?>
             <div class="col-12 small text-muted" id="email">Save the settings first, then send a test email. Invoice and receipt emails go only when you tick "Email to customer" on the invoice / payment.</div>
-        <?php elseif (str_starts_with($group, 'WhatsApp')): ?>
-            <div class="col-12 small text-muted">Same provider as the school ERP. Map approved templates to events in <a href="<?= site_url('admin/whatsapp-templates') ?>">WhatsApp Templates</a>. Messages are sent by the queue worker: <code>php spark queue:work whatsapp</code>.</div>
-        <?php endif ?>
-    </div></div>
-<?php endforeach ?>
-<button class="btn btn-primary">Save settings</button>
-</form>
-<?php if (\App\Libraries\Features::on('leads.indiamart')): ?>
-<div class="card card-body mt-3" style="max-width:900px" id="indiamart">
-    <label class="form-label fw-semibold"><i class="bi bi-cloud-download"></i> IndiaMART leads</label>
+        <?php elseif ($group === 'IndiaMART leads'): ?>
+            <div class="col-12 border-top pt-3" id="indiamart">
     <p class="small mb-2">Two ways to bring IndiaMART enquiries into <strong>Leads</strong> (use either or both; duplicates are skipped):</p>
     <ol class="small mb-2">
         <li><strong>Pull (CRM key):</strong> paste the key above and switch on import, then click <em>Fetch now</em>, or let the server do it automatically with this cron job (every 10 minutes):<br><code>/usr/bin/php <?= esc(ROOTPATH) ?>spark indiamart:pull</code></li>
@@ -54,21 +47,17 @@
             <div class="input-group input-group-sm mt-1" style="max-width:700px"><input class="form-control" readonly value="<?= esc(\App\Libraries\IndiaMart::pushUrl()) ?>" id="imPush" onclick="this.select()"><button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('imPush').value)">Copy</button></div></li>
     </ol>
     <div class="small text-muted mb-2">Last result: <?= esc((string) setting('Solar.indiamartLastResult') ?: 'nothing imported yet') ?></div>
-    <form method="post" action="<?= site_url('admin/indiamart/pull') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Fetch now</button></form>
-</div>
-<?php endif ?>
-<?php $copy = static fn (string $id, string $val) => '<div class="input-group input-group-sm mt-1" style="max-width:700px"><input class="form-control" readonly value="' . esc($val) . '" id="' . $id . '" onclick="this.select()"><button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById(\'' . $id . '\').value)">Copy</button></div>'; ?>
-<?php if (\App\Libraries\Features::on('leads.meta') || \App\Libraries\Features::on('leads.google')): ?>
-<div class="card card-body mt-3" style="max-width:900px" id="meta-google">
-<?php if (\App\Libraries\Features::on('leads.meta')): ?>
-    <label class="form-label fw-semibold"><i class="bi bi-facebook"></i> Facebook / Instagram Lead Ads</label>
+    <button type="submit" form="imPullForm" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Fetch now</button>
+            </div>
+        <?php elseif ($group === 'Meta (Facebook / Instagram) leads'): ?>
+            <div class="col-12<?= $items ? ' border-top pt-3' : '' ?>" id="meta-google">
     <?php if (($sc = \App\Libraries\Saas::current()) && \App\Libraries\MetaConnect::ready()): $fbPages = \App\Libraries\MetaConnect::forCompany((int) $sc['id']); $g = service('request')->getGet(); ?>
     <?php if (! empty($g['meta_connected'])): ?><div class="alert alert-success py-2 small">Connected: <?= esc($g['meta_connected']) ?>. New leads from your lead ads now come into Leads by themselves.</div><?php endif ?>
     <?php if (! empty($g['meta_error'])): ?><div class="alert alert-danger py-2 small"><?= esc($g['meta_error']) ?></div><?php endif ?>
     <?php foreach ($fbPages as $pg): ?>
         <div class="d-flex flex-wrap align-items-center gap-2 border rounded p-2 mb-2 small"><i class="bi bi-check-circle-fill text-success"></i><b><?= esc((string) $pg['page_name']) ?></b>
             <span class="text-muted">connected <?= date('d M Y', strtotime($pg['connected_at'])) ?> · <?= (int) $pg['leads'] ?> leads<?= $pg['last_lead_at'] ? ', last ' . date('d M H:i', strtotime($pg['last_lead_at'])) : '' ?></span>
-            <form method="post" action="<?= site_url('admin/meta/' . $pg['id'] . '/disconnect') ?>" class="ms-auto"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger" onclick="return confirm('Disconnect this Page? New leads will stop coming into Sygma.')">Disconnect</button></form></div>
+            <button type="submit" form="fbDisc<?= (int) $pg['id'] ?>" class="btn btn-sm btn-outline-danger ms-auto" onclick="return confirm('Disconnect this Page? New leads will stop coming into Sygma.')">Disconnect</button></div>
         <?php if ($pg['last_error']): ?><div class="small text-danger mb-2"><?= esc($pg['last_error']) ?></div><?php endif ?>
     <?php endforeach ?>
     <a class="btn btn-primary btn-sm mb-2" href="<?= site_url('admin/meta/connect') ?>"><i class="bi bi-facebook"></i> <?= $fbPages ? 'Connect another Page' : 'Connect Facebook' ?></a>
@@ -78,25 +67,34 @@
         <li>In <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">Meta for Developers</a> create an app (type Business), add <em>Webhooks</em> → <em>Page</em> → subscribe to <strong>leadgen</strong> with:
             <div class="mt-1">Callback URL</div><?= $copy('metaUrl', site_url('webhooks/meta')) ?>
             <div class="mt-1">Verify token</div><?= $copy('metaVerify', \App\Libraries\LeadInbox::secret('metaVerifyToken')) ?></li>
-        <li>Connect your Facebook Page to the app and generate a <strong>long-lived Page access token</strong> with <code>leads_retrieval</code> and <code>pages_manage_metadata</code> permissions; paste it above with the app secret, tick <em>Import</em>, Save.</li>
+        <li>Connect your Facebook Page to the app and generate a <strong>long-lived Page access token</strong> with <code>leads_retrieval</code> and <code>pages_manage_metadata</code> permissions; paste it in the fields above with the app secret, tick <em>Import</em>, Save.</li>
         <li>Test with Meta's <a href="https://developers.facebook.com/tools/lead-ads-testing" target="_blank" rel="noopener">Lead Ads Testing Tool</a>: the test lead appears in Leads (source Facebook / Instagram).</li>
     </ol>
     <div class="small text-muted mb-3">Last result: <?= esc((string) setting('Solar.metaLastResult') ?: 'nothing received yet') ?></div>
     <?php endif ?>
-<?php endif ?>
-<?php if (\App\Libraries\Features::on('leads.google')): ?>
-    <label class="form-label fw-semibold"><i class="bi bi-google"></i> Google Ads lead forms</label>
+            </div>
+        <?php elseif ($group === 'Google Ads leads'): ?>
+            <div class="col-12 border-top pt-3">
     <ol class="small mb-2">
-        <li>Tick <em>Import Google Ads lead-form leads</em> above and Save.</li>
+        <li>Switch on <em>Import Google Ads lead-form leads</em> above and Save.</li>
         <li>In Google Ads → your lead form asset → <em>Lead delivery</em> → <em>Webhook integration</em>, paste:
             <div class="mt-1">Webhook URL</div><?= $copy('gUrl', site_url('webhooks/google')) ?>
             <div class="mt-1">Key</div><?= $copy('gKey', \App\Libraries\LeadInbox::secret('googleKey')) ?></li>
         <li>Click <em>Send test data</em> in Google Ads: a "(Google test lead)" appears in Leads (source Google Ads).</li>
     </ol>
     <div class="small text-muted">Last result: <?= esc((string) setting('Solar.googleLastResult') ?: 'nothing received yet') ?></div>
-<?php endif ?>
-</div>
-<?php endif ?>
+            </div>
+        <?php elseif (str_starts_with($group, 'WhatsApp')): ?>
+            <div class="col-12 small text-muted">Same provider as the school ERP. Map approved templates to events in <a href="<?= site_url('admin/whatsapp-templates') ?>">WhatsApp Templates</a>. Messages are sent by the queue worker: <code>php spark queue:work whatsapp</code>.</div>
+        <?php endif ?>
+    </div></div>
+<?php endforeach ?>
+<button class="btn btn-primary">Save settings</button>
+</form>
+<form method="post" action="<?= site_url('admin/indiamart/pull') ?>" id="imPullForm"><?= csrf_field() ?></form>
+<?php if (($sc2 = \App\Libraries\Saas::current()) && \App\Libraries\MetaConnect::ready()): foreach (\App\Libraries\MetaConnect::forCompany((int) $sc2['id']) as $pg): ?>
+<form method="post" action="<?= site_url('admin/meta/' . $pg['id'] . '/disconnect') ?>" id="fbDisc<?= (int) $pg['id'] ?>"><?= csrf_field() ?></form>
+<?php endforeach; endif ?>
 <form method="post" action="<?= site_url('admin/settings/test-email') ?>" class="card card-body mt-3" style="max-width:900px"><?= csrf_field() ?>
     <label class="form-label fw-semibold">Send a test email</label>
     <div class="d-flex gap-2"><input type="email" name="test_to" class="form-control" placeholder="you@example.com" required value="<?= esc((string) auth()->user()->email) ?>">

@@ -82,6 +82,7 @@ class OwnerLeads
             $forge->addKey('lead_id');
             $forge->createTable(self::T_NOTES, true);
         }
+        MetaConnect::install($db, $forge);
         if (! $db->tableExists(self::T_SET, false)) {
             $forge->addField([
                 'k' => ['type' => 'VARCHAR', 'constraint' => 60],
@@ -173,9 +174,9 @@ class OwnerLeads
     }
 
     /** Meta Lead Ads: the lead's answers from the Graph API (or the reason they could not be read). */
-    public static function metaLead(string $leadgenId): array
+    public static function metaLead(string $leadgenId, ?string $token = null): array
     {
-        $token = self::get('metaPageToken');
+        $token = $token ?: self::get('metaPageToken');
         $f     = ['note' => '', 'campaign' => ''];
         if ($token === '') {
             $f['note'] = "Lead ID {$leadgenId}: add the Page access token in Leads → Meta ads setup to read the answers.";

@@ -31,6 +31,10 @@ $routes->group('owner', static function ($routes): void {
     $routes->post('leads/(:num)', 'OwnerLeads::update/$1');
     $routes->post('leads/(:num)/note', 'OwnerLeads::note/$1');
     $routes->post('leads/(:num)/delete', 'OwnerLeads::delete/$1');
+    $routes->get('meta/connect', 'OwnerMeta::connect');
+    $routes->get('meta/callback', 'OwnerMeta::callback');
+    $routes->post('meta/choose', 'OwnerMeta::choose');
+    $routes->post('meta/(:num)/disconnect', 'OwnerMeta::disconnect/$1');
     $routes->get('webhooks/meta', 'OwnerLeads::metaVerify');
     $routes->post('webhooks/meta', 'OwnerLeads::meta');
     $routes->get('quotes', 'OwnerQuotes::index');
@@ -99,6 +103,8 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('roles', 'Roles::save');
     $routes->post('roles/reset', 'Roles::reset');
     $routes->get('settings', 'Settings::index');
+    $routes->get('meta/connect', 'MetaConnect::connect');
+    $routes->post('meta/(:num)/disconnect', 'MetaConnect::disconnect/$1');
     $routes->post('settings', 'Settings::save');
     $routes->post('settings/test-email', 'Settings::testEmail');
     $routes->get('message-log', 'MessageLog::index');

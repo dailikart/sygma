@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\LeadInbox;
+use App\Libraries\MetaConnect;
 use App\Libraries\OwnerLeads as L;
 use App\Libraries\Saas;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -216,6 +217,8 @@ class OwnerLeads extends Owner
         if ($this->request->getMethod() === 'POST') {
             $p = $this->request->getPost();
             L::set('metaGraphUrl', trim((string) ($p['metaGraphUrl'] ?? '')) ?: 'https://graph.facebook.com/v27.0');
+            L::set('metaAppId', preg_replace('/\D/', '', (string) ($p['metaAppId'] ?? '')));
+            L::set('metaConfigId', preg_replace('/\D/', '', (string) ($p['metaConfigId'] ?? '')));
             foreach (['metaAppSecret', 'metaPageToken'] as $k) {
                 if (trim((string) ($p[$k] ?? '')) !== '') {
                     L::set($k, trim((string) $p[$k]));
@@ -239,6 +242,13 @@ class OwnerLeads extends Owner
             'hasSecret' => L::get('metaAppSecret') !== '',
             'hasToken' => L::get('metaPageToken') !== '',
             'graph'    => L::get('metaGraphUrl', 'https://graph.facebook.com/v27.0'),
+            'appId'    => L::get('metaAppId'),
+            'configId' => L::get('metaConfigId'),
+            'redirect' => MetaConnect::callbackUrl(),
+            'pages'    => MetaConnect::all(),
+            'ready'    => MetaConnect::ready(),
+            'msg'      => $this->request->getGet('meta_connected') ? 'Connected: ' . $this->request->getGet('meta_connected') : null,
+            'err'      => $this->request->getGet('meta_error'),
         ]);
     }
 
@@ -274,9 +284,31 @@ class OwnerLeads extends Owner
                 if (($ch['field'] ?? '') !== 'leadgen' || empty($ch['value']['leadgen_id'])) {
                     continue;
                 }
-                $lid = (string) $ch['value']['leadgen_id'];
-                [$how] = L::add('meta', 'meta:' . $lid, L::metaLead($lid));
+                $lid  = (string) $ch['value']['leadgen_id'];
+                $page = MetaConnect::byPage((string) ($ch['value']['page_id'] ?? ''));
+                if ($page && $page['company_id'] && ($company = Saas::find((int) $page['company_id']))) {
+                    // a client company's Page → that company's Leads
+                    $tok = MetaConnect::token($page);
+                    $f   = LeadInbox::metaLead($lid, $tok, MetaConnect::graph());
+                    try {
+                        Saas::within($company, static function () use ($lid, $f): void {
+                            LeadInbox::add('Facebook / Instagram', 'FB-' . $lid, $f);
+                            LeadInbox::notify();
+                        });
+                        MetaConnect::noteLead($page, str_starts_with((string) ($f['note'] ?? ''), 'Details could not be read') ? $f['note'] : null);
+                    } catch (\Throwable $e) {
+                        log_message('error', 'Meta lead for ' . $company['code'] . ': ' . $e->getMessage());
+                        MetaConnect::noteLead($page, $e->getMessage());
+                    }
+
+                    continue;
+                }
+                $f = $page ? L::metaLead($lid, MetaConnect::token($page)) : L::metaLead($lid);
+                [$how] = L::add('meta', 'meta:' . $lid, $f);
                 $added += $how === 'added' ? 1 : 0;
+                if ($page) {
+                    MetaConnect::noteLead($page, null);
+                }
             }
         }
         if ($added) {

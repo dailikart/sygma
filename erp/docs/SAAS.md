@@ -174,6 +174,24 @@ When you create a company, **Email the login details to the client** (ticked by 
 the company code (for `sygmasolarsuite.com/login.html`), the Super Admin email and password to the Super Admin email
 and the company email. On the company page, **Super Admin login → Set login** can email a new login the same way.
 
+## Connect Facebook (client companies' lead ads)
+
+One Meta app (yours, e.g. "Sygma Leads") serves you and every client company.
+
+**Once, in the owner panel → Leads → Meta ads setup:** App ID, App secret (and optionally a Facebook Login for
+Business configuration ID). Copy the **Valid OAuth Redirect URI** shown there
+(`https://admin.<domain>/owner/meta/callback`) into the Meta app: Facebook Login for Business → Settings.
+The app's webhook (Page → `leadgen`) points to `https://admin.<domain>/owner/webhooks/meta`.
+
+**Client:** Settings → Facebook / Instagram Lead Ads → **Connect Facebook** → Facebook login → tick their Page →
+done. Sygma stores the Page token (encrypted) and subscribes the Page; each new lead of that Page goes into that
+company's Leads (source Facebook / Instagram) with the form answers. A Page can belong to one company only;
+**Disconnect** stops it. You see every connected Page and its company in Meta ads setup.
+
+Until Meta approves the app (App Review: Advanced Access for `leads_retrieval`, `pages_show_list`,
+`pages_read_engagement`, `pages_manage_metadata`, `pages_manage_ads`, `business_management`), only people with a
+role on the app (App roles → Administrators / Testers) can connect.
+
 ## After each new version
 
 Merge to main (Git deploy updates the files) → owner panel → **Database updates for all**.

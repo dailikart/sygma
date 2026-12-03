@@ -993,6 +993,10 @@ mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE invoices SET due_date = CURDATE(
 has "overdue invoices shown as overdue" "$(curl -s -b "$A" "$B/admin/payments-due?show=overdue")" "5 days overdue"
 has "WhatsApp template event payment_due available" "$(curl -s -b "$A" "$B/admin/whatsapp-templates/new")" "payment_due"
 
+section "3D full-house view"
+ED=$(curl -s -b "$A" "$B/admin/designs/new"); has "designer has the House & equipment switch" "$ED" 'id="houseOn"'; has "…power flow, labels, LA zone, present" "$ED" 'id="btnPresent"'; has "…house module in the import map" "$ED" '"sygma/house-kit"'
+HK=$(curl -s "$B/assets/js/house-kit.js"); has "house module served" "$HK" "export function buildHouse"; has "…with material cards" "$HK" "Net meter (bi-directional)"
+
 section "Map, day route and GPS check-in"
 eq "map opens for the admin" "$(code "$A" admin/map)" "200"
 eq "…and for marketing" "$(code "$M" admin/map)" "200"

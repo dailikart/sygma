@@ -47,3 +47,12 @@
 .rd-crosshair { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; pointer-events: none;
     background: linear-gradient(#ef4444, #ef4444) center/2px 100% no-repeat, linear-gradient(#ef4444, #ef4444) center/100% 2px no-repeat; filter: drop-shadow(0 0 2px #fff); }
 #mapSearchBox gmp-place-autocomplete, #mapSearchBox input { width: 100%; }
+
+/* full-house view */
+.rd-card { position: absolute; top: 10px; right: 10px; width: min(330px, calc(100% - 20px)); max-height: calc(100% - 70px); overflow-y: auto; background: rgba(255,255,255,.97); border-radius: 10px; box-shadow: 0 6px 24px rgba(15,23,42,.25); padding: 10px 12px; font-size: .82rem; z-index: 5; }
+.rd-card table th { width: 38%; }
+.rd-flow { position: absolute; left: 10px; bottom: 10px; right: 10px; max-width: 640px; background: rgba(15,23,42,.82); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: .8rem; z-index: 4; }
+.rd-flow .rd-load { width: 70px; padding: 0 4px; height: 24px; }
+.rd-exit { position: absolute; top: 10px; left: 10px; z-index: 6; }
+.rd-3d:fullscreen { background: #dbeafe; }
+.rd-3d:fullscreen .rd-flow { font-size: 1rem; }

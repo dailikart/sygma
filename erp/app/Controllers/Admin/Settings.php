@@ -36,10 +36,6 @@ class Settings extends AdminController
             'quoteTariff' => 'Electricity tariff ₹ per unit (for savings)',
             'quoteTerms' => ['Default terms printed on quotations', 'textarea'],
         ],
-        'IndiaMART leads' => [
-            'indiamartEnabled' => ['Import IndiaMART enquiries as leads', 'bool'],
-            'indiamartKey'     => ['IndiaMART CRM key (Lead Manager → CRM integration)', 'password'],
-        ],
         'Meta (Facebook / Instagram) leads' => [
             'metaEnabled'   => ['Import Facebook / Instagram Lead Ads as leads', 'bool'],
             'metaPageToken' => ['Page access token (long-lived)', 'password'],
@@ -47,6 +43,10 @@ class Settings extends AdminController
         ],
         'Google Ads leads' => [
             'googleEnabled' => ['Import Google Ads lead-form leads', 'bool'],
+        ],
+        'IndiaMART leads' => [
+            'indiamartEnabled' => ['Import IndiaMART enquiries as leads', 'bool'],
+            'indiamartKey'     => ['IndiaMART CRM key (Lead Manager → CRM integration)', 'password'],
         ],
         'Payment reminders' => [
             'payReminderEnabled' => ['Remind customers about invoice balances (WhatsApp template "payment_due" + email)', 'bool'],

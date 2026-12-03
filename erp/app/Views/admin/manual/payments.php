@@ -11,6 +11,15 @@
     <li>When the invoice is fully paid, the EB team is told that EB charges can now be paid.</li>
     <li>Print a receipt any time: click the receipt number (<code>RCT/…</code>) on the invoice, in <span class="path">Sales → Payments</span>, the Day Book or the ledger. It shows your logo, address, the amount in words, the balance after this receipt, signature and seal.</li>
 </ul>
+<h4>Payment reminders</h4>
+<p>Customers are reminded about an invoice's balance by themselves, so the office doesn't have to chase every payment.</p>
+<ol class="steps">
+    <li>Give every invoice a <strong>Due date</strong> (on the invoice form; it defaults to 7 days after the invoice date). For staged payments, set the date of the next stage.</li>
+    <li><span class="path">Administration → Settings → Payment reminders</span>: keep <em>Remind customers</em> on and choose the days, e.g. <code>3,0,-3,-7</code> = 3 days before, on the due date, then 3 and 7 days after. <em>Also send by email</em> adds an email to the WhatsApp message.</li>
+    <li>For WhatsApp: get a template approved by Meta (e.g. "Dear {{1}}, ₹{{2}} for invoice {{3}} is due on {{4}}…") and map it in <span class="path">Administration → WhatsApp Templates</span> to the event <strong>payment_due</strong> with the parameters <code>customer_name, balance, invoice_no, due_date</code>.</li>
+    <li>The daily job (cron <code>php spark payments:remind</code>, set up by your administrator) sends the reminders. Bank details from <em>Settings → Invoice</em> are included in the email.</li>
+</ol>
+<p><span class="path">Sales → Payments Due</span> lists every balance due this week and everything overdue, with the total to collect, the last reminder and buttons <span class="btnname">Remind</span> (send one now) and <span class="btnname">Record payment</span>. Accounts users get a notification each morning while payments are due. Fully paid or cancelled invoices are never reminded.</p>
 <h4>Bank loan customers</h4>
 <ol class="steps">
     <li>On the invoice, set payment mode <strong>Bank loan</strong>: bank name, loan amount, sanction reference. Three disbursements are created.</li>

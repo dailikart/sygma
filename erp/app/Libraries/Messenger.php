@@ -25,6 +25,7 @@ class Messenger
         'project_commissioned'   => 'customer_name, project_no, commissioned_on, amc_end',
         'subsidy_received'       => 'customer_name, project_no',
         'amc_visit_due'          => 'customer_name, project_no, due_date, visit_no',
+        'payment_due'            => 'customer_name, invoice_no, balance, due_date, project_no, days',
     ];
 
     /**

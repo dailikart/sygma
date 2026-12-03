@@ -85,6 +85,7 @@ companies `<code>.sygmasolar.in`.
    - every minute: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "queue:work whatsapp --stop-when-empty"`
    - daily 08:00: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "amc:remind"`
    - daily 09:00: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:remind` (renewal reminders)
+   - daily 09:30: `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "payments:remind"` (customers' payment reminders, every company)
    - every 10 minutes (if any company uses IndiaMART): `/usr/bin/php /home/u123/domains/sygmasolar.in/public_html/erp/spark saas:run "indiamart:pull"`
 
 ## Onboarding a client

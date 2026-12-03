@@ -970,9 +970,24 @@ eq "size worked out from the bill, details kept for revising" "$(q "select conca
 eq "proposal PDF" "$(curl -s -b "$A" -o "$W/qq.pdf" -w '%{content_type}' "$B/admin/quotations/$QQ/pdf") $(head -c4 "$W/qq.pdf")" "application/pdf %PDF"
 eq "Quick Quote prices and Sales Team Progress pages" "$(code "$A" admin/quotations/quick-settings) $(code "$A" admin/quotations/team)" "200 200"
 
+section "Payment reminders (balance due before / after the due date)"
+PINV=$(q "select id from invoices where status in ('unpaid','partial') and total - amount_paid > 1 order by id limit 1")
+PNO=$(q "select invoice_no from invoices where id=$PINV")
+mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE invoices SET due_date = CURDATE() + INTERVAL 3 DAY, reminded_on = NULL, reminders_sent = 0 WHERE id=$PINV" 2>/dev/null
+has "daily job reminds the customer 3 days before the due date" "$(sparkc payments:remind 2>&1)" "Reminders sent: 1."
+eq "…recorded on the invoice" "$(q "select concat(reminded_on = CURDATE(),'/',reminders_sent) from invoices where id=$PINV")" "1/1"
+sparkc payments:remind >/dev/null 2>&1
+eq "…not sent twice on the same day" "$(q "select reminders_sent from invoices where id=$PINV")" "1"
+P=$(curl -s -b "$A" "$B/admin/payments-due"); has "Payments Due lists the invoice" "$P" "$PNO"; has "…with days left" "$P" "in 3 days"
+r=$(post "$A" admin/payments-due "admin/payments-due/$PINV/remind")
+eq "Remind now sends another reminder" "$(q "select reminders_sent from invoices where id=$PINV")" "2"
+mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE invoices SET due_date = CURDATE() - INTERVAL 5 DAY WHERE id=$PINV" 2>/dev/null
+has "overdue invoices shown as overdue" "$(curl -s -b "$A" "$B/admin/payments-due?show=overdue")" "5 days overdue"
+has "WhatsApp template event payment_due available" "$(curl -s -b "$A" "$B/admin/whatsapp-templates/new")" "payment_due"
+
 section "Every admin page loads for the Super Admin"
 PAGES="admin admin/designs admin/designs/new admin/tasks admin/notifications admin/profile admin/users admin/users/new admin/roles admin/settings admin/user-log admin/message-log admin/whatsapp-templates
-admin/leads admin/leads/1 admin/leads/new admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments
+admin/leads admin/leads/1 admin/leads/new admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due
 admin/projects admin/projects/1 admin/projects/2 admin/dispatches admin/dispatches/2 admin/amc admin/amc-plans admin/amc/contracts/1
 admin/stock admin/stock/item/1 admin/stock/item/1/lots admin/stock/lots admin/stock/adjust admin/items admin/items/new admin/items/1/edit admin/kits admin/kits/1/edit admin/installation-types admin/item-categories admin/locations
 admin/suppliers admin/purchase-orders admin/purchase-orders/1 admin/purchase-orders/new admin/purchases admin/purchases/1 admin/purchases/new admin/purchase-returns admin/purchase-returns/1

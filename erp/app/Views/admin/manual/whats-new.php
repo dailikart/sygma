@@ -1,5 +1,11 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-bell"></i> Payment reminders</h4>
+<ul>
+    <li>Customers get a WhatsApp and email reminder about an invoice balance before and after its due date (default 3 days before, on the day, 3 and 7 days after).</li>
+    <li><span class="path">Sales → Payments Due</span>: balances due this week and overdue, total to collect, <em>Remind</em> now. More: <a href="<?= site_url('admin/manual/payments') ?>">Payments</a>.</li>
+</ul>
+
 <h4><i class="bi bi-receipt"></i> EPC composite-supply invoice and price incl. GST</h4>
 <ul>
     <li>New invoice PDF format <strong>EPC composite supply</strong>: SAC 995461 line, 12% (CGST 6% + SGST 6%), advances received deducted with their GST, net balance payable, and equipment details (brand, model, HSN, serial numbers) for subsidy and net metering.</li>

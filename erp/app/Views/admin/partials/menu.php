@@ -18,6 +18,7 @@ $menu = [
         ['Invoices', 'admin/invoices', ['invoices.view']],
         ['GST e-Invoice', 'admin/einvoice', ['invoices.view']],
         ['Payments', 'admin/payments', ['invoices.view', 'payments.manage']],
+        ['Payments Due', 'admin/payments-due', ['invoices.view', 'payments.manage']],
     ]],
     ['Projects', 'admin/projects', 'bi-kanban', ['projects.view', 'survey.update', 'dispatch.manage', 'delivery.update', 'installation.update', 'eb.update', 'subsidy.update']],
     ['Dispatch', 'admin/dispatches', 'bi-truck', ['dispatch.manage', 'delivery.update']],

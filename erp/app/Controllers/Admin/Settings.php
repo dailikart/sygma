@@ -87,8 +87,8 @@ class Settings extends AdminController
         $this->requirePermission('settings.manage');
 
         $fields = array_diff_key($this->fields, array_flip(\App\Libraries\Features::hiddenSettings()));
-        if (\App\Libraries\Saas::current() && \App\Libraries\MetaConnect::ready()) {
-            unset($fields['Meta (Facebook / Instagram) leads']); // "Connect Facebook" instead of tokens
+        if (isset($fields['Meta (Facebook / Instagram) leads']) && \App\Libraries\Saas::current() && \App\Libraries\MetaConnect::ready()) {
+            $fields['Meta (Facebook / Instagram) leads'] = []; // "Connect Facebook" instead of tokens
         }
 
         return $this->render('settings/index', ['fields' => $fields]);

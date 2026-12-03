@@ -24,6 +24,7 @@ $routes->group('owner', static function ($routes): void {
     $routes->post('companies/(:num)/demo-reset', 'Owner::demoReset/$1');
     $routes->post('migrate-all', 'Owner::migrateAll');
     $routes->get('leads', 'OwnerLeads::index');
+    $routes->get('leads/poll', 'OwnerLeads::poll');
     $routes->get('leads/new', 'OwnerLeads::create');
     $routes->post('leads', 'OwnerLeads::store');
     $routes->match(['GET', 'POST'], 'leads/settings', 'OwnerLeads::settings');

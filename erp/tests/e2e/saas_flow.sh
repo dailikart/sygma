@@ -250,8 +250,12 @@ r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppSec
 BODY='{"object":"page","entry":[{"id":"1","time":1,"changes":[{"field":"leadgen","value":{"leadgen_id":"777001","page_id":"1","form_id":"2"}}]}]}'
 SIG="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac test-app-secret | sed 's/.* //')"
 eq "Meta lead: bad signature refused" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'X-Hub-Signature-256: sha256=00' --data "$BODY" "$O/owner/webhooks/meta")" "403"
+LAST=$(get "$OJ" "$O/owner/leads/poll?after=0" | php -r 'echo json_decode(stream_get_contents(STDIN), true)["latest"];')
+eq "live alert check needs the owner login" "$(curl -s -o /dev/null -w '%{http_code}' "$O/owner/leads/poll?after=0")" "401"
 has "Meta lead: signed call accepted" "$(curl -s -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" --data "$BODY" "$O/owner/webhooks/meta")" '"added": 1'
 curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" --data "$BODY" "$O/owner/webhooks/meta"
+has "live alert: the new ad lead is reported to the open owner panel" "$(get "$OJ" "$O/owner/leads/poll?after=$LAST")" "Facebook / Instagram ad"
+has "…owner panel pages carry the live alert" "$(get "$OJ" "$O/owner/leads")" "Turn on new-lead alerts"
 eq "Meta lead saved once (repeat ignored), source Meta" "$(q "select concat(count(*),'|',min(source),'|',min(stage)) from saas_leads where external_ref='meta:777001'")" "1|meta|new"
 eq "Meta webhook only on the owner address" "$(curl -s "${RES[@]}" -o /dev/null -w '%{http_code}' "$SA/owner/webhooks/meta?hub.mode=subscribe")" "404"
 # Website demo form (book-demo.php) → owner leads

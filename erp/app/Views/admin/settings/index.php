@@ -4,7 +4,27 @@
 <form method="post" action="<?= site_url('admin/settings') ?>" style="max-width:900px" autocomplete="off" enctype="multipart/form-data">
 <?= csrf_field() ?>
 <?php $copy = static fn (string $id, string $val) => '<div class="input-group input-group-sm mt-1" style="max-width:700px"><input class="form-control" readonly value="' . esc($val) . '" id="' . $id . '" onclick="this.select()"><button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById(\'' . $id . '\').value)">Copy</button></div>'; ?>
-<?php foreach ($fields as $group => $items): ?>
+<?php
+$tabs  = ['general' => ['General', 'bi-building'], 'documents' => ['Documents & numbering', 'bi-file-earmark-text'], 'messaging' => ['Email & WhatsApp', 'bi-envelope-at'],
+    'leads' => ['Lead integrations', 'bi-megaphone'], 'more' => ['More', 'bi-sliders']];
+$tabOf = static fn (string $g): string => match (true) {
+    in_array($g, ['Company', 'Appearance'], true) => 'general',
+    in_array($g, ['Numbering', 'Quotation', 'Invoice', 'Payment reminders'], true) => 'documents',
+    str_starts_with($g, 'Email') || str_starts_with($g, 'WhatsApp') => 'messaging',
+    in_array($g, ['IndiaMART leads', 'Meta (Facebook / Instagram) leads', 'Google Ads leads'], true) => 'leads',
+    default => 'more',
+};
+$used = array_unique(array_map($tabOf, array_keys($fields)));
+?>
+<ul class="nav nav-pills mb-3 gap-1 flex-wrap" id="setTabs" role="tablist" style="max-width:900px">
+<?php foreach ($tabs as $tk => [$tl, $ti]): if (! in_array($tk, $used, true)) continue; ?>
+    <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tab-<?= $tk ?>" role="tab"><i class="bi <?= $ti ?>"></i> <?= esc($tl) ?></button></li>
+<?php endforeach ?>
+</ul>
+<div class="tab-content">
+<?php foreach ($tabs as $tk => [$tl, $ti]): if (! in_array($tk, $used, true)) continue; ?>
+<div class="tab-pane fade" id="tab-<?= $tk ?>" role="tabpanel">
+<?php foreach ($fields as $group => $items): if ($tabOf($group) !== $tk) continue; ?>
     <div class="card mb-3"><div class="card-header bg-white fw-semibold"><?= esc($group) ?></div><div class="card-body row g-3">
         <?php foreach ($items as $key => $def): [$label, $type] = is_array($def) ? $def : [$def, 'text']; $val = setting('Solar.' . $key); ?>
             <?php if ($type === 'select'): ?>
@@ -107,7 +127,16 @@
         <?php endif ?>
     </div></div>
 <?php endforeach ?>
-<button class="btn btn-primary">Save settings</button>
+<?php if ($tk === 'messaging'): ?>
+    <div class="card card-body mb-3"><label class="form-label fw-semibold">Send a test email</label>
+        <div class="d-flex gap-2"><input type="email" name="test_to" form="testEmailForm" class="form-control" placeholder="you@example.com" value="<?= esc((string) auth()->user()->email) ?>">
+            <button type="submit" form="testEmailForm" class="btn btn-outline-primary text-nowrap"><i class="bi bi-send"></i> Send test</button></div>
+        <div class="form-text">Save the settings first.</div></div>
+<?php endif ?>
+</div>
+<?php endforeach ?>
+</div>
+<div class="position-sticky bottom-0 py-2 px-3 border-top shadow-sm bg-white rounded-top" style="z-index:5;max-width:900px"><button class="btn btn-primary"><i class="bi bi-check2"></i> Save settings</button> <span class="small text-muted ms-2">Saves all tabs.</span></div>
 </form>
 <form method="post" action="<?= site_url('admin/indiamart/pull') ?>" id="imPullForm"><?= csrf_field() ?></form>
 <form method="post" action="<?= site_url('admin/whatsapp/connect') ?>" id="waConnectForm"><?= csrf_field() ?></form>
@@ -115,11 +144,17 @@
 <?php if (($sc2 = \App\Libraries\Saas::current()) && \App\Libraries\MetaConnect::ready()): foreach (\App\Libraries\MetaConnect::forCompany((int) $sc2['id']) as $pg): ?>
 <form method="post" action="<?= site_url('admin/meta/' . $pg['id'] . '/disconnect') ?>" id="fbDisc<?= (int) $pg['id'] ?>"><?= csrf_field() ?></form>
 <?php endforeach; endif ?>
-<form method="post" action="<?= site_url('admin/settings/test-email') ?>" class="card card-body mt-3" style="max-width:900px"><?= csrf_field() ?>
-    <label class="form-label fw-semibold">Send a test email</label>
-    <div class="d-flex gap-2"><input type="email" name="test_to" class="form-control" placeholder="you@example.com" required value="<?= esc((string) auth()->user()->email) ?>">
-        <button class="btn btn-outline-primary text-nowrap"><i class="bi bi-send"></i> Send test</button></div>
-</form>
+<form method="post" action="<?= site_url('admin/settings/test-email') ?>" id="testEmailForm"><?= csrf_field() ?></form>
+<script>
+// Tabs: General (company) first; or the tab named in the address (#tab-x, or the one holding #email, #indiamart, #meta-google …).
+window.addEventListener('DOMContentLoaded', () => {
+  const show = id => { const b = document.querySelector('#setTabs [data-bs-target="#' + id + '"]'); if (b) { bootstrap.Tab.getOrCreateInstance(b).show(); return true; } return false; };
+  const target = location.hash.slice(1); let done = false;
+  if (target) { const el = document.getElementById(target); const pane = el && (el.classList.contains('tab-pane') ? el : el.closest('.tab-pane')); if (pane) { done = show(pane.id); if (el !== pane) setTimeout(() => el.scrollIntoView(), 250); } }
+  if (! done) { const f = document.querySelector('#setTabs [data-bs-toggle]'); if (f) bootstrap.Tab.getOrCreateInstance(f).show(); }
+  document.querySelectorAll('#setTabs [data-bs-toggle]').forEach(b => b.addEventListener('shown.bs.tab', () => history.replaceState(null, '', '#' + b.dataset.bsTarget.slice(1))));
+});
+</script>
 <script>
 // Pick the matching encryption when a standard SMTP port is typed.
 (function () {

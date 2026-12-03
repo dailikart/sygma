@@ -45,7 +45,7 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
 <?php endif ?>
 <div class="stage-steps mb-3">
 <?php foreach ($stages as $s): ?>
-    <a href="#stage-<?= $s['stage'] ?>" class="stage-step text-decoration-none text-reset <?= $s['status'] ?>">
+    <a href="#stage-<?= $s['stage'] ?>" data-stage="<?= $s['stage'] ?>" class="stage-step text-decoration-none text-reset <?= $s['status'] ?>">
         <div><i class="bi <?= $wf->stages[$s['stage']]['icon'] ?>"></i> <strong><?= esc($wf->stages[$s['stage']]['title']) ?></strong></div>
         <div class="small"><?= $s['status'] === 'done' ? '<i class="bi bi-check-circle-fill text-success"></i> ' . fdate($s['completed_at']) : status_badge($s['status']) ?></div>
         <div class="small text-muted"><?= $s['assigned_to'] ? '<i class="bi bi-person"></i> ' . esc(user_name($s['assigned_to'])) : '' ?></div>
@@ -54,10 +54,11 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
     <div class="stage-step <?= $p['status'] === 'completed' ? 'done' : '' ?>"><i class="bi bi-flag"></i> <strong>Completed</strong><div class="small"><?= fdate($p['completed_at']) ?></div></div>
 </div>
 
+<div class="d-flex justify-content-end mb-2 small"><a href="#" id="stageAll" class="text-decoration-none"><i class="bi bi-list-task"></i> Show all stages</a></div>
 <div class="row g-3">
 <div class="col-xl-8">
 <?php foreach ($stages as $s): $key = $s['stage']; $canAct = \App\Libraries\Workflow::canAct($s); $active = $s['status'] === 'active' && $p['status'] === 'active'; ?>
-<div class="card mb-3 <?= $active ? 'border border-primary' : '' ?>" id="stage-<?= $key ?>">
+<div class="card mb-3 stage-pane <?= $active ? 'border border-primary' : '' ?>" id="stage-<?= $key ?>" data-status="<?= esc($s['status']) ?>">
     <div class="card-header bg-white d-flex flex-wrap align-items-center gap-2">
         <span class="fw-semibold"><i class="bi <?= $wf->stages[$key]['icon'] ?>"></i> <?= esc($wf->stages[$key]['title']) ?></span> <?= status_badge($s['status']) ?>
         <?php if ($s['planned_date']): ?><small class="text-muted">Planned <?= fdate($s['planned_date']) ?></small><?php endif ?>
@@ -238,6 +239,23 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
     </div>
 </div>
 <?php endforeach ?>
+<script>
+// One stage at a time: click a stage above to open it; opens the stage that is next to complete.
+(() => {
+  const panes = [...document.querySelectorAll('.stage-pane')], steps = [...document.querySelectorAll('.stage-step[data-stage]')], all = document.getElementById('stageAll');
+  if (! panes.length) return;
+  const open = key => {
+    panes.forEach(p => p.classList.toggle('d-none', key !== '*' && p.id !== 'stage-' + key));
+    steps.forEach(s => s.classList.toggle('selected', s.dataset.stage === key));
+    all.textContent = key === '*' ? 'Show one stage' : 'Show all stages';
+  };
+  const next = (panes.find(p => p.dataset.status === 'active') || panes.find(p => p.dataset.status !== 'done') || panes[panes.length - 1]).id.slice(6);
+  const fromHash = location.hash.startsWith('#stage-') && document.getElementById(location.hash.slice(1)) ? location.hash.slice(7) : null;
+  open(fromHash || next);
+  steps.forEach(s => s.addEventListener('click', e => { e.preventDefault(); open(s.dataset.stage); history.replaceState(null, '', '#stage-' + s.dataset.stage); document.getElementById('stage-' + s.dataset.stage).scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  all.addEventListener('click', e => { e.preventDefault(); open(all.textContent.startsWith('Show all') ? '*' : next); });
+})();
+</script>
 <?= \App\Controllers\Admin\Documents::panel((int) $customer['id'], $pid) ?>
 </div>
 

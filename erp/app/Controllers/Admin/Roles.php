@@ -33,6 +33,7 @@ class Roles extends AdminController
         }
         $matrix['superadmin'] = $this->allWildcards();
         setting('AuthGroups.matrix', $matrix);
+        \App\Libraries\RoleDefaults::markKnown();
 
         return redirect()->to('admin/roles')->with('message', 'Access rights saved. They apply on the next page load.');
     }

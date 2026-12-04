@@ -1129,6 +1129,13 @@ eq "full payment received → payment closes by itself, dispatch active" "$(q "s
 post "$A" admin/projects/$CP admin/projects/$CP/product-sale >/dev/null
 eq "'Make dispatch only' leaves just the dispatch stage, active" "$(q "select group_concat(concat(stage,':',status) order by sequence) from project_stages where project_id=$CP and status<>'done'")|$(q "select current_stage from projects where id=$CP")" "dispatch:active|dispatch"
 
+section "Saved role rights and modules added later"
+post "$A" admin/roles admin/roles -F 'perm[accounts][payments.manage]=1' -F 'perm[accounts][accounts.view]=1' -F 'perm[admin][leads.view]=1' >/dev/null
+eq "saved matrix: accounts loses payroll" "$(code "$W/acct1" admin/payroll)" "403"
+has "…and the modules seen at saving are remembered" "$(q "select value from settings where \`key\`='knownModules'")" "payroll"
+post "$A" admin/roles admin/roles/reset >/dev/null
+eq "reset → defaults again (payroll for accounts)" "$(code "$W/acct1" admin/payroll)" "200"
+
 section "Every admin page loads for the Super Admin"
 PAGES="admin admin/designs admin/designs/new admin/tasks admin/notifications admin/profile admin/users admin/users/new admin/roles admin/settings admin/user-log admin/message-log admin/whatsapp-templates
 admin/leads admin/leads/1 admin/leads/new admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due

@@ -147,7 +147,7 @@ class Invoices extends AdminController
                 Finance::setMode($invoiceId, $p['finance_mode'], $p['loan_bank'] ?? null, (float) ($p['loan_amount'] ?? 0), $p['loan_ref'] ?? null);
             }
             if (! empty($p['create_project'])) {
-                Workflow::createProject($invoiceId, (int) ($p['kit_id'] ?? 0) ?: null);
+                Workflow::createProject($invoiceId, (int) ($p['kit_id'] ?? 0) ?: null, (string) ($p['project_kind'] ?? ''));
             }
             $db->transComplete();
             $sent = ! empty($p['email_invoice']) ? ' ' . $this->sendInvoice($invoiceId) : '';
@@ -157,7 +157,7 @@ class Invoices extends AdminController
             return $this->back('Could not save the invoice: ' . $e->getMessage());
         }
 
-        return redirect()->to('admin/invoices/' . $invoiceId)->with(str_contains($sent, 'FAILED') ? 'warning' : 'message', 'Invoice created' . (! empty($p['create_project']) ? ' and the installation project started (site survey).' : '.') . $sent);
+        return redirect()->to('admin/invoices/' . $invoiceId)->with(str_contains($sent, 'FAILED') ? 'warning' : 'message', 'Invoice created' . (! empty($p['create_project']) ? (\App\Libraries\Workflow::isProductSale((int) $db->table('invoices')->select('project_id')->where('id', $invoiceId)->get()->getRow()->project_id) ? ' and the project started (product sale: material dispatch only).' : ' and the installation project started (site survey).') : '.') . $sent);
     }
 
     public function show($id)

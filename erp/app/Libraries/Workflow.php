@@ -23,28 +23,63 @@ class Workflow
     }
 
     /**
-     * Creates the project and its stages for an invoice and activates the first stage.
-     */
-    /**
      * Stages this company uses (options switched off in Modules & Options are
      * left out). With $subsidyType, subsidy-only stages need a subsidy project.
+     * A product-sale project ($productSale) has only the product-sale stages (dispatch).
      */
-    public static function activeStages(?string $subsidyType = null): array
+    public static function activeStages(?string $subsidyType = null, bool $productSale = false): array
     {
-        return array_filter(self::config()->stages, static function (array $s) use ($subsidyType): bool {
+        $only = self::config()->b2bStages;
+
+        return array_filter(self::config()->stages, static function (array $s, string $key) use ($subsidyType, $productSale, $only): bool {
             if (! empty($s['option']) && ! Features::on($s['option'])) {
                 return false;
             }
+            if ($productSale) {
+                return in_array($key, $only, true);
+            }
 
             return ! ($subsidyType !== null && ! empty($s['subsidy_only']) && $subsidyType !== 'subsidy');
-        });
+        }, ARRAY_FILTER_USE_BOTH);
     }
 
-    public static function createProject(int $invoiceId, ?int $kitId = null): int
+    /** Product sale (no installation stage): no survey, installation or completion certificate. */
+    public static function isProductSale(int $projectId): bool
+    {
+        return ! db_connect()->table('project_stages')->where(['project_id' => $projectId, 'stage' => 'installation'])->countAllResults();
+    }
+
+    /**
+     * Turns an open project into a product sale: survey / application / delivery / installation / EB /
+     * subsidy stages not done yet are removed (done ones stay as history). With the dispatch already
+     * done, the project is completed.
+     */
+    public static function makeProductSale(int $projectId): void
+    {
+        $db  = db_connect();
+        $now = date('Y-m-d H:i:s');
+        $db->table('project_stages')->where('project_id', $projectId)->whereNotIn('stage', self::config()->b2bStages)->whereIn('status', ['pending', 'active', 'rejected'])->delete();
+        $db->table('project_stages')->where(['project_id' => $projectId, 'stage' => 'installation'])->delete(); // a done installation would make it an installation again
+        self::log('project', $projectId, 'product_sale', 'Changed to a product sale: only material dispatch remains.');
+        $left = $db->table('project_stages')->where('project_id', $projectId)->whereIn('status', ['pending', 'active'])->orderBy('sequence')->get()->getResultArray();
+        $db->table('projects')->where('id', $projectId)->update(['status' => 'active', 'updated_at' => $now]);
+        if (! array_filter($left, static fn ($r) => $r['status'] === 'active')) {
+            self::activateNext($projectId); // dispatch, or completes the project
+        } else {
+            $db->table('projects')->where('id', $projectId)->update(['current_stage' => $left[0]['stage']]);
+        }
+    }
+
+    /**
+     * Creates the project and its stages for an invoice and activates the first stage.
+     */
+
+    public static function createProject(int $invoiceId, ?int $kitId = null, string $kind = ''): int
     {
         $db       = db_connect();
         $invoice  = $db->table('invoices')->where('id', $invoiceId)->get()->getRowArray();
         $customer = $db->table('customers')->where('id', $invoice['customer_id'])->get()->getRowArray();
+        $productSale = $kind === 'product_sale' || ($kind !== 'installation' && $customer['type'] === 'b2b');
 
         // Pick the kit for the system size (exact kW match, else the next bigger kit).
         $kitQ = $db->table('kits')->where('is_active', 1)->where('capacity_kw >=', $invoice['capacity_kw']);
@@ -74,7 +109,7 @@ class Workflow
         $db->table('invoices')->where('id', $invoiceId)->update(['project_id' => $projectId]);
 
         $seq = 0;
-        foreach (self::activeStages((string) $invoice['subsidy_type']) as $key => $stage) {
+        foreach (self::activeStages((string) $invoice['subsidy_type'], $productSale) as $key => $stage) {
             $db->table('project_stages')->insert([
                 'project_id' => $projectId,
                 'stage'      => $key,
@@ -84,7 +119,7 @@ class Workflow
             ]);
         }
 
-        self::log('project', $projectId, 'created', 'Project created from invoice ' . $invoice['invoice_no']);
+        self::log('project', $projectId, 'created', 'Project created from invoice ' . $invoice['invoice_no'] . ($productSale ? ' (product sale: dispatch only)' : ''));
         self::activateNext($projectId);
 
         return $projectId;
@@ -244,6 +279,15 @@ class Workflow
             case 'survey':
                 if (($data['approved'] ?? '') !== 'yes') {
                     throw new RuntimeException('Approve the site to complete the survey.');
+                }
+                break;
+
+            case 'application':
+                if (trim($data['application_no'] ?? '') === '') {
+                    throw new RuntimeException('Enter the application number.');
+                }
+                if (trim($data['completed_date'] ?? '') === '') {
+                    throw new RuntimeException('Enter the date the application process was completed (feasibility / approval received).');
                 }
                 break;
 

@@ -22,6 +22,12 @@
     <?php endforeach ?>
     </tbody>
 </table>
+<?php $withSerials = array_values(array_filter(\App\Libraries\InvoiceFormat::equipment($inv, $lines), static fn ($e) => $e['serials'])); ?>
+<?php if ($withSerials): ?>
+<table class="items" style="margin-top:6px"><thead><tr><th style="width:28%">Equipment</th><th style="width:22%">Make / model</th><th>Serial numbers</th></tr></thead><tbody>
+<?php foreach ($withSerials as $e): ?><tr><td><?= esc($e['title']) ?> (<?= qty($e['qty']) ?> <?= esc($e['unit']) ?>)</td><td><?= esc(trim($e['brand'] . ' ' . ($e['model'] !== $e['brand'] ? $e['model'] : ''))) ?></td><td style="font-size:8.5pt"><?= esc(implode(', ', $e['serials'])) ?></td></tr><?php endforeach ?>
+</tbody></table>
+<?php endif ?>
 <?php $gs = \App\Libraries\InvoiceFormat::gstSummary($lines, $inv['gst_type']); ?>
 <table class="items" style="width:70%;margin-top:6px"><thead><tr><th>GST rate</th><th class="r">Taxable</th><?= $inv['gst_type'] === 'inter' ? '<th class="r">IGST</th>' : '<th class="r">CGST</th><th class="r">SGST</th>' ?></tr></thead><tbody>
 <?php foreach ($gs as $rate => $s): ?><tr><td><?= esc($rate) ?>%</td><td class="r"><?= money($s['taxable'], false) ?></td><?= $inv['gst_type'] === 'inter' ? '<td class="r">' . money($s['igst'], false) . '</td>' : '<td class="r">' . money($s['cgst'], false) . '</td><td class="r">' . money($s['sgst'], false) . '</td>' ?></tr><?php endforeach ?>

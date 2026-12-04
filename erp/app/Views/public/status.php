@@ -10,6 +10,7 @@ $current = null;
 foreach ($stages as $s) { if ($s['status'] === 'active') { $current = $s; break; } }
 $friendly = [
     'survey'       => 'Our engineer visits your site and checks the roof.',
+    'application'  => 'We apply for your connection / scheme and get it approved.',
     'dispatch'     => 'Your panels, inverter and structure are being prepared and sent.',
     'delivery'     => 'Material is delivered at your site.',
     'installation' => 'Our team installs the solar system.',

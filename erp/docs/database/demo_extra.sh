@@ -3,7 +3,7 @@
 # Adds "work in progress" demo data on top of tests/e2e/full_flow.sh, through
 # the real app (so stock, ledgers and workflow stay consistent):
 #   - open leads with follow-ups (new / interested / quotation sent)
-#   - 4 active projects at different stages: survey, dispatch, installation, DCR
+#   - 4 active projects at different stages: survey, application, installation, DCR
 #
 # Run between the two other steps (from erp/):
 #   tests/e2e/full_flow.sh
@@ -72,7 +72,7 @@ for c in $C2 $C3; do q "update customers set address='4, Anna Street', pincode='
 q "update customers set address='SIDCO Industrial Estate', pincode='638001', eb_charges_by='company' where id in ($C1,$C4)"
 
 invoice() { # customer subsidy kW kit rate
-  post "$M" admin/invoices/new admin/invoices -F customer_id="$1" -F invoice_date="$D" -F due_date="$D" -F subsidy_type="$2" -F installation_type_id=1 -F capacity_kw="$3" -F kit_id="$4" -F create_project=1 -F finance_mode=cash -F print_format=cumulative \
+  post "$M" admin/invoices/new admin/invoices -F customer_id="$1" -F invoice_date="$D" -F due_date="$D" -F subsidy_type="$2" -F installation_type_id=1 -F capacity_kw="$3" -F kit_id="$4" -F create_project=1 -F project_kind=installation -F finance_mode=cash -F print_format=cumulative \
     -F "items[0][description]=$3 kW On-grid Solar Power System – supply and installation" -F 'items[0][hsn]=8541' -F 'items[0][qty]=1' -F "items[0][rate]=$5" -F 'items[0][tax_percent]=12' >/dev/null
   q "select max(id) from invoices"
 }
@@ -82,6 +82,7 @@ survey() { local P=admin/projects/$1
   post "$W/suresh" $P $P/upload -F stage=survey -F label=site_photo -F "files[]=@$W/photo.jpg" >/dev/null
   post "$W/suresh" $P $P/stage/survey -F action=complete -F survey_date="$D" -F roof_type=RCC -F roof_area=450 -F recommended_kw="$2" -F shading="No shading" >/dev/null; }
 dispatch() { local P=admin/projects/$1 I=$2
+  post "$W/eb1" $P $P/stage/application -F action=complete -F portal=pm_surya_ghar -F application_no="PMSG-APP-$1" -F applied_date="$D" -F completed_date="$D" >/dev/null
   post "$AC" admin/invoices/$I admin/invoices/$I/finance -F finance_mode=cash -F print_format=cumulative >/dev/null
   post "$S" $P/dispatch $P/dispatch -F location_id=1 -F 'items[0][item_id]=1' -F 'items[0][qty]=6' -F 'items[1][item_id]=2' -F 'items[1][qty]=1' -F 'items[2][item_id]=4' -F 'items[2][qty]=1' -F 'items[3][item_id]=5' -F 'items[3][qty]=30' >/dev/null
   local DS; DS=$(q "select max(id) from dispatches")

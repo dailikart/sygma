@@ -62,7 +62,9 @@
     <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="email_invoice" value="1" id="ei" <?= old('email_invoice') ? 'checked' : '' ?>>
         <label class="form-check-label" for="ei"><i class="bi bi-envelope"></i> Email this invoice (PDF) to the customer</label></div>
     <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="create_project" value="1" id="cp" checked>
-        <label class="form-check-label" for="cp">Start the installation project (site survey → dispatch → delivery → installation → EB → subsidy)</label></div>
+        <label class="form-check-label" for="cp">Start the project</label></div>
+    <div class="mt-1 ms-4" style="max-width:460px"><select name="project_kind" class="form-select form-select-sm" aria-label="Project type"><?= select_options(config('Workflow')->projectKinds, old('project_kind') ?? '') ?></select>
+        <div class="form-text">Installation: site survey → application → dispatch → delivery → installation → EB → subsidy. Product sale (B2B resale): material dispatch only.</div></div>
     <?php endif ?>
 </div>
 <button class="btn btn-primary"><?= $inv ? 'Save changes' : 'Save invoice' ?></button> <a href="<?= site_url($inv ? 'admin/invoices/' . $inv['id'] : 'admin/invoices') ?>" class="btn btn-light">Cancel</a>

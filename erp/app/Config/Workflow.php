@@ -21,6 +21,13 @@ class Workflow extends BaseConfig
             'role'       => 'surveyor',
             'icon'       => 'bi-clipboard-check',
         ],
+        'application' => [
+            'title'      => 'Application Process',
+            'permission' => 'eb.update',
+            'role'       => 'liaison',
+            'icon'       => 'bi-file-earmark-check',
+            'option'     => 'projects.eb',
+        ],
         'dispatch' => [
             'title'      => 'Material Dispatch',
             'permission' => 'dispatch.manage',
@@ -62,6 +69,26 @@ class Workflow extends BaseConfig
             'subsidy_only' => true,
             'option'       => 'projects.subsidy',
         ],
+    ];
+
+    /**
+     * Product-sale projects (B2B customers buying to resell, by default) only have these
+     * stages: material dispatch, no survey, application, installation, EB or subsidy follow-up.
+     */
+    public array $b2bStages = ['dispatch'];
+
+    /** Kind of project made from an invoice ('' = by customer type: B2B → product sale, B2C → installation). */
+    public array $projectKinds = [
+        ''             => 'Automatic: B2B → dispatch only, B2C → installation',
+        'installation' => 'Installation (survey, application, dispatch … EB, subsidy)',
+        'product_sale' => 'Product sale / resale (material dispatch only)',
+    ];
+
+    /** Where the application of a B2C project is made (Application Process stage). */
+    public array $applicationPortals = [
+        'pm_surya_ghar' => 'PM Surya Ghar national portal',
+        'tnpdcl'        => 'TNPDCL / EB portal',
+        'other'         => 'Other',
     ];
 
     /**

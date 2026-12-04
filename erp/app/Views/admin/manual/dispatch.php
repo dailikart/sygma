@@ -8,7 +8,7 @@
 <h4>Dispatch</h4>
 <ol class="steps">
     <li>On the dispatch page fill vehicle no., driver / delivery person, <strong>Dispatched through</strong>, <strong>Destination</strong> and <strong>Terms of delivery</strong> (these print on the delivery note).</li>
-    <li>Enter <strong>serial numbers</strong> per line (inverter S.No, panel serials…) and <span class="btnname">Save serial numbers</span>. The installation form is filled from them.</li>
+    <li>Enter <strong>serial numbers</strong> per line (inverter S.No, panel serials…) and <span class="btnname">Save serial numbers</span>. The installation form is filled from them. You can add or correct them later too, even after delivery; they print on the tax invoice and the work completion certificate.</li>
     <li><span class="btnname">Loading list</span> prints the list for loading the vehicle; <span class="btnname">Print Delivery Note</span> prints the Tally-style delivery note with your logo, the customer, items, HSN, quantities and serials.</li>
     <li><span class="btnname">Dispatch now</span>. Stock goes down and shows as <strong>In transit</strong> until delivered. The delivery person is notified and the customer gets a message.</li>
 </ol>

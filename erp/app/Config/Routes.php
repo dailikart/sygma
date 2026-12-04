@@ -275,6 +275,9 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('projects/(:num)/upload', 'Projects::upload/$1');
     $routes->post('projects/(:num)/survey/reopen', 'Projects::reopenSurvey/$1');
     $routes->post('projects/(:num)/status', 'Projects::status/$1');
+    $routes->match(['GET', 'POST'], 'projects/(:num)/completion', 'Projects::completion/$1');
+    $routes->get('projects/(:num)/completion/pdf', 'Projects::completionPdf/$1');
+    $routes->post('projects/(:num)/product-sale', 'Projects::productSale/$1');
 
     // Dispatch
     $routes->get('dispatches', 'Dispatches::index');

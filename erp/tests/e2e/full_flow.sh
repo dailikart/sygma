@@ -225,7 +225,7 @@ post "$M" admin/invoices/new admin/invoices -F customer_id=1 -F invoice_date="$D
 sleep 1; eq "no invoice email to the customer when box not ticked" "$(grep -c '^To: murugan@e2e.test' "$W/smtp.log")" "0"
 eq "invoice 1 (intra, CGST+SGST)" "$(q "select concat(gst_type,' ',subtotal+0,' ',tax_total+0,' ',total+0,' ',status) from invoices where id=1")" "intra 180000 21600 201600 unpaid"
 eq "B2C invoice defaults to cumulative format, payment mode saved" "$(q "select concat(print_format,'/',finance_mode,'/') from invoices where id=1")" "cumulative/cash/"
-post "$M" admin/invoices/new admin/invoices -F customer_id=2 -F invoice_date="$D" -F due_date="$D" -F subsidy_type=non_subsidy -F installation_type_id=1 -F capacity_kw=5 -F create_project=1 -F email_invoice=1 -F print_format=itemwise -F finance_mode=loan -F loan_bank="SBI Solar Loan" -F loan_amount=150000 -F loan_ref=SBI-778 \
+post "$M" admin/invoices/new admin/invoices -F customer_id=2 -F invoice_date="$D" -F due_date="$D" -F subsidy_type=non_subsidy -F installation_type_id=1 -F capacity_kw=5 -F create_project=1 -F project_kind=installation -F email_invoice=1 -F print_format=itemwise -F finance_mode=loan -F loan_bank="SBI Solar Loan" -F loan_amount=150000 -F loan_ref=SBI-778 \
   -F 'items[0][item_id]=1' -F 'items[0][description]=Mono PERC Panel 545W' -F 'items[0][hsn]=8541' -F 'items[0][qty]=10' -F 'items[0][rate]=11000' -F 'items[0][tax_percent]=12' \
   -F 'items[1][item_id]=3' -F 'items[1][description]=5 kW On-grid Inverter' -F 'items[1][hsn]=8504' -F 'items[1][qty]=1' -F 'items[1][rate]=46000' -F 'items[1][tax_percent]=12' \
   -F 'items[2][description]=Installation and commissioning' -F 'items[2][hsn]=9954' -F 'items[2][qty]=1' -F 'items[2][rate]=20000' -F 'items[2][tax_percent]=18' >/dev/null
@@ -236,7 +236,8 @@ eq "invoice 2 (inter-state, IGST)" "$(q "select concat(gst_type,' ',subtotal+0,'
 has "IGST output ledger posted" "$(q "select group_concat(l.name) from voucher_entries e join ledgers l on l.id=e.ledger_id join vouchers v on v.id=e.voucher_id where v.ref_type='invoice' and v.ref_id=2")" "Output IGST @ 18%"
 eq "loan invoice: 3 disbursements of 50,000 created" "$(q "select concat(finance_mode,'/',loan_bank,'/',(select group_concat(amount order by seq) from loan_tranches where invoice_id=2)) from invoices where id=2")" "loan/SBI Solar Loan/50000,50000,50000"
 eq "item-wise format kept for B2B" "$(q "select print_format from invoices where id=2")" "itemwise"
-eq "projects: subsidy has 7 stages (incl. DCR), non-subsidy 5; kits matched" "$(q "select group_concat(concat(subsidy_type,':',(select count(*) from project_stages s where s.project_id=p.id),':',kit_id) order by id) from projects p")" "subsidy:7:1,non_subsidy:5:2"
+eq "projects: subsidy has 8 stages (incl. application, DCR), non-subsidy 6; kits matched" "$(q "select group_concat(concat(subsidy_type,':',(select count(*) from project_stages s where s.project_id=p.id),':',kit_id) order by id) from projects p")" "subsidy:8:1,non_subsidy:6:2"
+eq "application stage right after the survey" "$(q "select group_concat(stage order by sequence) from project_stages where project_id=1")" "survey,application,dispatch,delivery,installation,dcr,eb_process,subsidy"
 eq "surveyor notified" "$(q "select count(*) from notifications n join users u on u.id=n.user_id where u.username='suresh'")" "2"
 post "$M" admin/invoices/new admin/invoices -F customer_id=1 -F invoice_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=1 -F create_project=1 -F finance_mode=cash -F 'items[0][description]=Wrong invoice' -F 'items[0][qty]=1' -F 'items[0][rate]=1000' -F 'items[0][tax_percent]=12' >/dev/null
 post "$M" admin/invoices/3 admin/invoices/3/cancel >/dev/null
@@ -279,7 +280,14 @@ post "$W/suresh" $P $P/survey/reopen >/dev/null
 post "$W/suresh" $P $P/upload -F stage=survey -F label=site_photo -F "files[]=@$W/photo.jpg" >/dev/null
 r=$(post "$W/suresh" $P $P/upload -F stage=survey -F label=site_photo -F "files[]=@$W/virus.exe"); has "non-image upload refused" "$(flash "$W/suresh" $P)" "Only images"
 post "$W/suresh" $P $P/stage/survey -F action=complete -F survey_date="$D" -F roof_type=RCC -F roof_area=400 -F recommended_kw=3 -F shading="Tree trimmed" >/dev/null
-eq "survey approved → dispatch active" "$(q "select concat(p.status,'/',p.current_stage) from projects p where id=1")" "active/dispatch"
+eq "survey approved → application active" "$(q "select concat(p.status,'/',p.current_stage) from projects p where id=1")" "active/application"
+code "$S" "$P/dispatch" >/dev/null; has "dispatch waits for the application process" "$(flash "$S" $P)" "earlier stages"
+post "$W/eb1" $P $P/stage/application -F action=complete -F portal=pm_surya_ghar -F application_no= >/dev/null; has "application needs its number" "$(flash "$W/eb1" $P)" "application number"
+post "$W/eb1" $P $P/stage/application -F action=complete -F portal=pm_surya_ghar -F application_no=PMSG-APP-501 -F applied_date="$D" >/dev/null; has "…and the completion date" "$(flash "$W/eb1" $P)" "application process was completed"
+post "$W/eb1" $P $P/upload -F stage=application -F label=application_ack -F "files[]=@$W/doc.pdf" >/dev/null
+post "$W/eb1" $P $P/stage/application -F action=complete -F portal=pm_surya_ghar -F application_no=PMSG-APP-501 -F applied_date="$D" -F completed_date="$D" >/dev/null
+eq "application completed → dispatch active" "$(q "select current_stage from projects where id=1")|$(q "select json_unquote(json_extract(data,'$.portal')) from project_stages where project_id=1 and stage='application'")" "dispatch|pm_surya_ghar"
+eq "EB stage pre-filled: application no. + first step ticked" "$(q "select concat(json_unquote(json_extract(data,'$.application_no')),'/',json_unquote(json_extract(data,'$.steps.acknowledgement'))) from project_stages where project_id=1 and stage='eb_process'")" "PMSG-APP-501/$D"
 post "$A" $P $P/assign -F stage_id="$(q "select id from project_stages where project_id=1 and stage='installation'")" -F user_id="$(q "select id from users where username='fitter1'")" -F planned_date="$D" >/dev/null
 eq "installation assigned to fitter1" "$(q "select u.username from project_stages s join users u on u.id=s.assigned_to where s.project_id=1 and s.stage='installation'")" "fitter1"
 q "update invoices set finance_mode='' where id=1"   # an invoice made before payment mode was required
@@ -364,6 +372,7 @@ eq "project 1 completed" "$(q "select concat(status,'/',current_stage) from proj
 section "Project 2 (B2B non-subsidy, 5 kW): stock shortage, split dispatch, two deliveries"
 P=admin/projects/2
 post "$W/suresh" $P $P/stage/survey -F action=complete -F survey_date="$D" -F roof_type="Metal sheet" -F recommended_kw=5 >/dev/null
+post "$W/eb1" $P $P/stage/application -F action=complete -F portal=tnpdcl -F application_no=TN-APP-77 -F completed_date="$D" >/dev/null
 K="$W/kumar"   # store + delivery in one person
 post "$K" $P/dispatch $P/dispatch -F location_id=1 -F 'items[0][item_id]=1' -F 'items[0][qty]=10' -F 'items[1][item_id]=3' -F 'items[1][qty]=1' -F 'items[2][item_id]=4' -F 'items[2][qty]=2' -F 'items[3][item_id]=5' -F 'items[3][qty]=50' >/dev/null
 D2=$(q "select max(id) from dispatches")
@@ -1030,10 +1039,54 @@ has "…with conversion" "$SR" "Conversion"
 has "…by campaign view" "$(curl -s -b "$A" "$B/admin/reports/sources?from=2000-01-01&by=campaign")" "Ad / campaign"
 eq "…Excel export" "$(curl -s -b "$A" -o /dev/null -w '%{content_type}' "$B/admin/reports/sources?from=2000-01-01&export=excel" | grep -c ms-excel)" "1"
 
+section "B2B product sale, serial numbers after dispatch, work completion certificate"
+post "$M" admin/invoices/new admin/invoices -F customer_id=2 -F invoice_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=1 -F create_project=1 -F finance_mode=cash \
+  -F 'items[0][item_id]=5' -F 'items[0][description]=DC cable' -F 'items[0][qty]=2' -F 'items[0][rate]=100' -F 'items[0][tax_percent]=18' >/dev/null
+BI=$(q "select max(id) from invoices"); BP=$(q "select project_id from invoices where id=$BI")
+has "B2B invoice: project started as a product sale" "$(flash "$M" admin/invoices/$BI)" "product sale"
+eq "…with only the dispatch stage, active" "$(q "select group_concat(concat(stage,':',status)) from project_stages where project_id=$BP")|$(q "select current_stage from projects where id=$BP")" "dispatch:active|dispatch"
+has "project page marks it dispatch only" "$(curl -s -b "$A" "$B/admin/projects/$BP")" "Product sale – dispatch only"
+post "$W/kumar" admin/projects/$BP/dispatch admin/projects/$BP/dispatch -F location_id=1 -F 'items[0][item_id]=5' -F 'items[0][qty]=2' >/dev/null
+BD=$(q "select max(id) from dispatches"); post "$W/kumar" admin/dispatches/$BD admin/dispatches/$BD/dispatch -F vehicle_no=TN33B2B >/dev/null
+has "dispatched → product sale completed" "$(flash "$W/kumar" admin/dispatches/$BD)" "no further stages"
+eq "…project completed, no delivery stage" "$(q "select concat(status,'/',current_stage) from projects where id=$BP")" "completed/completed"
+eq "no completion certificate for a product sale" "$(code "$A" admin/projects/$BP/completion)" "302"; has "…with the reason" "$(flash "$A" admin/projects/$BP)" "no installation to certify"
+PL=$(q "select id from dispatch_items where dispatch_id=$DSP1 and item_id=1")
+post "$S" admin/dispatches/$DSP1 admin/dispatches/$DSP1/serials -F "serials[$PL]=PNL-001, PNL-002
+PNL-003
+PNL-004
+PNL-005
+PNL-006" -F "serials[$INVLINE]=GW3K-SN-998877" >/dev/null
+eq "serial numbers added after delivery" "$(q "select status from dispatches where id=$DSP1")|$(q "select replace(serial_nos,'\n',' ') from dispatch_items where id=$PL")" "delivered|PNL-001 PNL-002 PNL-003 PNL-004 PNL-005 PNL-006"
+curl -s -b "$A" -o "$W/inv1.pdf" "$B/admin/invoices/1/pdf"; IT=$(pdftotext "$W/inv1.pdf" - 2>/dev/null | tr '\n' ' ')
+has "tax invoice prints the panel serial numbers" "$IT" "PNL-001, PNL-002, PNL-003"; has "…and the inverter serial number" "$IT" "GW3K-SN-998877"
+has "project 1 shows the completion certificate button" "$(curl -s -b "$A" "$B/admin/projects/1")" "Completion certificate"
+CF=$(curl -s -b "$A" "$B/admin/projects/1/completion")
+has "certificate form: module serials from the dispatch" "$CF" "PNL-006"; has "…PCU serial" "$CF" 'value="GW3K-SN-998877"'; has "…PM Surya Ghar wording for a subsidy project" "$CF" "PM Surya Ghar Scheme Solar Roof Top"
+post "$A" admin/projects/1/completion admin/projects/1/completion -F date="$D" -F orientation=landscape -F title="Supply, Erection, Testing and Commissioning of Solar Roof Top Power Plant." -F customer_name="Murugan S" -F eb_no=EB-12345 \
+  -F capacity=3 -F "module_serials=PNL-001
+PNL-002
+PNL-003
+PNL-004
+PNL-005
+PNL-006" -F module_make=Waaree -F module_type="Mono PERC" -F module_watt=545 -F module_count=6 -F pcu_make=Growatt -F pcu_capacity=3KW -F pcu_serial=GW3K-SN-998877 -F ac_phase="1 Phase" >/dev/null
+eq "certificate details saved on the project" "$(q "select concat(json_unquote(json_extract(completion_cert,'$.eb_no')),'/',json_unquote(json_extract(completion_cert,'$.orientation'))) from projects where id=1")" "EB-12345/landscape"
+curl -s -b "$A" -o "$W/cert.pdf" "$B/admin/projects/1/completion/pdf"; CT=$(pdftotext -layout "$W/cert.pdf" - 2>/dev/null)
+has "certificate PDF: title" "$CT" "WORK COMPLETION CERTIFICATE"; has "…EB number" "$CT" "EB-12345"; has "…total module capacity" "$CT" "3270Wp"; has "…module serials" "$CT" "PNL-005"
+eq "…landscape page as saved" "$(pdfinfo "$W/cert.pdf" | grep -o 'Page size: *[0-9.]* x [0-9.]*' | awk '{print ($3>$5)?"landscape":"portrait"}')" "landscape"
+curl -s -b "$A" -o "$W/cert2.pdf" "$B/admin/projects/1/completion/pdf?orientation=portrait"
+eq "…portrait on request" "$(pdfinfo "$W/cert2.pdf" | grep -o 'Page size: *[0-9.]* x [0-9.]*' | awk '{print ($3>$5)?"landscape":"portrait"}')" "portrait"
+eq "driver cannot open the certificate (403)" "$(code "$W/driver1" admin/projects/1/completion)" "403"
+post "$M" admin/invoices/new admin/invoices -F customer_id=1 -F invoice_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=2 -F create_project=1 -F finance_mode=cash -F 'items[0][description]=2 kW system' -F 'items[0][qty]=1' -F 'items[0][rate]=100000' -F 'items[0][tax_percent]=12' >/dev/null
+CP=$(q "select project_id from invoices where id=(select max(id) from invoices)")
+eq "B2C invoice: installation project with application stage" "$(q "select group_concat(stage order by sequence) from project_stages where project_id=$CP")" "survey,application,dispatch,delivery,installation,eb_process"
+post "$A" admin/projects/$CP admin/projects/$CP/product-sale >/dev/null
+eq "'Make dispatch only' leaves just the dispatch stage, active" "$(q "select group_concat(concat(stage,':',status)) from project_stages where project_id=$CP")|$(q "select current_stage from projects where id=$CP")" "dispatch:active|dispatch"
+
 section "Every admin page loads for the Super Admin"
 PAGES="admin admin/designs admin/designs/new admin/tasks admin/notifications admin/profile admin/users admin/users/new admin/roles admin/settings admin/user-log admin/message-log admin/whatsapp-templates
 admin/leads admin/leads/1 admin/leads/new admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due
-admin/projects admin/projects/1 admin/projects/2 admin/dispatches admin/dispatches/2 admin/amc admin/amc-plans admin/amc/contracts/1
+admin/projects admin/projects/1 admin/projects/2 admin/projects/1/completion admin/dispatches admin/dispatches/2 admin/amc admin/amc-plans admin/amc/contracts/1
 admin/stock admin/stock/item/1 admin/stock/item/1/lots admin/stock/lots admin/stock/adjust admin/items admin/items/new admin/items/1/edit admin/kits admin/kits/1/edit admin/installation-types admin/item-categories admin/locations
 admin/suppliers admin/purchase-orders admin/purchase-orders/1 admin/purchase-orders/new admin/purchases admin/purchases/1 admin/purchases/new admin/purchase-returns admin/purchase-returns/1
 admin/incomes admin/incomes/new admin/expenses admin/expenses/new admin/supplier-payments admin/income-heads admin/expense-heads admin/bank-accounts admin/ledgers

@@ -3,7 +3,8 @@
 # Adds "work in progress" demo data on top of tests/e2e/full_flow.sh, through
 # the real app (so stock, ledgers and workflow stay consistent):
 #   - open leads with follow-ups (new / interested / quotation sent)
-#   - 4 active projects at different stages: survey, dispatch, installation, DCR
+#   - 4 active projects at different stages: survey, application, installation, DCR
+#   - a B2B product sale (invoice only, stock out, no project)
 #
 # Run between the two other steps (from erp/):
 #   tests/e2e/full_flow.sh
@@ -72,7 +73,7 @@ for c in $C2 $C3; do q "update customers set address='4, Anna Street', pincode='
 q "update customers set address='SIDCO Industrial Estate', pincode='638001', eb_charges_by='company' where id in ($C1,$C4)"
 
 invoice() { # customer subsidy kW kit rate
-  post "$M" admin/invoices/new admin/invoices -F customer_id="$1" -F invoice_date="$D" -F due_date="$D" -F subsidy_type="$2" -F installation_type_id=1 -F capacity_kw="$3" -F kit_id="$4" -F create_project=1 -F finance_mode=cash -F print_format=cumulative \
+  post "$M" admin/invoices/new admin/invoices -F customer_id="$1" -F invoice_date="$D" -F due_date="$D" -F subsidy_type="$2" -F installation_type_id=1 -F capacity_kw="$3" -F kit_id="$4" -F create_project=1 -F project_kind=installation -F finance_mode=cash -F print_format=cumulative \
     -F "items[0][description]=$3 kW On-grid Solar Power System – supply and installation" -F 'items[0][hsn]=8541' -F 'items[0][qty]=1' -F "items[0][rate]=$5" -F 'items[0][tax_percent]=12' >/dev/null
   q "select max(id) from invoices"
 }
@@ -82,7 +83,11 @@ survey() { local P=admin/projects/$1
   post "$W/suresh" $P $P/upload -F stage=survey -F label=site_photo -F "files[]=@$W/photo.jpg" >/dev/null
   post "$W/suresh" $P $P/stage/survey -F action=complete -F survey_date="$D" -F roof_type=RCC -F roof_area=450 -F recommended_kw="$2" -F shading="No shading" >/dev/null; }
 dispatch() { local P=admin/projects/$1 I=$2
-  post "$AC" admin/invoices/$I admin/invoices/$I/finance -F finance_mode=cash -F print_format=cumulative >/dev/null
+  post "$W/eb1" $P $P/stage/application -F action=complete -F application_no="PMSG-APP-$1" >/dev/null
+  if [ "$(q "select current_stage from projects where id=$1")" = payment ]; then # balance due: bank loan sanctioned
+    post "$AC" admin/invoices/$I admin/invoices/$I/finance -F finance_mode=loan -F loan_bank="Bajaj Finance" -F loan_amount="$(q "select total-amount_paid from invoices where id=$I")" -F print_format=cumulative >/dev/null
+    post "$AC" $P $P/stage/payment -F action=complete -F sanction_no="BJ-SAN-$1" -F sanction_date="$D" -F sanction_amount="$(q "select total-amount_paid from invoices where id=$I")" >/dev/null
+  fi
   post "$S" $P/dispatch $P/dispatch -F location_id=1 -F 'items[0][item_id]=1' -F 'items[0][qty]=6' -F 'items[1][item_id]=2' -F 'items[1][qty]=1' -F 'items[2][item_id]=4' -F 'items[2][qty]=1' -F 'items[3][item_id]=5' -F 'items[3][qty]=30' >/dev/null
   local DS; DS=$(q "select max(id) from dispatches")
   post "$S" admin/dispatches/$DS admin/dispatches/$DS/dispatch -F vehicle_no=TN33CD4455 -F driver_name=Kannan -F dispatched_through=TEMPO -F destination=SITE -F terms_of_delivery="Door delivery" >/dev/null
@@ -98,9 +103,14 @@ W$1-6" >/dev/null; }
 
 echo "Active projects"
 I=$(invoice "$C1" non_subsidy 10 "" 520000); pay "$I" 100000; step "$(q "select project_no from projects where id=$(proj $I)") Sri Murugan Spinning Mills – survey"
-I=$(invoice "$C3" subsidy 3 1 185000); pay "$I" 25000; P=$(proj "$I"); survey "$P" 3; step "$(q "select project_no from projects where id=$P") Priya – $(q "select current_stage from projects where id=$P")"
+I=$(invoice "$C3" subsidy 3 1 185000); pay "$I" 25000; P=$(proj "$I"); survey "$P" 3
+post "$W/eb1" admin/projects/$P admin/projects/$P/stage/application -F action=save -F status=applied -F application_no="PMSG-APP-$P" >/dev/null; step "$(q "select project_no from projects where id=$P") Priya – $(q "select current_stage from projects where id=$P")"
 I=$(invoice "$C4" non_subsidy 3 1 175000); pay "$I" 90000; P=$(proj "$I"); survey "$P" 3; dispatch "$P" "$I"; step "$(q "select project_no from projects where id=$P") Annai Foods – $(q "select current_stage from projects where id=$P")"
 I=$(invoice "$C2" subsidy 3 1 190000); pay "$I" 190000; P=$(proj "$I"); survey "$P" 3; dispatch "$P" "$I"; install "$P"; step "$(q "select project_no from projects where id=$P") Karthik – $(q "select current_stage from projects where id=$P")"
+
+post "$M" admin/invoices/new admin/invoices -F customer_id="$C1" -F invoice_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=0 -F create_project=1 -F stock_location_id=1 -F finance_mode=cash -F print_format=itemwise \
+  -F 'items[0][item_id]=5' -F 'items[0][description]=DC cable 4 sq mm' -F 'items[0][hsn]=8544' -F 'items[0][qty]=20' -F 'items[0][rate]=62' -F 'items[0][tax_percent]=18' >/dev/null
+step "B2B product sale $(q "select invoice_no from invoices where id=(select max(id) from invoices)") – Sri Murugan Spinning Mills (no project, stock out)"
 
 echo "Active projects now: $(q "select group_concat(concat(project_no,':',current_stage) separator ', ') from projects where status='active'")"
 

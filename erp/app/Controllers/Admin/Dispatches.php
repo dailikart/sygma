@@ -40,7 +40,7 @@ class Dispatches extends AdminController
         $project = $this->findOr404('projects', $projectId);
         $stage   = Workflow::stage((int) $project['id'], 'dispatch');
         if (! $stage || ! in_array($stage['status'], ['active', 'done'], true) || $project['status'] !== 'active') {
-            return $this->back('Material can be dispatched only after the site survey is approved.');
+            return $this->back('Material can be dispatched only after the earlier stages (site survey, application) are completed.');
         }
         if ($msg = self::financeBlock($project)) {
             return $this->back($msg);
@@ -164,15 +164,16 @@ class Dispatches extends AdminController
     {
         $this->requirePermission('dispatch.manage');
         $d = $this->findOr404('dispatches', $id);
-        if ($d['status'] === 'delivered') {
-            return $this->back('Already delivered.');
-        }
+        // Serial numbers can be added or corrected at any time (also after dispatch / delivery):
+        // they print on the tax invoice and the work completion certificate.
         foreach ((array) $this->request->getPost('serials') as $lineId => $text) {
-            $clean = trim(preg_replace('/[\r\n,]+/', "\n", (string) $text));
+            $clean = implode("\n", \App\Libraries\InvoiceFormat::serialList((string) $text));
             db_connect()->table('dispatch_items')->where(['id' => (int) $lineId, 'dispatch_id' => $d['id']])->update(['serial_nos' => $clean ?: null]);
         }
 
-        return redirect()->back()->with('message', 'Serial numbers saved.');
+        Workflow::log('project', (int) $d['project_id'], 'serials', 'Serial numbers saved for ' . $d['dispatch_no']);
+
+        return redirect()->back()->with('message', 'Serial numbers saved. They print on the tax invoice.');
     }
 
     public function dispatch($id)
@@ -188,7 +189,7 @@ class Dispatches extends AdminController
         }
         if ($this->request->getPost('serials')) {
             foreach ((array) $this->request->getPost('serials') as $lineId => $text) {
-                $clean = trim(preg_replace('/[\r\n,]+/', "\n", (string) $text));
+                $clean = implode("\n", \App\Libraries\InvoiceFormat::serialList((string) $text));
                 $db->table('dispatch_items')->where(['id' => (int) $lineId, 'dispatch_id' => $d['id']])->update(['serial_nos' => $clean ?: null]);
             }
         }
@@ -223,7 +224,9 @@ class Dispatches extends AdminController
         Messenger::customer('material_dispatched', $c, ['project_no' => $p['project_no'], 'dispatch_no' => $d['dispatch_no'], 'vehicle_no' => (string) $this->request->getPost('vehicle_no'), 'status_link' => \App\Libraries\StatusLink::url((int) $p['id'])],
             'Material dispatched – ' . $p['project_no'], "Dear {$c['name']},\n\nThe material for your solar system has been dispatched today and will reach your site soon.");
 
-        return redirect()->back()->with('message', 'Dispatched. Stock reduced and shown as in transit. The delivery team has been notified.');
+        return redirect()->back()->with('message', $p['status'] === 'completed'
+            ? 'Dispatched. Stock reduced. This B2B project has no further stages and is now completed.'
+            : 'Dispatched. Stock reduced and shown as in transit. The delivery team has been notified.');
     }
 
     /** Delivery person: delivered at site, with a photo. */

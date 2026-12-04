@@ -148,6 +148,26 @@ if (! function_exists('staff_options')) {
     }
 }
 
+if (! function_exists('staff_can')) {
+    /**
+     * [id => username] of active users who hold $permission through their
+     * role(s) in Roles & Permissions or a direct grant – the people a record
+     * can be assigned to. Keep $alwaysInclude (the current assignee) listed.
+     */
+    function staff_can(string $permission, ?int $alwaysInclude = null): array
+    {
+        $out = [];
+        foreach (staff_options() as $id => $name) {
+            $u = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($id);
+            if (($u && $u->can($permission)) || (int) $id === (int) $alwaysInclude) {
+                $out[$id] = $name;
+            }
+        }
+
+        return $out;
+    }
+}
+
 if (! function_exists('options')) {
     /** [id => name] from a table (active rows only when it has is_active). */
     function options(string $table, string $label = 'name', bool $activeOnly = true): array

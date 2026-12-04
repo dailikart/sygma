@@ -94,7 +94,7 @@ class Invoices extends AdminController
             'invoice_date' => 'required|valid_date[Y-m-d]',
             'due_date'     => 'permit_empty|valid_date[Y-m-d]',
             'subsidy_type' => 'required|in_list[subsidy,non_subsidy]',
-            'capacity_kw'  => 'required|decimal|greater_than[0]',
+            'capacity_kw'  => 'required|decimal|greater_than_equal_to[0]',
             'print_format' => 'permit_empty|in_list[itemwise,cumulative,epc]',
             // Needed before material can be dispatched, so it is asked when the invoice is made.
             'finance_mode' => ['label' => 'Payment mode', 'rules' => 'required|in_list[' . implode(',', array_keys(array_filter(\App\Libraries\Finance::modes(), static fn ($k) => $k !== '', ARRAY_FILTER_USE_KEY))) . ']',
@@ -146,8 +146,11 @@ class Invoices extends AdminController
             if (($p['finance_mode'] ?? '') !== '') {
                 Finance::setMode($invoiceId, $p['finance_mode'], $p['loan_bank'] ?? null, (float) ($p['loan_amount'] ?? 0), $p['loan_ref'] ?? null);
             }
+            $kind        = (string) ($p['project_kind'] ?? '');
+            $productSale = $kind === 'product_sale' || ($kind !== 'installation' && $customer['type'] === 'b2b');
             if (! empty($p['create_project'])) {
-                Workflow::createProject($invoiceId, (int) ($p['kit_id'] ?? 0) ?: null);
+                $productSale ? self::stockOut($invoiceId, (int) ($p['stock_location_id'] ?? 0))
+                    : Workflow::createProject($invoiceId, (int) ($p['kit_id'] ?? 0) ?: null, 'installation');
             }
             $db->transComplete();
             $sent = ! empty($p['email_invoice']) ? ' ' . $this->sendInvoice($invoiceId) : '';
@@ -157,7 +160,13 @@ class Invoices extends AdminController
             return $this->back('Could not save the invoice: ' . $e->getMessage());
         }
 
-        return redirect()->to('admin/invoices/' . $invoiceId)->with(str_contains($sent, 'FAILED') ? 'warning' : 'message', 'Invoice created' . (! empty($p['create_project']) ? ' and the installation project started (site survey).' : '.') . $sent);
+        $done = '.';
+        if (! empty($p['create_project'])) {
+            $loc  = $db->table('invoices i')->select('l.name')->join('locations l', 'l.id = i.stock_location_id')->where('i.id', $invoiceId)->get()->getRow('name');
+            $done = $productSale ? ' (product sale' . ($loc ? ': stock taken from ' . $loc : '') . ', no project).' : ' and the installation project started (site survey).';
+        }
+
+        return redirect()->to('admin/invoices/' . $invoiceId)->with(str_contains($sent, 'FAILED') ? 'warning' : 'message', 'Invoice created' . $done . $sent);
     }
 
     public function show($id)
@@ -328,7 +337,7 @@ class Invoices extends AdminController
             'invoice_date' => 'required|valid_date[Y-m-d]',
             'due_date'     => 'permit_empty|valid_date[Y-m-d]',
             'subsidy_type' => 'required|in_list[subsidy,non_subsidy]',
-            'capacity_kw'  => 'required|decimal|greater_than[0]',
+            'capacity_kw'  => 'required|decimal|greater_than_equal_to[0]',
             'print_format' => 'permit_empty|in_list[itemwise,cumulative,epc]',
         ])) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
@@ -368,6 +377,10 @@ class Invoices extends AdminController
                     'qty' => $l['qty'], 'rate' => $l['rate'], 'tax_percent' => $l['tax_percent'],
                     'tax_amount' => $l['tax_amount'], 'amount' => $l['amount'],
                 ]);
+            }
+            if ($inv['stock_location_id']) { // product sale: the store's stock follows the edited lines
+                \App\Libraries\Stock::reverse('invoice', (int) $inv['id']);
+                self::stockOut((int) $inv['id'], (int) $inv['stock_location_id']);
             }
             // Keep the project and payments in step with the invoice.
             $db->table('projects')->where('invoice_id', $inv['id'])->update([
@@ -425,7 +438,12 @@ class Invoices extends AdminController
         if ($inv['project_id'] && $db->table('dispatches')->where('project_id', $inv['project_id'])->whereIn('status', ['dispatched', 'delivered'])->countAllResults()) {
             return $this->back('Material has already been dispatched for this project. It cannot be cancelled.');
         }
-        $db->table('invoices')->where('id', $inv['id'])->update(['status' => 'cancelled', 'updated_at' => date('Y-m-d H:i:s')]);
+        try {
+            \App\Libraries\Stock::reverse('invoice', (int) $inv['id']); // product sale: items back in the store
+        } catch (\RuntimeException $e) {
+            return $this->back($e->getMessage());
+        }
+        $db->table('invoices')->where('id', $inv['id'])->update(['status' => 'cancelled', 'stock_location_id' => null, 'updated_at' => date('Y-m-d H:i:s')]);
         Ledger::unpost('invoice', (int) $inv['id']);
         if ($inv['project_id']) {
             $db->table('projects')->where('id', $inv['project_id'])->update(['status' => 'cancelled']);
@@ -434,6 +452,28 @@ class Invoices extends AdminController
         Workflow::log('invoice', (int) $inv['id'], 'cancelled', 'Invoice cancelled');
 
         return redirect()->back()->with('message', 'Invoice marked as cancelled.');
+    }
+
+    /**
+     * Product sale (B2B): the invoice's stock items leave the store now; there is no project or dispatch.
+     * Without a store chosen, the first store is used.
+     */
+    private static function stockOut(int $invoiceId, int $locationId): void
+    {
+        $db    = db_connect();
+        $inv   = $db->table('invoices')->select('invoice_no')->where('id', $invoiceId)->get()->getRowArray();
+        $lines = $db->table('invoice_items')->select('item_id, qty')->where('invoice_id', $invoiceId)->where('item_id IS NOT NULL', null, false)->get()->getResultArray();
+        if (! $lines) {
+            return;
+        }
+        $locationId = $locationId ?: (int) array_key_first(options('locations'));
+        if (! $locationId) {
+            throw new \RuntimeException('Add a store location first (Inventory → Locations).');
+        }
+        foreach ($lines as $l) {
+            \App\Libraries\Stock::move((int) $l['item_id'], $locationId, -(float) $l['qty'], 'sale', 'invoice', $invoiceId, 'Sale ' . $inv['invoice_no']);
+        }
+        $db->table('invoices')->where('id', $invoiceId)->update(['stock_location_id' => $locationId]);
     }
 
     private function data(int $id): array

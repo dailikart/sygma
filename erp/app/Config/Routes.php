@@ -143,6 +143,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('leads/new', 'Leads::form');
     $routes->get('leads/(:num)/edit', 'Leads::form/$1');
     $routes->post('leads/save', 'Leads::save');
+    $routes->post('leads/assign', 'Leads::assign');
     $routes->post('leads/save/(:num)', 'Leads::save/$1');
     $routes->get('leads/(:num)', 'Leads::show/$1');
     $routes->post('leads/(:num)/followup', 'Leads::followup/$1');
@@ -275,6 +276,9 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('projects/(:num)/upload', 'Projects::upload/$1');
     $routes->post('projects/(:num)/survey/reopen', 'Projects::reopenSurvey/$1');
     $routes->post('projects/(:num)/status', 'Projects::status/$1');
+    $routes->match(['GET', 'POST'], 'projects/(:num)/completion', 'Projects::completion/$1');
+    $routes->get('projects/(:num)/completion/pdf', 'Projects::completionPdf/$1');
+    $routes->post('projects/(:num)/product-sale', 'Projects::productSale/$1');
 
     // Dispatch
     $routes->get('dispatches', 'Dispatches::index');

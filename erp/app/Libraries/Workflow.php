@@ -23,28 +23,63 @@ class Workflow
     }
 
     /**
-     * Creates the project and its stages for an invoice and activates the first stage.
-     */
-    /**
      * Stages this company uses (options switched off in Modules & Options are
      * left out). With $subsidyType, subsidy-only stages need a subsidy project.
+     * A product-sale project ($productSale) has only the product-sale stages (dispatch).
      */
-    public static function activeStages(?string $subsidyType = null): array
+    public static function activeStages(?string $subsidyType = null, bool $productSale = false): array
     {
-        return array_filter(self::config()->stages, static function (array $s) use ($subsidyType): bool {
+        $only = self::config()->b2bStages;
+
+        return array_filter(self::config()->stages, static function (array $s, string $key) use ($subsidyType, $productSale, $only): bool {
             if (! empty($s['option']) && ! Features::on($s['option'])) {
                 return false;
             }
+            if ($productSale) {
+                return in_array($key, $only, true);
+            }
 
             return ! ($subsidyType !== null && ! empty($s['subsidy_only']) && $subsidyType !== 'subsidy');
-        });
+        }, ARRAY_FILTER_USE_BOTH);
     }
 
-    public static function createProject(int $invoiceId, ?int $kitId = null): int
+    /** Product sale (no installation stage): no survey, installation or completion certificate. */
+    public static function isProductSale(int $projectId): bool
+    {
+        return ! db_connect()->table('project_stages')->where(['project_id' => $projectId, 'stage' => 'installation'])->countAllResults();
+    }
+
+    /**
+     * Turns an open project into a product sale: survey / application / delivery / installation / EB /
+     * subsidy stages not done yet are removed (done ones stay as history). With the dispatch already
+     * done, the project is completed.
+     */
+    public static function makeProductSale(int $projectId): void
+    {
+        $db  = db_connect();
+        $now = date('Y-m-d H:i:s');
+        $db->table('project_stages')->where('project_id', $projectId)->whereNotIn('stage', self::config()->b2bStages)->whereIn('status', ['pending', 'active', 'rejected'])->delete();
+        $db->table('project_stages')->where(['project_id' => $projectId, 'stage' => 'installation'])->delete(); // a done installation would make it an installation again
+        self::log('project', $projectId, 'product_sale', 'Changed to a product sale: only material dispatch remains.');
+        $left = $db->table('project_stages')->where('project_id', $projectId)->whereIn('status', ['pending', 'active'])->orderBy('sequence')->get()->getResultArray();
+        $db->table('projects')->where('id', $projectId)->update(['status' => 'active', 'updated_at' => $now]);
+        if (! array_filter($left, static fn ($r) => $r['status'] === 'active')) {
+            self::activateNext($projectId); // dispatch, or completes the project
+        } else {
+            $db->table('projects')->where('id', $projectId)->update(['current_stage' => $left[0]['stage']]);
+        }
+    }
+
+    /**
+     * Creates the project and its stages for an invoice and activates the first stage.
+     */
+
+    public static function createProject(int $invoiceId, ?int $kitId = null, string $kind = ''): int
     {
         $db       = db_connect();
         $invoice  = $db->table('invoices')->where('id', $invoiceId)->get()->getRowArray();
         $customer = $db->table('customers')->where('id', $invoice['customer_id'])->get()->getRowArray();
+        $productSale = $kind === 'product_sale' || ($kind !== 'installation' && $customer['type'] === 'b2b');
 
         // Pick the kit for the system size (exact kW match, else the next bigger kit).
         $kitQ = $db->table('kits')->where('is_active', 1)->where('capacity_kw >=', $invoice['capacity_kw']);
@@ -74,7 +109,7 @@ class Workflow
         $db->table('invoices')->where('id', $invoiceId)->update(['project_id' => $projectId]);
 
         $seq = 0;
-        foreach (self::activeStages((string) $invoice['subsidy_type']) as $key => $stage) {
+        foreach (self::activeStages((string) $invoice['subsidy_type'], $productSale) as $key => $stage) {
             $db->table('project_stages')->insert([
                 'project_id' => $projectId,
                 'stage'      => $key,
@@ -84,7 +119,7 @@ class Workflow
             ]);
         }
 
-        self::log('project', $projectId, 'created', 'Project created from invoice ' . $invoice['invoice_no']);
+        self::log('project', $projectId, 'created', 'Project created from invoice ' . $invoice['invoice_no'] . ($productSale ? ' (product sale: dispatch only)' : ''));
         self::activateNext($projectId);
 
         return $projectId;
@@ -150,6 +185,11 @@ class Workflow
         $db->table('projects')->where('id', $projectId)->update([
             'current_stage' => $next['stage'], 'updated_at' => date('Y-m-d H:i:s'),
         ]);
+        if ($next['stage'] === 'payment' && self::paymentPending($projectId, json_decode((string) ($next['data'] ?? ''), true) ?: []) === null) {
+            self::complete($projectId, 'payment', ['auto' => 'Already paid']); // nothing to wait for
+
+            return;
+        }
         self::notifyStage($projectId, $next['stage'], $next['assigned_to'] ? (int) $next['assigned_to'] : null);
     }
 
@@ -247,6 +287,18 @@ class Workflow
                 }
                 break;
 
+            case 'application':
+                if (($data['status'] ?? '') !== 'completed') {
+                    throw new RuntimeException('Set the application status to Completed (after it is approved on the PM Surya Ghar portal).');
+                }
+                break;
+
+            case 'payment':
+                if ($why = self::paymentPending($projectId, $data)) {
+                    throw new RuntimeException($why);
+                }
+                break;
+
             case 'dispatch':
                 if (! $db->table('dispatches')->where('project_id', $projectId)->whereIn('status', ['dispatched', 'delivered'])->countAllResults()) {
                     throw new RuntimeException('Dispatch the material first.');
@@ -287,6 +339,16 @@ class Workflow
                 if (trim($data['submission_ref'] ?? '') === '') {
                     throw new RuntimeException('Enter the installation submission / portal reference number.');
                 }
+                $need = [];
+                if (trim($data['panel_serials'] ?? '') === '') {
+                    $need[] = 'panel serial numbers';
+                }
+                if (trim($data['inverter_serial'] ?? '') === '') {
+                    $need[] = 'inverter serial number';
+                }
+                if ($need) {
+                    throw new RuntimeException('Type the ' . implode(' and the ', $need) . ' (they print on the invoice).');
+                }
                 break;
 
             case 'eb_process':
@@ -310,6 +372,74 @@ class Workflow
                 }
                 break;
         }
+    }
+
+    /**
+     * Why the Payment / Loan Sanction stage cannot close yet, or null:
+     * cash → the full invoice amount received; loan → the loan sanctioned (sanction date entered).
+     */
+    public static function paymentPending(int $projectId, array $data): ?string
+    {
+        $inv = db_connect()->table('projects p')->select('i.finance_mode, i.total, i.amount_paid')
+            ->join('invoices i', 'i.id = p.invoice_id')->where('p.id', $projectId)->get()->getRowArray();
+        if (! $inv) {
+            return null; // project without invoice: nothing to check
+        }
+        if (($inv['finance_mode'] ?? '') === '') {
+            return 'Set the payment mode (cash / loan) on the invoice first.';
+        }
+        if ((float) $inv['amount_paid'] + 0.001 >= (float) $inv['total']) {
+            return null; // fully paid, cash or loan
+        }
+        if ($inv['finance_mode'] === 'loan') {
+            return trim($data['sanction_date'] ?? '') === '' ? 'Enter the loan sanction date (and number) when the bank sanctions the loan.' : null;
+        }
+
+        return (float) $inv['amount_paid'] + 0.001 >= (float) $inv['total'] ? null
+            : 'The full invoice amount must be received first (balance ' . money((float) $inv['total'] - (float) $inv['amount_paid']) . ').';
+    }
+
+    /** After a payment: closes an active Payment stage of the invoice's project when it is now satisfied. */
+    public static function paymentReceived(int $invoiceId): void
+    {
+        $db  = db_connect();
+        $pid = (int) ($db->table('invoices')->select('project_id')->where('id', $invoiceId)->get()->getRow()->project_id ?? 0);
+        $row = $pid ? self::stage($pid, 'payment') : null;
+        $p   = $pid ? $db->table('projects')->select('status')->where('id', $pid)->get()->getRowArray() : null;
+        if ($row && $row['status'] === 'active' && ($p['status'] ?? '') === 'active' && self::paymentPending($pid, $row['data']) === null) {
+            self::complete($pid, 'payment', ['auto' => 'Full payment received']);
+        }
+    }
+
+    /**
+     * Who the customer can call about the stage the project is at: the person assigned to the
+     * active stage (their phone from the user, else the employee record), else the office.
+     *
+     * @return array{stage: string, name: string, phone: string}|null
+     */
+    public static function contact(array $project): ?array
+    {
+        if (! in_array($project['status'], ['active', 'on_hold'], true)) {
+            return null;
+        }
+        $db  = db_connect();
+        $row = $db->table('project_stages')->where('project_id', $project['id'])->whereIn('status', ['active', 'rejected'])->orderBy('sequence')->get()->getRowArray();
+        if (! $row) {
+            return null;
+        }
+        $name = $phone = '';
+        if ($row['assigned_to']) {
+            $u     = $db->table('users')->select('username, phone')->where('id', $row['assigned_to'])->get()->getRowArray() ?? [];
+            $e     = $db->table('employees')->select('name, phone')->where('user_id', $row['assigned_to'])->where('deleted_at', null)->get()->getRowArray() ?? [];
+            $name  = (string) (($e['name'] ?? '') ?: ($u['username'] ?? ''));
+            $phone = (string) (($u['phone'] ?? '') ?: ($e['phone'] ?? ''));
+        }
+
+        return [
+            'stage' => self::stageTitle($row['stage']),
+            'name'  => $name !== '' ? $name : (string) setting('Solar.companyName'),
+            'phone' => $phone !== '' ? $phone : (string) setting('Solar.companyPhone'),
+        ];
     }
 
     public static function hasFile(int $projectId, string $stage, string $label): bool

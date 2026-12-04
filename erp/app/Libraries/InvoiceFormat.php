@@ -99,7 +99,33 @@ class InvoiceFormat
             $adv['gst'] += $a['gst'];
         }
 
-        // Equipment: dispatched items of the project (with serial numbers), else invoice stock lines.
+        $stateCode = static fn (?string $s) => EInvoice::stateCode($s) ?? '';
+
+        return [
+            'rate'      => count($rates) === 1 ? $rates[0] : round($rate * 100, 2),
+            'mixed'     => count($rates) > 1,
+            'advances'  => $advances,
+            'adv'       => $adv,
+            'net'       => ['taxable' => round($sub - $adv['taxable'], 2), 'gst' => round((float) $inv['tax_total'] - $adv['gst'], 2), 'total' => round((float) $inv['total'] - $adv['amount'], 2)],
+            'equipment' => self::equipment($inv, $d['lines']),
+            'sac'       => (string) (setting('Solar.epcSac') ?: '995461'),
+            'nature'    => (string) (setting('Solar.epcNature') ?: 'Composite Supply — EPC Works Contract'),
+            'legal'     => (string) setting('Solar.epcLegalNote'),
+            'bank'      => self::bankText(),
+            'pos'       => trim(($d['customer']['state'] ?? '') . ($stateCode($d['customer']['state'] ?? '') ? ' (' . $stateCode($d['customer']['state'] ?? '') . ')' : '')),
+            'ourState'  => trim((string) setting('Solar.companyState') . ($stateCode(setting('Solar.companyState')) ? ' (' . $stateCode(setting('Solar.companyState')) . ')' : '')),
+        ];
+    }
+
+    /**
+     * Panels / inverters / batteries of an invoice (brand, model, HSN, quantity, serial numbers):
+     * the items dispatched to its project, else the stock items on the invoice. Serial numbers come
+     * from the dispatch (they can be added after dispatch); when none were entered there, the ones
+     * typed in the project's installation stage are used.
+     */
+    public static function equipment(array $inv, array $lines): array
+    {
+        $db    = db_connect();
         $equip = [];
         $rows  = [];
         if (! empty($inv['project_id'])) {
@@ -108,7 +134,7 @@ class InvoiceFormat
                 ->get()->getResultArray();
         }
         if (! $rows) {
-            $rows = array_map(static fn ($l) => ['item_id' => $l['item_id'], 'qty' => $l['qty'], 'serial_nos' => ''], array_filter($d['lines'], static fn ($l) => ! empty($l['item_id'])));
+            $rows = array_map(static fn ($l) => ['item_id' => $l['item_id'], 'qty' => $l['qty'], 'serial_nos' => ''], array_filter($lines, static fn ($l) => ! empty($l['item_id'])));
         }
         $items = [];
         if ($rows) {
@@ -122,35 +148,60 @@ class InvoiceFormat
             if (! $it) {
                 continue;
             }
-            $kind = self::equipmentKind((string) $it['category'] . ' ' . $it['name']);
-            $serials = array_values(array_filter(array_map('trim', preg_split('/[\r\n,;]+/', (string) $r['serial_nos']))));
+            $kind    = self::equipmentKind((string) $it['category'] . ' ' . $it['name']);
+            $serials = self::serialList((string) $r['serial_nos']);
             if (! $kind && ! $serials) {
                 continue; // cables, structure… are not listed
             }
             $k = (int) $r['item_id'];
-            $equip[$k] ??= ['title' => $kind ?: ($it['category'] ?: 'Equipment'), 'brand' => $it['brand'] ?? '', 'model' => ($it['model'] ?? '') ?: $it['name'],
+            $equip[$k] ??= ['title' => $kind ?: ($it['category'] ?: 'Equipment'), 'kind' => $kind, 'name' => (string) $it['name'], 'brand' => $it['brand'] ?? '', 'model' => ($it['model'] ?? '') ?: $it['name'],
                 'hsn' => (string) $it['hsn'], 'unit' => (string) $it['unit'], 'qty' => 0.0, 'watt' => self::watt((string) (($it['model'] ?? '') . ' ' . $it['name'])), 'serials' => [], 'order' => $kind === 'Solar PV Panels' ? 0 : 1];
             $equip[$k]['qty'] += (float) $r['qty'];
             array_push($equip[$k]['serials'], ...$serials);
         }
+
+        // Serial numbers typed by the staff at the DCR / installation submission are the final ones
+        // (they replace the dispatch's); those typed at installation fill in when the dispatch has none.
+        if (! empty($inv['project_id'])) {
+            $data = static function (string $stage) use ($db, $inv): array {
+                $row = $db->table('project_stages')->select('data')->where(['project_id' => $inv['project_id'], 'stage' => $stage])->get()->getRowArray();
+
+                return json_decode((string) ($row['data'] ?? ''), true) ?: [];
+            };
+            $dcr  = $data('dcr');
+            $inst = $data('installation');
+            $final = ['Solar PV Panels' => self::serialList((string) ($dcr['panel_serials'] ?? '')), 'inverter' => self::serialList((string) ($dcr['inverter_serial'] ?? ''))];
+            foreach (['Solar PV Panels' => self::serialList((string) ($inst['panel_serials'] ?? '')), 'inverter' => self::serialList((string) ($inst['inverter_serial'] ?? ''))] as $kind => $list) {
+                $override = $final[$kind] !== [];
+                $list     = $override ? $final[$kind] : $list;
+                if (! $list) {
+                    continue;
+                }
+                $match = array_filter(array_keys($equip), static fn ($k) => $kind === 'inverter' ? str_contains($equip[$k]['kind'], 'Inverter') : $equip[$k]['kind'] === $kind);
+                if ($match && $override) {
+                    foreach ($match as $k) {
+                        $equip[$k]['serials'] = [];
+                    }
+                    $equip[reset($match)]['serials'] = $list;
+                } elseif ($match && ! array_filter($match, static fn ($k) => $equip[$k]['serials'])) {
+                    $equip[reset($match)]['serials'] = $list;
+                } elseif (! $match) {
+                    $panel   = $kind === 'Solar PV Panels';
+                    $equip['inst-' . $kind] = ['title' => $panel ? 'Solar PV Panels' : 'Solar Inverter', 'kind' => $panel ? 'Solar PV Panels' : 'On-Grid Solar Inverter', 'name' => '',
+                        'brand' => (string) ($inst[$panel ? 'panel_make' : 'inverter_make'] ?? ''), 'model' => '', 'hsn' => '', 'unit' => 'Nos',
+                        'qty' => $panel ? (float) (($inst['panel_count'] ?? 0) ?: count($list)) : 1.0, 'watt' => 0, 'serials' => $list, 'order' => $panel ? 0 : 1];
+                }
+            }
+        }
         uasort($equip, static fn ($a, $b) => $a['order'] <=> $b['order']);
 
-        $stateCode = static fn (?string $s) => EInvoice::stateCode($s) ?? '';
+        return array_values($equip);
+    }
 
-        return [
-            'rate'      => count($rates) === 1 ? $rates[0] : round($rate * 100, 2),
-            'mixed'     => count($rates) > 1,
-            'advances'  => $advances,
-            'adv'       => $adv,
-            'net'       => ['taxable' => round($sub - $adv['taxable'], 2), 'gst' => round((float) $inv['tax_total'] - $adv['gst'], 2), 'total' => round((float) $inv['total'] - $adv['amount'], 2)],
-            'equipment' => array_values($equip),
-            'sac'       => (string) (setting('Solar.epcSac') ?: '995461'),
-            'nature'    => (string) (setting('Solar.epcNature') ?: 'Composite Supply — EPC Works Contract'),
-            'legal'     => (string) setting('Solar.epcLegalNote'),
-            'bank'      => self::bankText(),
-            'pos'       => trim(($d['customer']['state'] ?? '') . ($stateCode($d['customer']['state'] ?? '') ? ' (' . $stateCode($d['customer']['state'] ?? '') . ')' : '')),
-            'ourState'  => trim((string) setting('Solar.companyState') . ($stateCode(setting('Solar.companyState')) ? ' (' . $stateCode(setting('Solar.companyState')) . ')' : '')),
-        ];
+    /** "A1, A2\nA3" → ['A1', 'A2', 'A3'] */
+    public static function serialList(string $text): array
+    {
+        return array_values(array_filter(array_map('trim', preg_split('/[\r\n,;]+/', $text))));
     }
 
     /** Bank details for invoices (Settings → Invoice, else Quick Quote's), '' when only empty labels. */
@@ -178,7 +229,7 @@ class InvoiceFormat
     }
 
     /** Panel wattage from "… 600W …" / "545 Wp", else 0. */
-    private static function watt(string $text): int
+    public static function watt(string $text): int
     {
         return preg_match('/(\d{3,4})\s*W(p)?\b/i', $text, $m) ? (int) $m[1] : 0;
     }

@@ -15,7 +15,12 @@
             <tr><th>Required kW</th><td><?= qty($lead['required_kw']) ?></td></tr>
             <tr><th>Monthly bill</th><td><?= money($lead['monthly_bill']) ?></td></tr>
             <tr><th>Source</th><td><?= esc($lead['source'] ?? '—') ?></td></tr>
-            <tr><th>Assigned</th><td><?= user_name($lead['assigned_to']) ?></td></tr>
+            <tr><th>Assigned</th><td><?php if (can('leads.manage')): ?>
+                <form method="post" action="<?= site_url('admin/leads/assign') ?>" class="d-flex gap-1"><?= csrf_field() ?><input type="hidden" name="ids[]" value="<?= $lead['id'] ?>">
+                    <select name="assigned_to" class="form-select form-select-sm"><?= select_options($staff, $lead['assigned_to'], '— Nobody —') ?></select>
+                    <button class="btn btn-sm btn-outline-primary" title="Assign">Assign</button></form>
+                <?php else: ?><?= user_name($lead['assigned_to']) ?><?php endif ?></td></tr>
+            <tr><th>Added by</th><td><?= user_name($lead['created_by']) ?></td></tr>
             <tr><th>Next follow-up</th><td><?= fdate($lead['next_followup_date']) ?></td></tr>
         </table>
         <?php if ($lead['notes']): ?><p class="small text-muted mt-2"><?= nl2br(esc($lead['notes'])) ?></p><?php endif ?>

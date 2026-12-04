@@ -15,6 +15,12 @@
     <li>If the phone number already belongs to an open lead, the new enquiry is added to that lead's follow-ups instead of creating a duplicate.</li>
     <li>Filter the list with <strong>Source → IndiaMART</strong>.</li>
 </ul>
+<h4>Assign leads to a salesperson</h4>
+<ul>
+    <li>Leads can be assigned to <strong>anyone whose role has "Leads: view"</strong> in <span class="path">Administration → Roles &amp; Permissions</span> – give the role that access and its users appear in the list. Admins have it already.</li>
+    <li>One lead: <strong>Assigned</strong> on the lead page → choose → <span class="btnname">Assign</span>. Many at once: tick them in the list, choose the person above the list → <span class="btnname">Assign</span>. The person gets a notification.</li>
+    <li>Each salesperson clicks <span class="btnname">My leads</span> or <span class="btnname">My follow-ups due</span> to see only their own. The list also filters by <strong>Assigned to</strong> (or Not assigned) and <strong>Added by</strong>, so the person who enters the leads can see what they added.</li>
+</ul>
 <h4>Follow-ups</h4>
 <ol class="steps">
     <li>Open the lead and add a follow-up after every call: what was discussed, the new status (Contacted, Follow-up, Interested…) and the next date.</li>

@@ -11,6 +11,7 @@
         </div>
         <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#emailModal"><i class="bi bi-envelope"></i> Email</button>
         <?php if ($project): ?><a href="<?= site_url('admin/projects/' . $project['id']) ?>" class="btn btn-outline-primary"><i class="bi bi-kanban"></i> Project <?= esc($project['project_no']) ?></a><?php endif ?>
+        <?php if (! empty($inv['stock_location_id'])): ?><span class="badge text-bg-secondary align-self-center"><i class="bi bi-box-seam"></i> Product sale – stock from <?= esc((string) (options('locations')[$inv['stock_location_id']] ?? '')) ?></span><?php endif ?>
         <?php if (can('invoices.manage') && $inv['status'] !== 'cancelled' && (float) $inv['amount_paid'] == 0): ?>
             <form method="post" action="<?= site_url('admin/invoices/' . $inv['id'] . '/cancel') ?>"><?= csrf_field() ?><button class="btn btn-outline-danger" data-confirm="Mark this invoice as cancelled?">Mark as Cancelled</button></form>
         <?php endif ?>

@@ -4,6 +4,7 @@
     <li>Their system (kW, type) and project number, with a progress bar ("3 of 6 steps done").</li>
     <li>The step-by-step timeline: survey, dispatch (with delivery dates), installation, DCR, EB / net meter, subsidy. Done steps show the date.</li>
     <li>Payments: invoice total, each receipt, amount paid and balance; bank-loan disbursements.</li>
+    <li><strong>Contact for this stage</strong>: the name and phone of the person assigned to the current stage (e.g. delivery, then installation), so the customer calls the right person. Fill in each user's <strong>Phone</strong> in <span class="path">Administration → Users</span>; without one the office number is shown.</li>
     <li>Documents still needed for the EB / subsidy application (only the checklist, never the files).</li>
     <li>Subsidy status, AMC cover and service visits.</li>
     <li>After installation: their complaints with status, and a <strong>Report a problem</strong> form that registers a complaint directly (see <a href="<?= site_url('admin/manual/complaints') ?>">Service complaints</a>).</li>

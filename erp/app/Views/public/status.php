@@ -10,6 +10,8 @@ $current = null;
 foreach ($stages as $s) { if ($s['status'] === 'active') { $current = $s; break; } }
 $friendly = [
     'survey'       => 'Our engineer visits your site and checks the roof.',
+    'application'  => 'We apply for you on the PM Surya Ghar portal and get it approved.',
+    'payment'      => 'Payment received or your bank loan sanctioned – then the material is sent.',
     'dispatch'     => 'Your panels, inverter and structure are being prepared and sent.',
     'delivery'     => 'Material is delivered at your site.',
     'installation' => 'Our team installs the solar system.',
@@ -106,6 +108,15 @@ $due = $invoice ? round((float) $invoice['total'] - (float) $invoice['amount_pai
             <div class="small-note mt-2 mb-1">Bank loan<?= $invoice['loan_bank'] ? ' – ' . esc($invoice['loan_bank']) : '' ?>:</div>
             <?php foreach ($tranches as $t): ?><div class="kv"><span class="small-note">Disbursement <?= (int) $t['seq'] ?><?= $t['expected_date'] ? ' · expected ' . fdate($t['expected_date']) : '' ?></span><span><?= money($t['amount']) ?> <?= $t['status'] === 'received' ? '<i class="bi bi-check-circle-fill text-success"></i>' : '<span class="badge text-bg-light border">Pending</span>' ?></span></div><?php endforeach ?>
         <?php endif ?>
+    </div>
+    <?php endif ?>
+
+    <?php if (! empty($contact)): $tel = preg_replace('/[^\d+]/', '', explode('/', $contact['phone'])[0]); ?>
+    <div class="cardx">
+        <h2><i class="bi bi-person-lines-fill"></i> Contact for this stage</h2>
+        <div class="kv"><span>Stage</span><strong><?= esc($contact['stage']) ?></strong></div>
+        <div class="kv"><span>Contact person</span><strong><?= esc($contact['name']) ?></strong></div>
+        <?php if ($contact['phone'] !== ''): ?><div class="kv"><span>Phone</span><a href="tel:<?= esc($tel) ?>" class="fw-semibold"><i class="bi bi-telephone"></i> <?= esc($contact['phone']) ?></a></div><?php endif ?>
     </div>
     <?php endif ?>
 

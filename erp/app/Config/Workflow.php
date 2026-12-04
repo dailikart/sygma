@@ -21,6 +21,20 @@ class Workflow extends BaseConfig
             'role'       => 'surveyor',
             'icon'       => 'bi-clipboard-check',
         ],
+        'application' => [
+            'title'      => 'Application (PM Surya Ghar)',
+            'permission' => 'eb.update',
+            'role'       => 'liaison',
+            'icon'       => 'bi-file-earmark-check',
+            'option'     => 'projects.eb',
+        ],
+        'payment' => [
+            'title'      => 'Payment / Loan Sanction',
+            'permission' => 'payments.manage',
+            'role'       => 'accounts',
+            'icon'       => 'bi-cash-coin',
+            'option'     => 'projects.payment',
+        ],
         'dispatch' => [
             'title'      => 'Material Dispatch',
             'permission' => 'dispatch.manage',
@@ -62,6 +76,29 @@ class Workflow extends BaseConfig
             'subsidy_only' => true,
             'option'       => 'projects.subsidy',
         ],
+    ];
+
+    /**
+     * Product-sale projects (B2B customers buying to resell, by default) only have these
+     * stages: material dispatch, no survey, application, installation, EB or subsidy follow-up.
+     */
+    public array $b2bStages = ['dispatch'];
+
+    /**
+     * What the invoice starts ('' = by customer type: B2B → product sale, B2C → installation).
+     * A product sale has no project: the items on the invoice leave the chosen store when it is saved.
+     */
+    public array $projectKinds = [
+        ''             => 'Automatic: B2B → product sale, B2C → installation project',
+        'installation' => 'Installation project (survey → application → payment → dispatch … EB, subsidy)',
+        'product_sale' => 'Product sale: no project, stock goes out with this invoice',
+    ];
+
+    /** Application (PM Surya Ghar portal) status: the stage completes at "completed". */
+    public array $applicationStatuses = [
+        'not_applied' => 'Not applied yet',
+        'applied'     => 'Applied',
+        'completed'   => 'Completed',
     ];
 
     /**

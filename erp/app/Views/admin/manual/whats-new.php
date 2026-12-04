@@ -1,5 +1,23 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-cash-coin"></i> B2B sales without a project, Payment stage, serials at DCR, lead assignment</h4>
+<ul>
+    <li><strong>B2B sale = invoice only</strong>: pick the items, type your price, choose the store; the stock goes out with the invoice and no project is made. More: <a href="<?= site_url('admin/manual/projects') ?>">Projects</a>.</li>
+    <li><strong>Application (PM Surya Ghar)</strong> after the survey is now status only: Applied / Completed.</li>
+    <li>New <strong>Payment / Loan Sanction</strong> stage: dispatch and installation start only after the full payment (cash) or the loan sanction.</li>
+    <li>At <strong>DCR &amp; Installation Submission</strong> staff type the panel and inverter serial numbers; they print on the tax invoice. More: <a href="<?= site_url('admin/manual/dcr') ?>">DCR</a>.</li>
+    <li>The customer status link shows <strong>whom to call</strong> for the current stage (name and phone).</li>
+    <li>Leads can be assigned to any user with lead access, one by one or many at once; <span class="btnname">My leads</span> and filters by assigned / added by. More: <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>
+</ul>
+
+<h4><i class="bi bi-award"></i> B2B product sales, application stage, serial numbers on invoices, completion certificate</h4>
+<ul>
+    <li>B2B (resale) projects have only <strong>Material Dispatch</strong>: no survey, installation, EB or subsidy follow-up. Choose the project type on the invoice; <span class="btnname">Make dispatch only</span> changes an open project.</li>
+    <li>B2C installations have a new <strong>Application Process</strong> stage after the site survey.</li>
+    <li>Serial numbers can be added or corrected on a dispatch at any time, also after delivery, and print on the tax invoice.</li>
+    <li><strong>Work completion certificate</strong> for bank-loan customers, portrait or landscape. More: <a href="<?= site_url('admin/manual/projects') ?>">Projects</a>.</li>
+</ul>
+
 <h4><i class="bi bi-house-gear"></i> 3D full-house view with equipment and power flow</h4>
 <ul>
     <li>The 3D roof designer now shows the whole house: inverter, DCDB, ACDB, net meter, cable routes, three earthing pits, lightning arrester and the EB connection.</li>

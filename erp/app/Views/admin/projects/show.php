@@ -12,6 +12,15 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
     <div class="ms-auto d-flex gap-2">
         <?php if (can('entries.delete')): ?><form method="post" action="<?= site_url('admin/projects/' . $pid . '/delete') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger" data-confirm="Delete project <?= esc($p['project_no']) ?> permanently? Its stages, photos, dispatches (stock goes back to the store) and AMC visits are deleted. The invoice is kept."><i class="bi bi-trash"></i> Delete</button></form><?php endif ?>
         <?php if (can('amc.manage') || can('customers.manage')): ?><a href="<?= site_url('admin/service/new?customer=' . $p['customer_id'] . '&project=' . $pid) ?>" class="btn btn-sm btn-outline-danger"><i class="bi bi-tools"></i> Complaint</a><?php endif ?>
+        <?php $instDone = array_filter($stages, static fn ($s) => $s['stage'] === 'installation' && $s['status'] === 'done'); ?>
+        <?php $productSale = ! array_filter($stages, static fn ($s) => $s['stage'] === 'installation'); ?>
+        <?php if (can('projects.manage') && ! $productSale && in_array($p['status'], ['active', 'on_hold'], true) && ! $instDone): ?>
+            <form method="post" action="<?= site_url('admin/projects/' . $pid . '/product-sale') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-secondary" title="B2B resale: no survey, application, installation or EB follow-up" data-confirm="Make this a product sale? Only material dispatch remains; the survey, application, delivery, installation, EB and subsidy stages that are not done are removed."><i class="bi bi-box"></i> Make dispatch only</button></form>
+        <?php endif ?>
+        <?php if ($productSale): ?><span class="badge text-bg-secondary align-self-center"><i class="bi bi-box"></i> Product sale – dispatch only</span><?php endif ?>
+        <?php if (! $productSale && ($instDone || $p['status'] === 'completed' || $p['completion_cert'])): $loan = ($invoice['finance_mode'] ?? '') === 'loan'; ?>
+            <a href="<?= site_url('admin/projects/' . $pid . '/completion') ?>" class="btn btn-sm <?= $loan ? 'btn-warning' : 'btn-outline-primary' ?>" title="Work completion certificate<?= $loan ? ' for the bank loan' : '' ?>"><i class="bi bi-award"></i> Completion certificate<?= $loan ? ' (bank loan)' : '' ?></a>
+        <?php endif ?>
         <?php if ($invoice): ?><a href="<?= site_url('admin/invoices/' . $invoice['id']) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-receipt"></i> <?= esc($invoice['invoice_no']) ?> <?= status_badge($invoice['status']) ?></a><?php endif ?>
         <?php if (can('projects.manage') && in_array($p['status'], ['active', 'on_hold'], true)): ?>
             <form method="post" action="<?= site_url('admin/projects/' . $pid . '/status') ?>" class="d-flex gap-1"><?= csrf_field() ?>
@@ -99,13 +108,60 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
             <dl class="row small mb-0"><?php foreach (['survey_date' => 'Date', 'roof_type' => 'Roof', 'roof_area' => 'Area', 'recommended_kw' => 'Recommended kW', 'structure_height' => 'Structure', 'cable_length' => 'Cable', 'shading' => 'Shading'] as $k => $l): if (! empty($s['data'][$k])): ?><dt class="col-sm-3"><?= $l ?></dt><dd class="col-sm-9"><?= esc((string) $s['data'][$k]) ?></dd><?php endif; endforeach ?></dl>
         <?php endif ?>
 
+    <?php elseif ($key === 'application'): ?>
+        <?php $editable = $active && $canAct; $ast = $s['data']['status'] ?? 'not_applied'; ?>
+        <?php if ($s['status'] === 'pending'): ?><p class="text-muted small mb-2">Starts after the site survey: apply on the PM Surya Ghar portal and update the status here.</p><?php endif ?>
+        <?php if ($s['status'] !== 'pending'): ?><p class="mb-2">Status: <span class="badge <?= $ast === 'completed' ? 'text-bg-success' : ($ast === 'applied' ? 'text-bg-info' : 'text-bg-light border') ?>"><?= esc($wf->applicationStatuses[$ast] ?? $ast) ?></span>
+            <?= ! empty($s['data']['applied_date']) ? '<small class="text-muted ms-2">Applied ' . fdate($s['data']['applied_date']) . '</small>' : '' ?><?= ! empty($s['data']['completed_date']) ? '<small class="text-muted ms-2">Completed ' . fdate($s['data']['completed_date']) . '</small>' : '' ?></p><?php endif ?>
+        <?= view('admin/projects/_files', ['list' => $files['application'] ?? [], 'stageRow' => $s]) ?>
+        <?php if ($editable): ?>
+            <?= view('admin/projects/_upload', ['pid' => $pid, 'stage' => 'application', 'labels' => ['application_ack' => 'Application acknowledgement', 'feasibility_approval' => 'Approval / feasibility letter']]) ?>
+            <form method="post" action="<?= site_url('admin/projects/' . $pid . '/stage/application') ?>"><?= csrf_field() ?>
+                <div class="row g-2">
+                    <div class="col-md-3"><label class="form-label small">Application status</label><select name="status" class="form-select form-select-sm"><?= select_options($wf->applicationStatuses, $ast) ?></select></div>
+                    <div class="col-md-3"><label class="form-label small">Application no. (optional)</label><input name="application_no" class="form-control form-control-sm" value="<?= $v($s, 'application_no') ?>"></div>
+                    <div class="col-md-3"><label class="form-label small">Applied on</label><input type="date" name="applied_date" class="form-control form-control-sm" value="<?= $v($s, 'applied_date') ?>"></div>
+                    <div class="col-md-3"><label class="form-label small">Completed on</label><input type="date" name="completed_date" class="form-control form-control-sm" value="<?= $v($s, 'completed_date') ?>"></div>
+                    <div class="col-12"><label class="form-label small">Notes</label><input name="notes" class="form-control form-control-sm" value="<?= esc((string) $s['notes']) ?>"></div>
+                </div>
+                <div class="d-flex gap-2 mt-2"><button name="action" value="save" class="btn btn-sm btn-outline-primary">Save status</button>
+                    <button name="action" value="complete" class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i> Application completed – next stage</button></div>
+            </form>
+        <?php elseif (! empty($s['data']['application_no'])): ?><p class="small mb-0">Application no. <?= $v($s, 'application_no') ?></p><?php endif ?>
+
+    <?php elseif ($key === 'payment'): ?>
+        <?php $editable = $active && $canAct; $fm = $invoice['finance_mode'] ?? ''; $bal = $invoice ? (float) $invoice['total'] - (float) $invoice['amount_paid'] : 0; ?>
+        <?php if ($s['status'] === 'pending'): ?><p class="text-muted small mb-2">Delivery and installation wait for this: the full amount received (cash) or the loan sanctioned.</p><?php endif ?>
+        <?php if ($invoice): ?>
+        <dl class="row small mb-2">
+            <dt class="col-sm-3">Payment mode</dt><dd class="col-sm-9"><?= $fm === 'loan' ? '<i class="bi bi-bank"></i> Bank loan' . ($invoice['loan_bank'] ? ' – ' . esc($invoice['loan_bank']) : '') . ($invoice['loan_amount'] ? ' (' . money($invoice['loan_amount']) . ')' : '') : ($fm === 'cash' ? 'Cash / self-funded' : '<span class="text-danger">Not set – <a href="' . site_url('admin/invoices/' . $invoice['id']) . '">set it on the invoice</a></span>') ?></dd>
+            <dt class="col-sm-3">Invoice</dt><dd class="col-sm-9"><?= money($invoice['total']) ?> · paid <strong class="text-success"><?= money($invoice['amount_paid']) ?></strong><?= $bal > 0.001 ? ' · balance <strong class="text-danger">' . money($bal) . '</strong>' : ' · <span class="text-success">fully paid</span>' ?>
+                <?php if (can('payments.manage') && $bal > 0.001): ?><a href="<?= site_url('admin/invoices/' . $invoice['id'] . '#payments') ?>" class="ms-2">Record payment</a><?php endif ?></dd>
+        </dl>
+        <?php endif ?>
+        <?php if ($fm === 'loan' && ($editable || ! empty($s['data']['sanction_date']))): ?>
+        <form method="post" action="<?= site_url('admin/projects/' . $pid . '/stage/payment') ?>"><?= csrf_field() ?>
+            <div class="row g-2">
+                <div class="col-md-4"><label class="form-label small">Loan sanction no.</label><input name="sanction_no" class="form-control form-control-sm" value="<?= $v($s, 'sanction_no') ?>" <?= $editable ? '' : 'disabled' ?>></div>
+                <div class="col-md-4"><label class="form-label small">Sanctioned on *</label><input type="date" name="sanction_date" class="form-control form-control-sm" value="<?= $v($s, 'sanction_date') ?>" <?= $editable ? '' : 'disabled' ?>></div>
+                <div class="col-md-4"><label class="form-label small">Sanctioned amount (₹)</label><input type="number" step="0.01" name="sanction_amount" class="form-control form-control-sm" value="<?= $v($s, 'sanction_amount', (string) ($invoice['loan_amount'] ?? '')) ?>" <?= $editable ? '' : 'disabled' ?>></div>
+            </div>
+            <?php if ($editable): ?><div class="d-flex gap-2 mt-2"><button name="action" value="save" class="btn btn-sm btn-outline-primary">Save</button>
+                <button name="action" value="complete" class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i> Loan sanctioned – start dispatch</button></div><?php endif ?>
+        </form>
+        <?php elseif ($editable): ?>
+            <form method="post" action="<?= site_url('admin/projects/' . $pid . '/stage/payment') ?>"><?= csrf_field() ?>
+                <button name="action" value="complete" class="btn btn-sm btn-success" <?= $bal > 0.001 ? 'disabled title="Record the full payment first"' : '' ?>><i class="bi bi-check-lg"></i> Payment received – start dispatch</button>
+                <small class="text-muted ms-2">Closes by itself when the full amount is recorded on the invoice.</small></form>
+        <?php endif ?>
+
     <?php elseif ($key === 'dispatch'): ?>
         <?php if ($dispatches): ?><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Dispatch</th><th>Status</th><th>Vehicle</th><th>Dispatched</th><th>Delivered</th></tr></thead><tbody>
             <?php foreach ($dispatches as $d): ?><tr><td><a href="<?= site_url('admin/dispatches/' . $d['id']) ?>"><?= esc($d['dispatch_no']) ?></a></td><td><?= status_badge($d['status']) ?></td><td><?= esc((string) $d['vehicle_no']) ?></td><td><?= fdate($d['dispatched_at'], true) ?></td><td><?= fdate($d['delivered_at'], true) ?></td></tr><?php endforeach ?>
         </tbody></table></div><?php endif ?>
         <?php if (in_array($s['status'], ['active', 'done'], true) && $p['status'] === 'active' && can('dispatch.manage')): ?>
             <a href="<?= site_url('admin/projects/' . $pid . '/dispatch') ?>" class="btn btn-sm btn-primary"><i class="bi bi-list-check"></i> <?= $dispatches ? 'Prepare another dispatch list' : 'Prepare dispatch list from kit' ?></a>
-        <?php elseif ($s['status'] === 'pending'): ?><p class="text-muted small mb-0">Starts after the site survey is approved.</p><?php endif ?>
+        <?php elseif ($s['status'] === 'pending'): ?><p class="text-muted small mb-0">Starts after the earlier stages are completed.</p><?php endif ?>
         <?php if ($active && $canAct && array_filter($dispatches, static fn ($d) => in_array($d['status'], ['dispatched', 'delivered'], true))): ?>
             <form method="post" action="<?= site_url('admin/projects/' . $pid . '/stage/dispatch') ?>" class="mt-2"><?= csrf_field() ?>
                 <button name="action" value="complete" class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i> Complete dispatch stage</button></form>
@@ -174,6 +230,13 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
                 <div class="col-md-3"><label class="form-label small">DCR date</label><input type="date" name="dcr_date" class="form-control form-control-sm" value="<?= $v($s, 'dcr_date') ?>" <?= $editable ? '' : 'disabled' ?>></div>
                 <div class="col-md-3"><label class="form-label small">Installation submission / portal ref. *</label><input name="submission_ref" class="form-control form-control-sm" value="<?= $v($s, 'submission_ref') ?>" <?= $editable ? '' : 'disabled' ?>></div>
                 <div class="col-md-3"><label class="form-label small">Submitted on</label><input type="date" name="submission_date" class="form-control form-control-sm" value="<?= $v($s, 'submission_date', date('Y-m-d')) ?>" <?= $editable ? '' : 'disabled' ?>></div>
+                <?php
+                    $inst = array_values(array_filter($stages, static fn ($x) => $x['stage'] === 'installation'))[0]['data'] ?? [];
+                    $dcrPanels = $s['data']['panel_serials'] ?? '' ?: implode("\n", \App\Libraries\InvoiceFormat::serialList((string) (($inst['panel_serials'] ?? '') ?: implode("\n", $panelSerial ?? []))));
+                    $dcrInv    = $s['data']['inverter_serial'] ?? '' ?: (string) (($inst['inverter_serial'] ?? '') ?: implode(', ', $invSerial ?? []));
+                ?>
+                <div class="col-md-6"><label class="form-label small">Panel serial numbers * (one per line – printed on the invoice)</label><textarea name="panel_serials" rows="4" class="form-control form-control-sm" <?= $editable ? '' : 'disabled' ?>><?= esc($dcrPanels) ?></textarea></div>
+                <div class="col-md-6"><label class="form-label small">Inverter serial number * (printed on the invoice)</label><input name="inverter_serial" class="form-control form-control-sm" value="<?= esc($dcrInv) ?>" <?= $editable ? '' : 'disabled' ?>></div>
                 <div class="col-12"><label class="form-label small">Notes</label><input name="notes" class="form-control form-control-sm" value="<?= esc((string) $s['notes']) ?>" <?= $editable ? '' : 'disabled' ?>></div>
             </div>
             <?php if ($editable): ?><div class="d-flex gap-2 mt-2"><button name="action" value="save" class="btn btn-sm btn-outline-primary">Save</button>

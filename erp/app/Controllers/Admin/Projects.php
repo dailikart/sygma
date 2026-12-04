@@ -152,11 +152,40 @@ class Projects extends AdminController
 
                 return $d;
 
+            case 'application':
+                $d = $pick(['status', 'application_no', 'applied_date', 'completed_date']);
+                foreach ($d as $k => $v) { // a field not on the form keeps what was saved
+                    if (! array_key_exists($k, $p)) {
+                        $d[$k] = $current[$k] ?? $v;
+                    }
+                }
+                if (($p['action'] ?? '') === 'complete') {
+                    $d['status'] = 'completed';
+                }
+                if (! array_key_exists((string) $d['status'], config('Workflow')->applicationStatuses)) {
+                    $d['status'] = $current['status'] ?? 'not_applied';
+                }
+                if ($d['status'] !== 'not_applied' && ($d['applied_date'] ?? '') === '') {
+                    $d['applied_date'] = $current['applied_date'] ?? date('Y-m-d');
+                }
+                if ($d['status'] === 'completed' && ($d['completed_date'] ?? '') === '') {
+                    $d['completed_date'] = date('Y-m-d');
+                }
+
+                return $d;
+
+            case 'payment':
+                return $pick(['sanction_no', 'sanction_date', 'sanction_amount']);
+
             case 'installation':
                 return $pick(['installation_date', 'inverter_make', 'inverter_serial', 'panel_make', 'panel_count', 'panel_serials']);
 
             case 'dcr':
-                return $pick(['dcr_number', 'dcr_date', 'submission_ref', 'submission_date']);
+                $d = $pick(['dcr_number', 'dcr_date', 'submission_ref', 'submission_date', 'panel_serials', 'inverter_serial']);
+                $d['panel_serials']   = implode("\n", \App\Libraries\InvoiceFormat::serialList((string) $d['panel_serials']));
+                $d['inverter_serial'] = implode(', ', \App\Libraries\InvoiceFormat::serialList((string) $d['inverter_serial']));
+
+                return $d;
 
             case 'eb_process':
                 $steps   = $current['steps'] ?? [];
@@ -203,6 +232,14 @@ class Projects extends AdminController
         if ($stage === 'survey') {
             Messenger::customer('survey_approved', $customer, $vars, 'Site survey approved – ' . $project['project_no'],
                 "Dear {$customer['name']},\n\nYour site survey is complete and approved. We will now prepare the material for installation.", false);
+        }
+        if ($stage === 'application') {
+            // The EB / net-meter stage starts with this application: number filled, first step ticked.
+            if (($eb = Workflow::stage((int) $project['id'], 'eb_process')) && $eb['status'] !== 'done') {
+                $steps = $eb['data']['steps'] ?? [];
+                $steps['acknowledgement'] ??= $data['completed_date'] ?: date('Y-m-d');
+                Workflow::save((int) $project['id'], 'eb_process', ['steps' => $steps, 'application_no' => ($eb['data']['application_no'] ?? '') ?: (string) $data['application_no']]);
+            }
         }
         if ($stage === 'installation') {
             Messenger::customer('installation_completed', $customer, $vars, 'Installation completed – ' . $project['project_no'],
@@ -333,6 +370,63 @@ class Projects extends AdminController
         Workflow::log('project', (int) $p['id'], 'deleted', 'Project ' . $p['project_no'] . ' deleted');
 
         return redirect()->to('admin/projects')->with('message', 'Project ' . $p['project_no'] . ' deleted. Its invoice is kept.');
+    }
+
+    /** Open project → product sale (B2B resale): only material dispatch remains. */
+    public function productSale($id)
+    {
+        $this->requirePermission('projects.manage');
+        $p = $this->findOr404('projects', $id);
+        if (! in_array($p['status'], ['active', 'on_hold'], true)) {
+            return $this->back('Only an open project can be changed.');
+        }
+        $db = db_connect();
+        $db->transException(true)->transStart();
+        Workflow::makeProductSale((int) $p['id']);
+        $db->transComplete();
+        $now = $db->table('projects')->select('status')->where('id', $p['id'])->get()->getRow()->status;
+
+        return redirect()->to('admin/projects/' . $p['id'])->with('message', $now === 'completed'
+            ? 'Changed to a product sale. The material is already dispatched, so the project is completed.'
+            : 'Changed to a product sale: only material dispatch remains.');
+    }
+
+    /** Work completion certificate (bank-loan customers): check / correct the details, then print. */
+    public function completion($id)
+    {
+        $this->requirePermission('projects.view', 'projects.manage', 'eb.update', 'installation.update');
+        $p = $this->findOr404('projects', $id);
+        if (Workflow::isProductSale((int) $p['id'])) {
+            return $this->back('A product-sale project has no installation to certify.');
+        }
+        if ($this->request->getMethod() === 'POST') {
+            if (! can('projects.manage') && ! can('eb.update') && ! can('installation.update')) {
+                throw new \App\Exceptions\ForbiddenException();
+            }
+            $d = \App\Libraries\CompletionCert::fromPost($this->request->getPost());
+            db_connect()->table('projects')->where('id', $p['id'])->update(['completion_cert' => json_encode($d), 'updated_at' => date('Y-m-d H:i:s')]);
+            Workflow::log('project', (int) $p['id'], 'completion_cert', 'Work completion certificate saved');
+
+            return redirect()->to('admin/projects/' . $p['id'] . '/completion' . ($this->request->getPost('print') ? '?print=1' : ''))->with('message', 'Certificate details saved.');
+        }
+        $db  = db_connect();
+        $inv = $p['invoice_id'] ? $db->table('invoices')->select('invoice_no, finance_mode, loan_bank')->where('id', $p['invoice_id'])->get()->getRowArray() : null;
+
+        return $this->render('projects/completion', ['p' => $p, 'd' => \App\Libraries\CompletionCert::data($p), 'inv' => $inv,
+            'saved' => (bool) $p['completion_cert'], 'installed' => (Workflow::stage((int) $p['id'], 'installation')['status'] ?? '') === 'done' || $p['status'] === 'completed']);
+    }
+
+    public function completionPdf($id)
+    {
+        $this->requirePermission('projects.view', 'projects.manage', 'eb.update', 'installation.update');
+        $p = $this->findOr404('projects', $id);
+        if (Workflow::isProductSale((int) $p['id'])) {
+            return $this->back('A product-sale project has no installation to certify.');
+        }
+        $d    = \App\Libraries\CompletionCert::data($p);
+        $land = ($this->request->getGet('orientation') ?: $d['orientation']) === 'landscape';
+        Workflow::log('project', (int) $p['id'], 'completion_cert', 'Work completion certificate printed');
+        \App\Libraries\Pdf::stream('pdf/completion_certificate', ['d' => $d, 'p' => $p, 'landscape' => $land], 'Completion-Certificate-' . str_replace('/', '-', $p['project_no']), (bool) $this->request->getGet('download'), $land ? 'A4-L' : 'A4');
     }
 
     /** Opens WhatsApp with the customer's status link. */

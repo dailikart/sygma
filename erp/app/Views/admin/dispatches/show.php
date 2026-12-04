@@ -15,7 +15,7 @@
 <div class="col-lg-8"><div class="card"><div class="card-body">
     <div class="row small mb-3"><div class="col-sm-6"><strong><?= esc($customer['name']) ?></strong><br><?= esc((string) $project['site_address']) ?><br><a href="tel:<?= esc((string) $customer['phone']) ?>"><?= esc((string) $customer['phone']) ?></a></div>
         <div class="col-sm-6 text-sm-end">From: <strong><?= esc($location['name']) ?></strong><br>System: <?= qty($project['capacity_kw']) ?> kW<?= $d['vehicle_no'] ? '<br>Vehicle: ' . esc($d['vehicle_no']) : '' ?><?= $d['driver_name'] ? '<br>Driver: ' . esc($d['driver_name']) : '' ?><?= ! empty($d['dispatched_through']) ? '<br>Through: ' . esc($d['dispatched_through']) : '' ?><?= ! empty($d['destination']) ? '<br>Destination: ' . esc($d['destination']) : '' ?></div></div>
-    <?php $serialEdit = $d['status'] !== 'delivered' && can('dispatch.manage'); ?>
+    <?php $serialEdit = can('dispatch.manage'); ?>
     <form method="post" action="<?= site_url('admin/dispatches/' . $d['id'] . '/serials') ?>" id="serialForm"><?= csrf_field() ?>
     <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>#</th><th>Item</th><th>Category</th><th class="text-end">Qty</th><?= $d['status'] === 'draft' ? '<th class="text-end">In store</th>' : '' ?><th style="min-width:180px">Serial no(s)</th></tr></thead><tbody>
     <?php foreach ($lines as $n => $l): $have = $balances[$l['item_id']][$d['location_id']] ?? 0; ?>
@@ -25,7 +25,7 @@
                 <?php else: ?><small style="white-space:pre-line"><?= esc((string) $l['serial_nos']) ?></small><?php endif ?></td></tr>
     <?php endforeach ?>
     </tbody></table></div>
-    <?php if ($serialEdit): ?><button class="btn btn-sm btn-outline-primary">Save serial numbers</button> <small class="text-muted">One per line. Inverter serial numbers fill the installation form automatically.</small><?php endif ?>
+    <?php if ($serialEdit): ?><button class="btn btn-sm btn-outline-primary">Save serial numbers</button> <small class="text-muted">One per line. You can add or correct them after dispatch too. They print on the tax invoice and the completion certificate; inverter serial numbers fill the installation form.</small><?php endif ?>
     </form>
     <?php if ($taken): $names = array_column($lines, 'name', 'item_id'); ?>
     <h3 class="h6 mt-2"><i class="bi bi-diagram-3"></i> Taken from (oldest stock first)</h3>

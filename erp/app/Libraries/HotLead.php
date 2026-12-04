@@ -24,7 +24,9 @@ class HotLead
                 'detail' => mb_substr($detail, 0, 255), 'created_at' => $now]);
             $users = array_values(array_unique(array_filter(array_map('intval', $notify))));
             $title = '🔥 ' . $detail;
-            $users ? Notifier::users($users, $title, 'Good time to call.', $link) : Notifier::role('marketing', $title, 'Good time to call.', $link);
+            if (Features::on('automation.hot_leads')) { // on the timeline always; the pop-up alert is a plan feature
+                $users ? Notifier::users($users, $title, 'Good time to call.', $link) : Notifier::role('marketing', $title, 'Good time to call.', $link);
+            }
         } catch (\Throwable $e) {
             log_message('error', 'HotLead: ' . $e->getMessage());
         }

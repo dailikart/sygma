@@ -1033,6 +1033,16 @@ eq "Remind now sends another reminder" "$(q "select reminders_sent from invoices
 mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE invoices SET due_date = CURDATE() - INTERVAL 5 DAY WHERE id=$PINV" 2>/dev/null
 has "overdue invoices shown as overdue" "$(curl -s -b "$A" "$B/admin/payments-due?show=overdue")" "5 days overdue"
 has "WhatsApp template event payment_due available" "$(curl -s -b "$A" "$B/admin/whatsapp-templates/new")" "payment_due"
+# plan without "Automatic messages": nothing goes out by itself, staff still send by hand
+sparkc features off automation >/dev/null 2>&1
+mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE invoices SET due_date = CURDATE() + INTERVAL 3 DAY, reminded_on = NULL WHERE id=$PINV" 2>/dev/null
+has "automatic messages off: daily reminder job sends nothing" "$(sparkc payments:remind 2>&1)" "not in your plan"
+r=$(post "$A" admin/payments-due "admin/payments-due/$PINV/remind")
+eq "…Remind now still works" "$(q "select reminders_sent from invoices where id=$PINV")" "3"
+ML0=$(q "select count(*) from message_log where event='service_ticket_created'")
+post "$A" "admin/service/new?customer=1&project=1" admin/service -F customer_id=1 -F project_id=1 -F category=other -F priority=normal -F reported_via=phone -F description="Plan test" >/dev/null
+eq "…no automatic message for a new complaint" "$(q "select count(*) from message_log where event='service_ticket_created'")" "$ML0"
+sparkc features on automation >/dev/null 2>&1
 
 section "3D full-house view"
 ED=$(curl -s -b "$A" "$B/admin/designs/new"); has "designer has the House & equipment switch" "$ED" 'id="houseOn"'; has "…power flow, labels, LA zone, present" "$ED" 'id="btnPresent"'; has "…house module in the import map" "$ED" '"sygma/house-kit"'

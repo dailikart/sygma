@@ -396,7 +396,7 @@ class Quotations extends AdminController
             'party_name' => trim($p['party_name']), 'party_phone' => trim((string) ($p['party_phone'] ?? '')) ?: null,
             'party_email' => trim((string) ($p['party_email'] ?? '')) ?: null, 'party_address' => trim((string) ($p['party_address'] ?? '')) ?: null,
             'party_city' => trim((string) ($p['party_city'] ?? '')) ?: null, 'party_state' => trim((string) ($p['party_state'] ?? '')) ?: (string) setting('Solar.companyState'),
-            'customer_type' => $p['customer_type'], 'quote_date' => $p['quote_date'], 'valid_until' => ($p['valid_until'] ?? '') ?: null,
+            'customer_type' => customer_type($p['customer_type']), 'quote_date' => $p['quote_date'], 'valid_until' => ($p['valid_until'] ?? '') ?: null,
             'subsidy_type' => $p['subsidy_type'], 'installation_type_id' => ($p['installation_type_id'] ?? '') ?: null,
             'capacity_kw' => (float) $p['capacity_kw'], 'kit_id' => ((int) ($p['kit_id'] ?? 0)) ?: null,
             'gst_type' => Tax::gstType(trim((string) ($p['party_state'] ?? '')) ?: (string) setting('Solar.companyState')),

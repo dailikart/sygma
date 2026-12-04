@@ -47,6 +47,7 @@ class Customers extends AdminController
             $data[$f] = $v === '' ? null : $v;
         }
         $data['gstin'] = $data['gstin'] ? strtoupper($data['gstin']) : null;
+        $data['type']  = customer_type($data['type']);
         $data += eb_charges_input($p);
 
         $db  = db_connect();

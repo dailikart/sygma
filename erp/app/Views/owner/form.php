@@ -54,7 +54,12 @@ $state = \App\Controllers\Owner::class;
     <div class="row g-2">
         <div class="col-md-4"><label class="form-label small">Status</label><select name="status" class="form-select">
             <?php foreach (['active' => 'Active', 'trial' => 'Trial'] + ($new ? [] : ['suspended' => 'Suspended (on hold)']) as $k => $l): ?><option value="<?= $k ?>" <?= old('status', $c['status'] ?? 'active') === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach ?></select></div>
-        <div class="col-md-4"><label class="form-label small">Plan name</label><input name="plan" class="form-control" value="<?= $v('plan') ?>" placeholder="e.g. Standard"></div>
+        <?php $plans = \App\Libraries\Features::plans(); $curPlan = (string) old('plan', $c['plan'] ?? $pre['plan'] ?? ''); $planOpts = ['' => 'Custom (set modules below)'];
+            foreach ($plans as $pk => $pp) { $planOpts[$pp['title']] = $pp['title'] . ' – ' . ($pp['users'] ? $pp['users'] . ' users' : 'unlimited users'); }
+            if ($curPlan !== '' && ! isset($planOpts[$curPlan])) { $planOpts[$curPlan] = $curPlan . ' (old name)'; }
+            $planJs = []; foreach ($plans as $pp) { $planJs[$pp['title']] = ['off' => \App\Libraries\Features::withDependants($pp['off']), 'users' => $pp['users']]; } ?>
+        <div class="col-md-4"><label class="form-label small">Plan</label><select name="plan" id="planSel" class="form-select"><?php foreach ($planOpts as $pv => $pl): ?><option value="<?= esc($pv) ?>" <?= $curPlan === (string) $pv ? 'selected' : '' ?>><?= esc($pl) ?></option><?php endforeach ?></select>
+            <div class="form-text">Choosing a plan sets the modules and the user limit below; you can still change single modules.</div></div>
         <div class="col-md-4"><label class="form-label small">Paid until</label><input type="date" name="expires_on" class="form-control" value="<?= $v('expires_on') ?>"><div class="form-text">Blank = no end date. After it, the company sees "Subscription ended".</div></div>
         <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="is_demo" value="1" id="isDemo" <?= old('is_demo', $c['is_demo'] ?? 0) ? 'checked' : '' ?>
             data-confirm-on="<?= empty($c['is_demo']) ? '1' : '' ?>"><label class="form-check-label" for="isDemo"><b>Demo company</b> — loads the sample data (leads, quotations, projects, stock, payroll…) and resets it <b>every night</b>, with today's dates. Users, roles and settings are view-only inside it.
@@ -200,5 +205,23 @@ const code = document.getElementById('code'), dom = document.getElementById('dom
 dom.addEventListener('input', () => touched = true);
 code.addEventListener('input', () => { code.value = code.value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (! touched) dom.value = code.value ? code.value + '.<?= esc($base, 'js') ?>' : ''; });
 <?php endif ?>
+</script>
+<script>
+(() => {
+    const plans = <?= json_encode($planJs) ?>, sel = document.getElementById('planSel');
+    if (!sel) return;
+    sel.addEventListener('change', () => {
+        const p = plans[sel.value];
+        if (!p) return;
+        document.querySelectorAll('input[name^="on["]').forEach(cb => {
+            const key = cb.name.slice(3, -1);
+            if (key.endsWith('.b2b')) return; // B2B / B2C only is a company choice, not a plan
+            cb.checked = !p.off.includes(key);
+        });
+        const mu = document.querySelector('input[name="max_users"]');
+        if (mu) mu.value = p.users ?? '';
+    });
+    if (<?= $new ? 'true' : 'false' ?>) sel.dispatchEvent(new Event('change')); // new company from a quotation: start from its plan
+})();
 </script>
 <?= $this->endSection() ?>

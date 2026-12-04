@@ -49,7 +49,7 @@ class LeadInbox
             'name' => mb_substr($name, 0, 150), 'phone' => $phone !== '' ? $phone : null,
             'email' => filter_var(trim((string) ($f['email'] ?? '')), FILTER_VALIDATE_EMAIL) ?: null,
             'address' => trim((string) ($f['address'] ?? '')) ?: null, 'city' => trim((string) ($f['city'] ?? '')) ?: null,
-            'source' => $source, 'external_ref' => $ref, 'campaign' => mb_substr(trim((string) ($f['campaign'] ?? $f['title'] ?? '')), 0, 190) ?: null, 'customer_type' => $company !== '' ? 'b2b' : 'b2c',
+            'source' => $source, 'external_ref' => $ref, 'campaign' => mb_substr(trim((string) ($f['campaign'] ?? $f['title'] ?? '')), 0, 190) ?: null, 'customer_type' => customer_type($company !== '' ? 'b2b' : 'b2c'),
             'required_kw' => $kw > 0 && $kw < 10000 ? $kw : 0, 'monthly_bill' => 0, 'status' => 'new',
             'next_followup_date' => date('Y-m-d'), 'notes' => mb_substr(trim($note), 0, 2000) ?: null,
             'created_by' => null, 'created_at' => $now, 'updated_at' => $now,

@@ -123,7 +123,7 @@ eq "A's session cookie replayed at B does not log in" "$(curl -s "${RES[@]}" -b 
 
 section "Modules per company"
 eq "A: AMC switched off → back to dashboard" "$(c "$W/a" -o /dev/null -w '%{http_code}' "$SA/admin/amc")" "302"
-has "…with a note" "$(get "$W/a" "$SA/admin")" "not enabled for your company"
+has "…with a note" "$(get "$W/a" "$SA/admin")" "is not in your plan"
 eq "B: AMC on" "$(code "$W/b" "$SB/admin/amc")" "200"
 eq "B: 3D designs off, A: on" "$(c "$W/b" -o /dev/null -w '%{http_code}' "$SB/admin/designs")|$(code "$W/a" "$SA/admin/designs")" "302|200"
 eq "company admins cannot manage modules themselves" "$(code "$W/a" "$SA/admin/features")" "403"
@@ -132,6 +132,25 @@ has "company page shows usage" "$CF" "Active users"; has "…and warns that the 
 r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID" -F name="Moon B Solar" -F domain=moonb.test -F status=trial -F max_users=1 \
   -F 'on[leads]=1' -F 'on[quotations]=1' -F 'on[design]=1' -F 'on[projects]=1' -F 'on[inventory]=1' -F 'on[purchase]=1' -F 'on[accounts]=1' -F 'on[amc]=1')
 eq "owner switches designs on for B" "$(code "$W/b" "$SB/admin/designs")" "200"
+
+section "Plans: Basic / Business / Pro, locked items, B2C-only"
+has "owner form offers the plans" "$(get "$OJ" "$O/owner/companies/$BID")" "Basic – 3 users"
+BASIC=(); for k in leads quotations invoices projects projects.payment projects.eb projects.subsidy inventory purchase accounts; do BASIC+=(-F "on[$k]=1"); done
+r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID" -F name="Moon B Solar" -F domain=moonb.test -F status=trial -F max_users=1 -F plan=Basic "${BASIC[@]}")
+eq "plan saved" "$(q "select plan from saas_companies where id=$BID")" "Basic"
+eq "Basic: income & expenses open, full accounts locked" "$(code "$W/b" "$SB/admin/incomes")|$(c "$W/b" -o /dev/null -w '%{http_code}' "$SB/admin/accounts/day-book")" "200|302"
+has "…note names the plan that has it" "$(get "$W/b" "$SB/admin")" "Full accounts is not in your plan – it comes with the Business plan"
+eq "Basic: purchase bills open, purchase orders locked" "$(code "$W/b" "$SB/admin/purchases")|$(c "$W/b" -o /dev/null -w '%{http_code}' "$SB/admin/purchase-orders")" "200|302"
+BM=$(get "$W/b" "$SB/admin")
+has "admin sees locked items with a lock" "$BM" "admin/plan?f=accounts.full"; has "…also whole modules (payroll)" "$BM" "admin/plan?f=payroll"
+PL=$(get "$W/b" "$SB/admin/plan?f=payroll")
+has "Your Plan page: current plan" "$PL" "Your plan</span>"; has "…the locked feature and its plan" "$PL" "comes with the <strong>Business</strong> plan"
+has "B2B off: customer type hidden on the lead form" "$(get "$W/b" "$SB/admin/leads/new")" "d-none\"><label class=\"form-label\">Customer type"
+r=$(post "$W/b" "$SB/admin/leads/new" "$SB/admin/leads/save" -F name="Factory Lead" -F phone=9000011122 -F customer_type=b2b -F required_kw=10)
+eq "…a B2B lead posted anyway is saved as B2C" "$(q "select customer_type from t_moonb_leads where phone='9000011122'")" "b2c"
+r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID" -F name="Moon B Solar" -F domain=moonb.test -F status=trial -F max_users=1 -F plan= \
+  -F 'on[leads]=1' -F 'on[leads.b2b]=1' -F 'on[quotations]=1' -F 'on[design]=1' -F 'on[projects]=1' -F 'on[inventory]=1' -F 'on[purchase]=1' -F 'on[purchase.orders]=1' -F 'on[accounts]=1' -F 'on[accounts.full]=1' -F 'on[amc]=1')
+eq "custom again: day book and purchase orders open" "$(code "$W/b" "$SB/admin/accounts/day-book")|$(code "$W/b" "$SB/admin/purchase-orders")" "200|200"
 
 section "Plan limits, suspend, expiry"
 r=$(post "$W/b" "$SB/admin/users/new" "$SB/admin/users/save" -F username=extra -F email=extra@moonb.test -F password='Passw0rd!x' -F 'roles[]=marketing')

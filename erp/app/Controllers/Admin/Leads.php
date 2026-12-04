@@ -99,7 +99,7 @@ class Leads extends AdminController
         $data = [
             'name' => trim($p['name']), 'phone' => trim($p['phone']), 'email' => ($p['email'] ?? '') ?: null,
             'address' => ($p['address'] ?? '') ?: null, 'city' => ($p['city'] ?? '') ?: null, 'source' => ($p['source'] ?? '') ?: null,
-            'customer_type' => $p['customer_type'], 'required_kw' => (float) $p['required_kw'],
+            'customer_type' => customer_type($p['customer_type']), 'required_kw' => (float) $p['required_kw'],
             'monthly_bill' => (float) $p['monthly_bill'], 'assigned_to' => ($p['assigned_to'] ?? '') ?: null,
             'next_followup_date' => ($p['next_followup_date'] ?? '') ?: null, 'notes' => ($p['notes'] ?? '') ?: null,
         ];
@@ -196,7 +196,7 @@ class Leads extends AdminController
         if ($lead['customer_id']) {
             return redirect()->to('admin/customers/' . $lead['customer_id']);
         }
-        $type = in_array($this->request->getPost('type'), ['b2b', 'b2c'], true) ? $this->request->getPost('type') : $lead['customer_type'];
+        $type = customer_type(in_array($this->request->getPost('type'), ['b2b', 'b2c'], true) ? $this->request->getPost('type') : $lead['customer_type']);
 
         $db  = db_connect();
         $now = date('Y-m-d H:i:s');

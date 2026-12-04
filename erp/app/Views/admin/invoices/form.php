@@ -62,12 +62,14 @@
     <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="email_invoice" value="1" id="ei" <?= old('email_invoice') ? 'checked' : '' ?>>
         <label class="form-check-label" for="ei"><i class="bi bi-envelope"></i> Email this invoice (PDF) to the customer</label></div>
     <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="create_project" value="1" id="cp" checked>
-        <label class="form-check-label" for="cp">Start the installation project, or for a product sale take the items out of the store</label></div>
+        <label class="form-check-label" for="cp"><?= b2b_on() ? 'Start the installation project, or for a product sale take the items out of the store' : 'Start the installation project' ?></label></div>
+    <?php if (b2b_on()): ?>
     <div class="row g-2 mt-1 ms-3" style="max-width:760px">
         <div class="col-md-7"><select name="project_kind" id="project_kind" class="form-select form-select-sm" aria-label="Sale type"><?= select_options(config('Workflow')->projectKinds, old('project_kind') ?? '') ?></select></div>
         <div class="col-md-5"><select name="stock_location_id" class="form-select form-select-sm" aria-label="Store for a product sale" title="Product sale: the items leave this store"><?= select_options(options('locations'), old('stock_location_id') ?? '') ?></select></div>
         <div class="col-12 form-text">Installation: site survey → application → payment → dispatch → delivery → installation → EB → subsidy. Product sale (B2B: structure, inverter, earthing…): no project or status follow-up; the invoice completes it and the items leave the chosen store. Type your own B2B rates in the lines.</div>
     </div>
+    <?php endif ?>
     <?php endif ?>
 </div>
 <button class="btn btn-primary"><?= $inv ? 'Save changes' : 'Save invoice' ?></button> <a href="<?= site_url($inv ? 'admin/invoices/' . $inv['id'] : 'admin/invoices') ?>" class="btn btn-light">Cancel</a>

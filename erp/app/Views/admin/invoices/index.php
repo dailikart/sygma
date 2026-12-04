@@ -9,7 +9,7 @@
         <select name="status" class="form-select form-select-sm"><?= select_options(['unpaid' => 'Unpaid / partial', 'paid' => 'Paid', 'cancelled' => 'Cancelled'], service('request')->getGet('status'), 'All statuses') ?></select>
         <select name="subsidy" class="form-select form-select-sm"><?= select_options(['subsidy' => 'Subsidy', 'non_subsidy' => 'Non-subsidy'], service('request')->getGet('subsidy'), 'Subsidy: all') ?></select>
         <select name="finance" class="form-select form-select-sm"><?= select_options(['cash' => 'Cash', 'loan' => 'Bank loan', 'none' => 'Not decided'], service('request')->getGet('finance'), 'Payment mode: all') ?></select>
-        <select name="type" class="form-select form-select-sm"><?= select_options(['b2c' => 'B2C', 'b2b' => 'B2B'], service('request')->getGet('type'), 'B2B / B2C') ?></select>
+<?php if (b2b_on()): ?><select name="type" class="form-select form-select-sm"><?= select_options(['b2c' => 'B2C', 'b2b' => 'B2B'], service('request')->getGet('type'), 'B2B / B2C') ?></select><?php endif ?>
         <button class="btn btn-sm btn-outline-secondary">Filter</button>
     </form>
     <?php if (can('invoices.manage')): ?><a href="<?= site_url('admin/invoices/new') ?>" class="btn btn-primary ms-auto"><i class="bi bi-plus-lg"></i> Create New Invoice</a><?php endif ?>

@@ -24,6 +24,10 @@
     <li><span class="btnname">Save</span>. Switched-off modules leave the menu, dashboard, Settings and Roles &amp; Access, and their pages cannot be opened. <strong>Data is kept</strong>: switching back on brings it all back.</li>
 </ol>
 <?php endif ?>
+<?php if (\App\Libraries\Saas::enabled()): ?>
+<h4>Your Plan</h4>
+<p><span class="path">Administration → Your Plan</span> shows your plan (Basic, Business or Pro), active users against the limit, the paid-until date and what each plan includes. Menu items with a <i class="bi bi-lock-fill"></i> lock are in a bigger plan: click one to see which, then use the phone, WhatsApp or email on the page to upgrade.</p>
+<?php endif ?>
 <h4>Settings</h4>
 <p><span class="path">Administration → Settings</span>: Company (name, address, GSTIN, state, tagline shown on the login page), Appearance (theme, logo, signature, seal), Numbering prefixes, Email (SMTP), AMC reminder days, WhatsApp, Tally ledger names. Click <span class="btnname">Save</span> at the bottom.</p>
 <h4>IndiaMART leads</h4>

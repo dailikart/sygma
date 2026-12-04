@@ -38,7 +38,7 @@
     <form method="post" action="<?= site_url('admin/leads/' . $lead['id'] . '/convert') ?>" class="card card-body mt-3 border-success border">
         <?= csrf_field() ?>
         <h3 class="h6"><i class="bi bi-check-circle text-success"></i> Customer confirmed? Convert to customer</h3>
-        <div class="d-flex gap-2"><select name="type" class="form-select"><?= select_options(['b2c' => 'B2C customer', 'b2b' => 'B2B customer'], $lead['customer_type']) ?></select>
+        <div class="d-flex gap-2"><select name="type" class="form-select<?= b2b_on() ? '' : ' d-none' ?>"><?= select_options(type_options(['b2c' => 'B2C customer', 'b2b' => 'B2B customer']), $lead['customer_type']) ?></select>
             <button class="btn btn-success text-nowrap">Convert</button></div>
     </form>
     <?php endif ?>

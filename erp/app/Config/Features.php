@@ -29,6 +29,30 @@ class Features extends BaseConfig
     /** Saved per company in the settings table: keys that are OFF ("amc", "invoices.loan"). */
     public array $off = [];
 
+    /**
+     * Plans: presets for the owner control panel. Choosing a plan sets the company's
+     * switches to everything except `off`, and the user limit (null = no limit).
+     * Single modules can still be changed afterwards for one company.
+     */
+    public array $plans = [
+        'basic' => [
+            'title' => 'Basic', 'users' => 3,
+            'description' => 'Leads, quotations, invoices and receipts, project workflow, inventory with purchase bills, income and expenses.',
+            'off' => ['leads.indiamart', 'leads.meta', 'leads.google', 'design', 'invoices.loan', 'invoices.einvoice', 'projects.status_page', 'projects.completion',
+                'purchase.orders', 'purchase.returns', 'purchase.payments', 'accounts.full', 'tally', 'payroll', 'amc', 'automation', 'whatsapp', 'map'],
+        ],
+        'business' => [
+            'title' => 'Business', 'users' => 10,
+            'description' => 'Basic plus lead ads, bank loans, e-invoice, status link, completion certificate, full purchase and accounts, Tally, AMC & service, payroll, map.',
+            'off' => ['design', 'automation', 'whatsapp'],
+        ],
+        'pro' => [
+            'title' => 'Pro', 'users' => null,
+            'description' => 'Everything: automatic messages, WhatsApp inbox and auto-replies, hot-lead alerts, 3D roof design.',
+            'off' => [],
+        ],
+    ];
+
     public array $catalogue = [
         'leads' => [
             'title'       => 'Leads & Customers',
@@ -41,6 +65,7 @@ class Features extends BaseConfig
                     'routes' => ['webhooks/meta'], 'settings' => ['Meta (Facebook / Instagram) leads']],
                 'google'    => ['title' => 'Google Ads lead forms', 'description' => 'Leads from Google Ads lead-form webhooks.',
                     'routes' => ['webhooks/google'], 'settings' => ['Google Ads leads']],
+                'b2b'       => ['title' => 'B2B customers', 'description' => 'Business customers with GSTIN, B2B quotations, item-wise invoices and product sales. Off = B2C (home owners) only.'],
             ],
         ],
         'quotations' => [
@@ -79,6 +104,8 @@ class Features extends BaseConfig
                     'requires' => ['projects.eb'], 'permissions' => ['subsidy'], 'routes' => ['admin/reports/subsidy']],
                 'status_page' => ['title' => 'Customer status page', 'description' => 'Private no-login link for the customer to follow the project.',
                     'routes' => ['track', 'admin/projects/*/status-link']],
+                'completion'  => ['title' => 'Work completion certificate', 'description' => 'Completion certificate for bank-loan customers, portrait or landscape.',
+                    'routes' => ['admin/projects/*/completion']],
             ],
         ],
         'inventory' => [
@@ -93,17 +120,26 @@ class Features extends BaseConfig
             'requires'    => ['inventory'],
             'permissions' => ['suppliers', 'purchases'],
             'routes'      => ['admin/suppliers', 'admin/purchase-orders', 'admin/purchases', 'admin/purchase-returns', 'admin/supplier-payments', 'admin/reports/suppliers'],
+            'options'     => [
+                'orders'   => ['title' => 'Purchase orders', 'description' => 'PO to the supplier, then goods received against it.', 'routes' => ['admin/purchase-orders']],
+                'returns'  => ['title' => 'Purchase returns', 'description' => 'Return goods to the supplier (stock out, debit note).', 'routes' => ['admin/purchase-returns']],
+                'payments' => ['title' => 'Supplier payments', 'description' => 'Payments to suppliers against purchase bills, supplier summary.', 'routes' => ['admin/supplier-payments', 'admin/reports/suppliers']],
+            ],
         ],
         'accounts' => [
             'title'       => 'Accounts',
             'description' => 'Income, expenses, journal, ledgers, day book, trial balance, P&L.',
             'permissions' => ['accounts'],
             'routes'      => ['admin/incomes', 'admin/expenses', 'admin/accounts', 'admin/ledgers', 'admin/income-heads', 'admin/expense-heads', 'admin/reports/income-expense'],
+            'options'     => [
+                'full' => ['title' => 'Full accounts', 'description' => 'Journal / contra, day book, ledgers, trial balance and profit & loss. Off = income and expenses only.',
+                    'routes' => ['admin/accounts', 'admin/ledgers']],
+            ],
         ],
         'tally' => [
             'title'       => 'Tally export',
             'description' => 'Ledger masters and vouchers as Tally XML.',
-            'requires'    => ['accounts'],
+            'requires'    => ['accounts.full'],
             'permissions' => ['tally'],
             'routes'      => ['admin/tally'],
             'settings'    => ['Tally ledger names'],
@@ -127,6 +163,14 @@ class Features extends BaseConfig
             'description' => 'Automatic WhatsApp messages to customers (WeBase Cloud API).',
             'routes'      => ['admin/whatsapp-templates', 'admin/whatsapp'],
             'settings'    => ['WhatsApp (WeBase Cloud API)', 'WhatsApp Cloud API (Meta)', 'WhatsApp auto-replies'],
+        ],
+        'automation' => [
+            'title'       => 'Automatic messages',
+            'description' => 'Messages sent by themselves: project stage updates, service tickets, AMC visit and payment-due reminders. Without it staff still send quotations, invoices and receipts with a click.',
+            'settings'    => ['Payment reminders'],
+            'options'     => [
+                'hot_leads' => ['title' => 'Hot-lead alerts', 'description' => 'Pop-up to the salesperson when a customer opens the quotation or status link.'],
+            ],
         ],
         'map' => [
             'title'       => 'Map & routes',

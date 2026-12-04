@@ -114,6 +114,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('maintenance', 'Maintenance::index');
     $routes->post('maintenance/migrate', 'Maintenance::migrate');
     $routes->post('demo-data/reset', 'Maintenance::resetDemo');
+    $routes->get('plan', 'Plan::index');
     $routes->get('features', 'Features::index');
     $routes->post('features', 'Features::save');
     $routes->post('indiamart/pull', 'IndiaMartAdmin::pull');

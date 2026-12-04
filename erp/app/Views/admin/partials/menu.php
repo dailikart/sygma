@@ -89,6 +89,7 @@ $menu = [
         ['Message Log', 'admin/message-log', ['settings.manage']],
         ['Database Updates', 'admin/maintenance', ['settings.manage']],
         ['Modules & Options', 'admin/features', ['settings.manage']],
+        ['Your Plan', 'admin/plan', ['settings.manage']],
     ]],
     ['User Manual', 'admin/manual', 'bi-book', []],
 ];
@@ -98,6 +99,9 @@ $allowed = static function (array $perms, ?string $url = null): bool {
         return false; // module / option switched off for this company
     }
     if ($url === 'admin/features' && ! \App\Libraries\Features::manageable()) {
+        return false;
+    }
+    if ($url === 'admin/plan' && ! \App\Libraries\Saas::enabled()) {
         return false;
     }
     if ($perms === []) {
@@ -111,11 +115,20 @@ $allowed = static function (array $perms, ?string $url = null): bool {
 
     return false;
 };
+// Multi-company: admins also see what their plan does not include, with a lock (opens Your Plan).
+$showLocked = \App\Libraries\Saas::enabled() && can('settings.manage');
+$lockedKey  = static fn (?string $url): ?string => $showLocked && $url !== null ? \App\Libraries\Features::blockedKey($url) : null;
+$lockLink   = static fn (string $key): string => site_url('admin/plan?f=' . rawurlencode($key));
 $current = trim(uri_string(), '/');
 $isActive = static fn (string $url) => $current === $url || ($url !== 'admin' && str_starts_with($current . '/', $url . '/'));
 ?>
 <ul class="nav flex-column sidebar-nav">
 <?php foreach ($menu as $i => $m): ?>
+    <?php if (empty($m[4]) && ! $allowed($m[3], $m[1]) && ($lk = $lockedKey($m[1]))): ?>
+        <li class="nav-item"><a class="nav-link text-muted" href="<?= $lockLink($lk) ?>" title="Not in your plan"><i class="bi <?= $m[2] ?>"></i> <?= esc($m[0]) ?> <i class="bi bi-lock-fill small ms-auto"></i></a></li>
+        <?php continue; ?>
+    <?php endif ?>
+    <?php if (! empty($m[4]) && ! $allowed($m[3], $m[1]) && $showLocked) { $m[3] = []; } // group: decided by its children below ?>
     <?php if (! $allowed($m[3], $m[1])) continue; ?>
     <?php if (empty($m[4])): ?>
         <li class="nav-item">
@@ -123,7 +136,7 @@ $isActive = static fn (string $url) => $current === $url || ($url !== 'admin' &&
         </li>
     <?php else: ?>
         <?php
-        $children = array_filter($m[4], static fn ($c) => $allowed($c[2], $c[1]));
+        $children = array_filter($m[4], static fn ($c) => $allowed($c[2], $c[1]) || $lockedKey($c[1]) !== null);
         if ($children === []) continue;
         $open = (bool) array_filter($children, static fn ($c) => $isActive($c[1]));
         ?>
@@ -134,7 +147,11 @@ $isActive = static fn (string $url) => $current === $url || ($url !== 'admin' &&
             <div class="collapse <?= $open ? 'show' : '' ?>" id="menu<?= $i ?>">
                 <ul class="nav flex-column ms-4">
                     <?php foreach ($children as $c): ?>
+                        <?php if (! $allowed($c[2], $c[1]) && ($lk = $lockedKey($c[1]))): ?>
+                            <li class="nav-item"><a class="nav-link py-1 text-muted" href="<?= $lockLink($lk) ?>" title="Not in your plan"><?= esc($c[0]) ?> <i class="bi bi-lock-fill small"></i></a></li>
+                        <?php else: ?>
                         <li class="nav-item"><a class="nav-link py-1 <?= $isActive($c[1]) ? 'active' : '' ?>" href="<?= site_url($c[1]) ?>"><?= esc($c[0]) ?></a></li>
+                        <?php endif ?>
                     <?php endforeach ?>
                 </ul>
             </div>

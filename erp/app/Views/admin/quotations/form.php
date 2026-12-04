@@ -27,7 +27,7 @@
     </div>
     <div class="row g-3">
         <div class="col-md-4"><label class="form-label">Name *</label><input name="party_name" id="party_name" class="form-control" required value="<?= esc((string) $v('party_name')) ?>"></div>
-        <div class="col-md-2"><label class="form-label">Type</label><select name="customer_type" id="customer_type" class="form-select"><?= select_options(['b2c' => 'B2C (home)', 'b2b' => 'B2B (business)'], $v('customer_type', 'b2c')) ?></select></div>
+        <div class="col-md-2<?= b2b_on() ? '' : ' d-none' ?>"><label class="form-label">Type</label><select name="customer_type" id="customer_type" class="form-select"><?= select_options(type_options(['b2c' => 'B2C (home)', 'b2b' => 'B2B (business)']), $v('customer_type', 'b2c')) ?></select></div>
         <div class="col-md-3"><label class="form-label">Phone</label><input name="party_phone" id="party_phone" class="form-control" value="<?= esc((string) $v('party_phone')) ?>"></div>
         <div class="col-md-3"><label class="form-label">Email</label><input type="email" name="party_email" id="party_email" class="form-control" value="<?= esc((string) $v('party_email')) ?>"></div>
         <div class="col-md-6"><label class="form-label">Address</label><input name="party_address" id="party_address" class="form-control" value="<?= esc((string) $v('party_address')) ?>"></div>

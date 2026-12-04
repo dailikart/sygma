@@ -148,6 +148,26 @@ if (! function_exists('staff_options')) {
     }
 }
 
+if (! function_exists('b2b_on')) {
+    /** Does this company sell to businesses (B2B)? Off = home owners (B2C) only. */
+    function b2b_on(): bool
+    {
+        return \App\Libraries\Features::on('leads.b2b');
+    }
+
+    /** The customer type to save: 'b2b' only when the company has B2B. */
+    function customer_type(?string $type): string
+    {
+        return $type === 'b2b' && b2b_on() ? 'b2b' : 'b2c';
+    }
+
+    /** B2B / B2C choices for a select, without B2B when the company is B2C only. */
+    function type_options(array $options): array
+    {
+        return b2b_on() ? $options : array_intersect_key($options, ['b2c' => 1]);
+    }
+}
+
 if (! function_exists('staff_can')) {
     /**
      * [id => username] of active users who hold $permission through their

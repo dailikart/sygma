@@ -18,7 +18,7 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
             <form method="post" action="<?= site_url('admin/projects/' . $pid . '/product-sale') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-secondary" title="B2B resale: no survey, application, installation or EB follow-up" data-confirm="Make this a product sale? Only material dispatch remains; the survey, application, delivery, installation, EB and subsidy stages that are not done are removed."><i class="bi bi-box"></i> Make dispatch only</button></form>
         <?php endif ?>
         <?php if ($productSale): ?><span class="badge text-bg-secondary align-self-center"><i class="bi bi-box"></i> Product sale – dispatch only</span><?php endif ?>
-        <?php if (! $productSale && ($instDone || $p['status'] === 'completed' || $p['completion_cert'])): $loan = ($invoice['finance_mode'] ?? '') === 'loan'; ?>
+        <?php if (\App\Libraries\Features::on('projects.completion') && ! $productSale && ($instDone || $p['status'] === 'completed' || $p['completion_cert'])): $loan = ($invoice['finance_mode'] ?? '') === 'loan'; ?>
             <a href="<?= site_url('admin/projects/' . $pid . '/completion') ?>" class="btn btn-sm <?= $loan ? 'btn-warning' : 'btn-outline-primary' ?>" title="Work completion certificate<?= $loan ? ' for the bank loan' : '' ?>"><i class="bi bi-award"></i> Completion certificate<?= $loan ? ' (bank loan)' : '' ?></a>
         <?php endif ?>
         <?php if ($invoice): ?><a href="<?= site_url('admin/invoices/' . $invoice['id']) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-receipt"></i> <?= esc($invoice['invoice_no']) ?> <?= status_badge($invoice['status']) ?></a><?php endif ?>

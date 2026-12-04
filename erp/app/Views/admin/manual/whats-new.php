@@ -1,5 +1,11 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-layers"></i> Plans, B2C-only companies</h4>
+<ul>
+    <li><span class="path">Administration → Your Plan</span> (online version): your plan, users used and what each plan includes. Features not in your plan show with a <i class="bi bi-lock-fill"></i> lock in the menu.</li>
+    <li>Companies that sell only to home owners can have B2B switched off: the B2B choices disappear from leads, customers, quotations and invoices.</li>
+</ul>
+
 <h4><i class="bi bi-cash-coin"></i> B2B sales without a project, Payment stage, serials at DCR, lead assignment</h4>
 <ul>
     <li><strong>B2B sale = invoice only</strong>: pick the items, type your price, choose the store; the stock goes out with the invoice and no project is made. More: <a href="<?= site_url('admin/manual/projects') ?>">Projects</a>.</li>

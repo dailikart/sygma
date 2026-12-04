@@ -67,6 +67,9 @@ class PaymentReminders
     /** Daily run: reminders on the configured days, and a note to accounts about what is due. */
     public static function run(): array
     {
+        if (! Features::on('automation')) {
+            return ['sent' => 0, 'skipped' => 'Automatic payment reminders are not in your plan. Use Remind now on Payments Due.'];
+        }
         if (! setting('Solar.payReminderEnabled')) {
             return ['sent' => 0, 'skipped' => 'Payment reminders are switched off (Settings → Payment reminders).'];
         }

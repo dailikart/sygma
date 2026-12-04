@@ -14,6 +14,10 @@ use Throwable;
  */
 class Messenger
 {
+    /** Sent by the system on its own (not by a person clicking Send): need the Automatic messages module. */
+    public const AUTOMATIC = ['survey_approved', 'installation_completed', 'project_commissioned', 'subsidy_received', 'material_dispatched',
+        'material_delivered', 'service_ticket_created', 'service_ticket_resolved', 'amc_visit_due'];
+
     /** Events and the variables each one provides. */
     public const EVENTS = [
         'invoice_created'        => 'customer_name, invoice_no, invoice_date, total, capacity_kw',
@@ -36,6 +40,13 @@ class Messenger
      */
     public static function customer(string $event, array $customer, array $vars, string $subject, string $body, bool $email = true, array $attachments = []): string
     {
+        if (in_array($event, self::AUTOMATIC, true) && ! Features::on('automation')) {
+            foreach ($attachments as $a) {
+                @unlink($a['path']);
+            }
+
+            return ''; // plan without automatic messages: staff send what is needed by hand
+        }
         $vars['customer_name'] ??= $customer['name'] ?? '';
         $result = '';
 

@@ -5,8 +5,8 @@
 <form method="post" action="<?= site_url('admin/customers/save' . ($row ? '/' . $row['id'] : '')) ?>" class="card card-body" style="max-width:900px">
     <?= csrf_field() ?>
     <div class="row g-3">
-        <div class="col-md-4"><label class="form-label">Customer type *</label>
-            <select name="type" class="form-select" required><?= select_options(['b2c' => 'B2C (home / individual)', 'b2b' => 'B2B (business / institution)'], $v('type', 'b2c')) ?></select></div>
+        <div class="col-md-4<?= b2b_on() ? '' : ' d-none' ?>"><label class="form-label">Customer type *</label>
+            <select name="type" class="form-select" required><?= select_options(type_options(['b2c' => 'B2C (home / individual)', 'b2b' => 'B2B (business / institution)']), $v('type', 'b2c')) ?></select></div>
         <div class="col-md-8"><label class="form-label">Name * <small class="text-muted">(also the party ledger name in Tally)</small></label><input name="name" class="form-control" required value="<?= esc($v('name')) ?>"></div>
         <div class="col-md-6"><label class="form-label">Company</label><input name="company" class="form-control" value="<?= esc($v('company')) ?>"></div>
         <div class="col-md-6"><label class="form-label">GSTIN <small class="text-muted">(B2B)</small></label><input name="gstin" maxlength="15" class="form-control text-uppercase" value="<?= esc($v('gstin')) ?>"></div>

@@ -243,7 +243,7 @@ class Import extends AdminController
                 if (! in_array($t, ['b2b', 'b2c'], true)) {
                     $errors[] = "Row {$n}: Type must be B2B or B2C.";
                 }
-                $r['type'] = $t;
+                $r['type'] = customer_type($t);
             }
             if ($entity === 'items') {
                 if (! empty($r['opening_qty']) && $r['opening_qty'] > 0) {

@@ -146,7 +146,7 @@ class Invoices extends AdminController
             if (($p['finance_mode'] ?? '') !== '') {
                 Finance::setMode($invoiceId, $p['finance_mode'], $p['loan_bank'] ?? null, (float) ($p['loan_amount'] ?? 0), $p['loan_ref'] ?? null);
             }
-            $kind        = (string) ($p['project_kind'] ?? '');
+            $kind        = b2b_on() ? (string) ($p['project_kind'] ?? '') : 'installation'; // B2C-only company: always an installation
             $productSale = $kind === 'product_sale' || ($kind !== 'installation' && $customer['type'] === 'b2b');
             if (! empty($p['create_project'])) {
                 $productSale ? self::stockOut($invoiceId, (int) ($p['stock_location_id'] ?? 0))

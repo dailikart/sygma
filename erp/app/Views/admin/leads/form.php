@@ -11,7 +11,7 @@
         <div class="col-md-6"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2"><?= esc($v('address')) ?></textarea></div>
         <div class="col-md-3"><label class="form-label">City</label><input name="city" class="form-control" value="<?= esc($v('city')) ?>"></div>
         <div class="col-md-3"><label class="form-label">Source</label><select name="source" class="form-select"><?= select_options(array_combine($wf->leadSources, $wf->leadSources), $v('source'), '— Select —') ?></select></div>
-        <div class="col-md-3"><label class="form-label">Customer type *</label><select name="customer_type" class="form-select"><?= select_options(['b2c' => 'B2C (home / individual)', 'b2b' => 'B2B (business / institution)'], $v('customer_type', 'b2c')) ?></select></div>
+        <div class="col-md-3<?= b2b_on() ? '' : ' d-none' ?>"><label class="form-label">Customer type *</label><select name="customer_type" class="form-select"><?= select_options(type_options(['b2c' => 'B2C (home / individual)', 'b2b' => 'B2B (business / institution)']), $v('customer_type', 'b2c')) ?></select></div>
         <div class="col-md-3"><label class="form-label">Required kW</label><input type="number" step="0.01" name="required_kw" class="form-control" value="<?= esc($v('required_kw')) ?>"></div>
         <div class="col-md-3"><label class="form-label">Monthly EB bill (₹)</label><input type="number" step="0.01" name="monthly_bill" class="form-control" value="<?= esc($v('monthly_bill')) ?>"></div>
         <div class="col-md-3"><label class="form-label">Assigned to</label><select name="assigned_to" class="form-select"><?= select_options($staff, $v('assigned_to', $row ? '' : auth()->id()), '— Nobody —') ?></select></div>

@@ -10,7 +10,7 @@
             <?php if ($doc['status'] === 'open'): ?><form method="post" action="<?= site_url('admin/purchase-orders/' . $doc['id'] . '/cancel') ?>"><?= csrf_field() ?><button class="btn btn-outline-danger" data-confirm="Cancel this purchase order?">Cancel PO</button></form><?php endif ?>
         <?php endif ?>
         <?php if (can('entries.delete')): ?><form method="post" action="<?= site_url('admin/' . $c['uri'] . '/' . $doc['id'] . '/delete') ?>"><?= csrf_field() ?><button class="btn btn-outline-danger" data-confirm="Delete <?= esc($c['single']) ?> <?= esc($doc[$c['no']]) ?> permanently?"><i class="bi bi-trash"></i> Delete</button></form><?php endif ?>
-        <?php if ($c['table'] === 'purchases' && can('purchases.manage')): ?>
+        <?php if ($c['table'] === 'purchases' && can('purchases.manage') && \App\Libraries\Features::on('purchase.returns')): ?>
             <a href="<?= site_url('admin/purchase-returns/new?purchase=' . $doc['id']) ?>" class="btn btn-outline-warning"><i class="bi bi-arrow-return-left"></i> Return items</a>
         <?php endif ?>
     </div>

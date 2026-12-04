@@ -26,7 +26,14 @@ class FeatureGuard implements FilterInterface
             return null;
         }
         if (str_starts_with($path, 'admin')) {
-            return redirect()->to('admin')->with('warning', $blocked . ' is not enabled for your company. Contact Sygma Solar Suite to add it.');
+            $key  = Features::blockedKey($path);
+            $plan = \App\Libraries\Saas::enabled() && $key ? Features::planFor($key) : null;
+
+            $note = \App\Libraries\Saas::enabled()
+                ? $blocked . ' is not in your plan' . ($plan ? ' – it comes with the ' . $plan . ' plan' : '') . '. Contact Sygma Solar Suite to add it.'
+                : $blocked . ' is not enabled for your company. Contact Sygma Solar Suite to add it.';
+
+            return redirect()->to('admin')->with('warning', $note);
         }
 
         throw PageNotFoundException::forPageNotFound();

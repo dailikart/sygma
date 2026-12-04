@@ -102,6 +102,11 @@ companies `<code>.sygmasolar.in`.
 server (A record / CNAME as hPanel shows), you add it in hPanel pointing to `public_html/erp`,
 and enter it as **Second address** on the company page.
 
+
+Choose the **Plan** (Basic / Business / Pro) on the company form: the modules and the user
+limit are set for you; change single modules if a client needs something extra. See
+[MODULES.md](MODULES.md#plans-multi-company) for what each plan includes.
+
 ## Demo company (for showing clients)
 
 1. Owner panel → open (or create) the company you use for demos, e.g. code `demo`.

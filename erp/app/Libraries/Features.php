@@ -110,6 +110,57 @@ class Features
         return true;
     }
 
+    /** Key of the module/option that blocks this URL path ("accounts.full"), or null. */
+    public static function blockedKey(string $path): ?string
+    {
+        $path = trim($path, '/');
+        foreach (self::offKeys() as $key) {
+            foreach (self::all()[$key]['routes'] ?? [] as $pattern) {
+                if (self::matches($pattern, $path)) {
+                    return $key;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Plan presets (app/Config/Features.php $plans). */
+    public static function plans(): array
+    {
+        return self::config()->plans;
+    }
+
+    /** Keys a plan switches off, as saved for a company (dependants are worked out when reading). */
+    public static function planOff(string $plan): array
+    {
+        return self::plans()[$plan]['off'] ?? [];
+    }
+
+    /** Key of the plan whose title matches ("Business" → business), or null. */
+    public static function planKey(?string $title): ?string
+    {
+        foreach (self::plans() as $k => $p) {
+            if (strcasecmp((string) $title, $p['title']) === 0 || $title === $k) {
+                return $k;
+            }
+        }
+
+        return null;
+    }
+
+    /** Title of the first (smallest) plan that includes this module / option, or null. */
+    public static function planFor(string $key): ?string
+    {
+        foreach (self::plans() as $p) {
+            if (! in_array($key, self::withDependants($p['off']), true)) {
+                return $p['title'];
+            }
+        }
+
+        return null;
+    }
+
     /** Title of the module/option that blocks this URL path, or null when it is allowed. */
     public static function blockedBy(string $path): ?string
     {

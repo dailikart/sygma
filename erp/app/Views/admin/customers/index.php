@@ -4,7 +4,7 @@
 <div class="d-flex flex-wrap gap-2 mb-3">
     <form class="d-flex gap-2" method="get">
         <input name="q" value="<?= esc(service('request')->getGet('q')) ?>" class="form-control form-control-sm" placeholder="Search…">
-        <select name="type" class="form-select form-select-sm"><?= select_options(['b2c' => 'B2C', 'b2b' => 'B2B'], service('request')->getGet('type'), 'All types') ?></select>
+<?php if (b2b_on()): ?><select name="type" class="form-select form-select-sm"><?= select_options(['b2c' => 'B2C', 'b2b' => 'B2B'], service('request')->getGet('type'), 'All types') ?></select><?php endif ?>
         <button class="btn btn-sm btn-outline-secondary">Filter</button>
     </form>
     <?php if (can('customers.manage')): ?><a href="<?= site_url('admin/import/customers') ?>" class="btn btn-outline-primary ms-auto"><i class="bi bi-upload"></i> Bulk upload</a><a href="<?= site_url('admin/customers/new') ?>" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New Customer</a><?php endif ?>

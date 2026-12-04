@@ -4,7 +4,7 @@
 <div class="d-flex mb-2"><a href="<?= site_url('admin/stock/item/' . $item['id'] . '/lots') ?>" class="btn btn-sm btn-outline-primary ms-auto"><i class="bi bi-diagram-3"></i> Lots: which PO / purchase bill</a></div>
 <div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
     <thead><tr><th>Date</th><th>Location</th><th>Type</th><th>Reference</th><th>Note</th><th class="text-end">In</th><th class="text-end">Out</th><th class="text-end">Balance</th><?= can('entries.delete') ? '<th></th>' : '' ?></tr></thead><tbody>
-    <?php $bal = 0; $links = ['purchase' => 'purchases', 'purchase_return' => 'purchase-returns', 'dispatch' => 'dispatches'];
+    <?php $bal = 0; $links = ['purchase' => 'purchases', 'purchase_return' => 'purchase-returns', 'dispatch' => 'dispatches', 'invoice' => 'invoices'];
     foreach ($rows as $r): $bal += $r['qty']; ?>
         <tr><td><?= fdate($r['created_at'], true) ?></td><td><?= esc($r['location']) ?></td><td><?= esc(ucfirst(str_replace('_', ' ', $r['type']))) ?></td>
             <td><?php if (isset($links[$r['ref_type']]) && $r['ref_id']): ?><a href="<?= site_url('admin/' . $links[$r['ref_type']] . '/' . $r['ref_id']) ?>">#<?= $r['ref_id'] ?></a><?php endif ?></td>

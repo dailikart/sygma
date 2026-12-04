@@ -41,6 +41,7 @@ class PublicStatus extends BaseController
         $contract = $db->table('amc_contracts')->where('project_id', $p['id'])->orderBy('id', 'DESC')->get()->getRowArray();
 
         return view('public/status', [
+            'contact'  => Workflow::contact($p),
             'p' => $p, 'customer' => $customer, 'invoice' => $invoice, 'stages' => $stages, 'subsidy' => $subsidy,
             'type' => $p['installation_type_id'] ? (string) $db->table('installation_types')->select('name')->where('id', $p['installation_type_id'])->get()->getRow('name') : '',
             'payments' => $invoice ? $db->table('payments')->select('receipt_no, payment_date, amount, mode')->where('invoice_id', $invoice['id'])->orderBy('payment_date')->get()->getResultArray() : [],

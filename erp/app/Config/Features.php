@@ -73,6 +73,7 @@ class Features extends BaseConfig
             'permissions' => ['projects', 'survey', 'dispatch', 'delivery', 'installation', 'eb', 'subsidy'],
             'routes'      => ['admin/projects', 'admin/dispatches', 'admin/tasks', 'admin/reports/projects', 'admin/reports/project-profit', 'track'],
             'options'     => [
+                'payment'     => ['title' => 'Payment / loan sanction stage', 'description' => 'Before dispatch: full payment received (cash) or the loan sanctioned. Delivery and installation wait for it.'],
                 'eb'          => ['title' => 'EB / net-meter stage', 'description' => 'EB application, net meter and PCR stage after installation.'],
                 'subsidy'     => ['title' => 'PM Surya Ghar subsidy (DCR + subsidy stages)', 'description' => 'Subsidy customers, DCR submission and subsidy tracking.',
                     'requires' => ['projects.eb'], 'permissions' => ['subsidy'], 'routes' => ['admin/reports/subsidy']],

@@ -12,6 +12,7 @@
         </ul>
         You can also add or change lines by hand.</li>
     <li>Keep <strong>Start the installation project</strong> ticked: the project is created and the site surveyor is notified. The kit you chose is what the store will dispatch, so the delivery note always shows the full material even on a B2C package invoice.</li>
+    <li><strong>B2B product sale</strong>: add each item on its own line with your own price, choose <strong>Take stock from</strong> (the store). Saving takes the items out of that store; there is no project. Cancel / delete puts them back.</li>
     <li>Tick <strong>Email this invoice to the customer</strong> only if you want it sent now. Then <span class="btnname">Save invoice</span>.</li>
 </ol>
 <h4>On the invoice page</h4>
@@ -27,7 +28,7 @@
 <ul>
     <li><strong>Cumulative</strong>: one line for the whole solar system, with a GST summary (usual for homes).</li>
     <li><strong>Item-wise</strong>: every item with qty, rate and GST (usual for businesses).</li>
-    <li><strong>EPC composite supply</strong>: the solar EPC works-contract invoice. One line with SAC 995461 (write the full scope in the description: supply, installation, testing, commissioning, net metering and what is included), GST 12% split CGST 6% + SGST 6%. Receipts dated <em>on or before</em> the invoice date are shown as <em>Less: Advance</em> with their GST worked back (amount ÷ 1.12), giving the <strong>Net balance payable</strong>. <em>Equipment details</em> for subsidy and net metering list the panels and inverter dispatched to the project: brand, model, HSN, quantity × watt and serial numbers.</li>
+    <li><strong>EPC composite supply</strong>: the solar EPC works-contract invoice. One line with SAC 995461 (write the full scope in the description: supply, installation, testing, commissioning, net metering and what is included), GST 12% split CGST 6% + SGST 6%. Receipts dated <em>on or before</em> the invoice date are shown as <em>Less: Advance</em> with their GST worked back (amount ÷ 1.12), giving the <strong>Net balance payable</strong>. <em>Equipment details</em> for subsidy and net metering list the panels and inverter dispatched to the project: brand, model, HSN, quantity × watt and serial numbers (the ones typed at the DCR stage, else those from the dispatch / installation).</li>
 </ul>
 <p class="small text-muted">For the EPC format: fill <em>Brand</em> and <em>Model</em> on the items (<span class="path">Inventory → Items</span>), the serial numbers on the dispatch, and the bank details, SAC, nature of supply and legal note in <span class="path">Administration → Settings → Invoice</span>.</p>
 <p class="small text-muted">Agreed a price including GST? In the line, type it in <strong>Amount incl. GST</strong> and the rate is worked out (price ÷ (1 + GST%)). Taking the GST % off the total gives the wrong rate.</p>

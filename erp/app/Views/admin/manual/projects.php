@@ -1,23 +1,25 @@
-<p>A project is created automatically when an invoice is saved with <strong>Start the project</strong> ticked. Choose its type under the tick box:</p>
-<ul>
-    <li><strong>Automatic</strong> (default): B2B customers get a product sale, B2C customers an installation.</li>
-    <li><strong>Installation</strong>: all the stages below, also for a B2B customer such as a school or factory.</li>
-    <li><strong>Product sale / resale</strong>: only <em>Material Dispatch</em>. No survey, application, installation, EB or subsidy follow-up; the project completes when the material is dispatched.</li>
-</ul>
-<p>An open installation project can be changed with <span class="btnname">Make dispatch only</span> on the project page (managers). An installation project moves through these stages in order:</p>
+<p>A <strong>B2B sale needs no project</strong>: pick the items one by one on the invoice (structure, inverter, earthing…), type your own price on each line, choose the store and keep <strong>Start the installation project / take the items out of the store</strong> ticked. Saving the invoice takes the items out of that store and completes the sale – no project, no stages. Cancelling or deleting the invoice puts the items back.</p>
+<p>For a B2C customer (or a B2B installation such as a school or factory, with <strong>Installation project</strong> chosen) saving the invoice starts the project. An open installation project can still be changed with <span class="btnname">Make dispatch only</span> on the project page (managers). An installation project moves through these stages in order:</p>
 <table class="table table-sm">
     <thead><tr><th>#</th><th>Stage</th><th>Who</th><th>Done when</th></tr></thead>
     <tr><td>1</td><td><a href="<?= site_url('admin/manual/survey') ?>">Site Survey &amp; Approval</a></td><td>Site Surveyor</td><td>Site approved</td></tr>
-    <tr><td>2</td><td>Application Process</td><td>EB / Subsidy Liaison</td><td>Application no. and completion date entered (with the EB / net-meter option on)</td></tr>
-    <tr><td>3</td><td><a href="<?= site_url('admin/manual/dispatch') ?>">Material Dispatch</a></td><td>Store</td><td>Material dispatched</td></tr>
-    <tr><td>4</td><td><a href="<?= site_url('admin/manual/delivery') ?>">Delivery at Site</a></td><td>Delivery person</td><td>Delivered with photo</td></tr>
-    <tr><td>5</td><td><a href="<?= site_url('admin/manual/installation') ?>">Installation</a></td><td>Installation team</td><td>Photos, agreement, serial nos. uploaded</td></tr>
-    <tr><td>6</td><td><a href="<?= site_url('admin/manual/dcr') ?>">DCR &amp; Installation Submission</a></td><td>EB / Subsidy Liaison</td><td>Subsidy customers only</td></tr>
-    <tr><td>7</td><td><a href="<?= site_url('admin/manual/eb') ?>">EB / Net Meter</a></td><td>EB / Subsidy Liaison</td><td>Commissioned (needs full payment)</td></tr>
-    <tr><td>8</td><td><a href="<?= site_url('admin/manual/subsidy') ?>">Subsidy</a></td><td>EB / Subsidy Liaison</td><td>Subsidy customers only</td></tr>
+    <tr><td>2</td><td>Application (PM Surya Ghar)</td><td>EB / Subsidy Liaison</td><td>Status set to <strong>Completed</strong></td></tr>
+    <tr><td>3</td><td>Payment / Loan Sanction</td><td>Accounts</td><td>Full amount received (cash) or the bank loan sanctioned</td></tr>
+    <tr><td>4</td><td><a href="<?= site_url('admin/manual/dispatch') ?>">Material Dispatch</a></td><td>Store</td><td>Material dispatched</td></tr>
+    <tr><td>5</td><td><a href="<?= site_url('admin/manual/delivery') ?>">Delivery at Site</a></td><td>Delivery person</td><td>Delivered with photo</td></tr>
+    <tr><td>6</td><td><a href="<?= site_url('admin/manual/installation') ?>">Installation</a></td><td>Installation team</td><td>Photos, agreement, serial nos. uploaded</td></tr>
+    <tr><td>7</td><td><a href="<?= site_url('admin/manual/dcr') ?>">DCR &amp; Installation Submission</a></td><td>EB / Subsidy Liaison</td><td>Panel and inverter serial numbers typed; subsidy customers only</td></tr>
+    <tr><td>8</td><td><a href="<?= site_url('admin/manual/eb') ?>">EB / Net Meter</a></td><td>EB / Subsidy Liaison</td><td>Commissioned (needs full payment)</td></tr>
+    <tr><td>9</td><td><a href="<?= site_url('admin/manual/subsidy') ?>">Subsidy</a></td><td>EB / Subsidy Liaison</td><td>Subsidy customers only</td></tr>
 </table>
-<h4>Application Process</h4>
-<p>After the site is approved, apply on the PM Surya Ghar national portal or the TNPDCL / EB portal. Record the portal, the application number, the date applied and the date the process was completed (feasibility / approval received); upload the acknowledgement and approval letter. Completing it starts the dispatch, fills the application number in the EB / Net Meter stage and ticks its first step.</p>
+<h4>Application (PM Surya Ghar)</h4>
+<p>Required after the site survey. Only the status is needed: <strong>Applied</strong> when you apply on the PM Surya Ghar portal, <strong>Completed</strong> when it is approved (the dates fill in by themselves). The application number and the acknowledgement / approval upload are optional. <span class="btnname">Application completed – next stage</span> moves the project to Payment and puts the application number in the EB / Net Meter stage.</p>
+<h4>Payment / Loan Sanction</h4>
+<p>Delivery and installation start only when the money is secured – also for subsidy customers, who get the subsidy later.</p>
+<ul>
+    <li><strong>Cash</strong>: record the payments on the invoice. When the full amount is received the stage closes by itself and the dispatch starts. An invoice already fully paid skips the stage.</li>
+    <li><strong>Bank loan</strong> (e.g. Bajaj Finance): set the payment mode to loan on the invoice, then enter the sanction no., <strong>sanction date</strong> and amount and click <span class="btnname">Loan sanctioned – start dispatch</span>.</li>
+</ul>
 <h4>Work completion certificate (bank loan)</h4>
 <ul>
     <li>After installation, <span class="btnname">Completion certificate</span> appears on the project page (highlighted for bank-loan invoices).</li>

@@ -160,16 +160,30 @@ class InvoiceFormat
             array_push($equip[$k]['serials'], ...$serials);
         }
 
-        // Serial numbers typed at installation, when the store did not record them on the dispatch.
+        // Serial numbers typed by the staff at the DCR / installation submission are the final ones
+        // (they replace the dispatch's); those typed at installation fill in when the dispatch has none.
         if (! empty($inv['project_id'])) {
-            $row  = $db->table('project_stages')->select('data')->where(['project_id' => $inv['project_id'], 'stage' => 'installation'])->get()->getRowArray();
-            $inst = json_decode((string) ($row['data'] ?? ''), true) ?: [];
+            $data = static function (string $stage) use ($db, $inv): array {
+                $row = $db->table('project_stages')->select('data')->where(['project_id' => $inv['project_id'], 'stage' => $stage])->get()->getRowArray();
+
+                return json_decode((string) ($row['data'] ?? ''), true) ?: [];
+            };
+            $dcr  = $data('dcr');
+            $inst = $data('installation');
+            $final = ['Solar PV Panels' => self::serialList((string) ($dcr['panel_serials'] ?? '')), 'inverter' => self::serialList((string) ($dcr['inverter_serial'] ?? ''))];
             foreach (['Solar PV Panels' => self::serialList((string) ($inst['panel_serials'] ?? '')), 'inverter' => self::serialList((string) ($inst['inverter_serial'] ?? ''))] as $kind => $list) {
+                $override = $final[$kind] !== [];
+                $list     = $override ? $final[$kind] : $list;
                 if (! $list) {
                     continue;
                 }
                 $match = array_filter(array_keys($equip), static fn ($k) => $kind === 'inverter' ? str_contains($equip[$k]['kind'], 'Inverter') : $equip[$k]['kind'] === $kind);
-                if ($match && ! array_filter($match, static fn ($k) => $equip[$k]['serials'])) {
+                if ($match && $override) {
+                    foreach ($match as $k) {
+                        $equip[$k]['serials'] = [];
+                    }
+                    $equip[reset($match)]['serials'] = $list;
+                } elseif ($match && ! array_filter($match, static fn ($k) => $equip[$k]['serials'])) {
                     $equip[reset($match)]['serials'] = $list;
                 } elseif (! $match) {
                     $panel   = $kind === 'Solar PV Panels';

@@ -8,6 +8,8 @@
             <input name="username" class="form-control" required value="<?= esc(old('username', $user->username ?? '')) ?>"></div>
         <div class="col-md-6"><label class="form-label">Email *</label>
             <input type="email" name="email" class="form-control" required value="<?= esc(old('email', $user->email ?? '')) ?>"></div>
+        <div class="col-md-6"><label class="form-label">Phone <small class="text-muted">(shown to customers when this person handles their project stage)</small></label>
+            <input name="phone" class="form-control" value="<?= esc(old('phone', $user ? (string) (db_connect()->table('users')->select('phone')->where('id', $user->id)->get()->getRow('phone') ?? '') : '')) ?>"></div>
         <div class="col-md-6"><label class="form-label">Password <?= $user ? '(leave blank to keep)' : '*' ?></label>
             <input type="password" name="password" class="form-control" minlength="8" <?= $user ? '' : 'required' ?> autocomplete="new-password"></div>
         <div class="col-12">

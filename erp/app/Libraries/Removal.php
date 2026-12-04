@@ -87,6 +87,7 @@ class Removal
         foreach ($db->table('projects')->select('id')->where('invoice_id', $invoiceId)->get()->getResultArray() as $pr) {
             self::deleteProject((int) $pr['id']);
         }
+        Stock::reverse('invoice', $invoiceId); // product sale: items back in the store
         Ledger::unpost('invoice', $invoiceId);
         $db->table('quotations')->where('invoice_id', $invoiceId)->update(['invoice_id' => null, 'status' => 'accepted']);
         $db->table('invoice_items')->where('invoice_id', $invoiceId)->delete();

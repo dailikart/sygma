@@ -152,18 +152,39 @@ class Projects extends AdminController
                 return $d;
 
             case 'application':
-                $d = $pick(['portal', 'application_no', 'applied_date', 'completed_date']);
-                if (! array_key_exists((string) $d['portal'], config('Workflow')->applicationPortals)) {
-                    $d['portal'] = $current['portal'] ?? '';
+                $d = $pick(['status', 'application_no', 'applied_date', 'completed_date']);
+                foreach ($d as $k => $v) { // a field not on the form keeps what was saved
+                    if (! array_key_exists($k, $p)) {
+                        $d[$k] = $current[$k] ?? $v;
+                    }
+                }
+                if (($p['action'] ?? '') === 'complete') {
+                    $d['status'] = 'completed';
+                }
+                if (! array_key_exists((string) $d['status'], config('Workflow')->applicationStatuses)) {
+                    $d['status'] = $current['status'] ?? 'not_applied';
+                }
+                if ($d['status'] !== 'not_applied' && ($d['applied_date'] ?? '') === '') {
+                    $d['applied_date'] = $current['applied_date'] ?? date('Y-m-d');
+                }
+                if ($d['status'] === 'completed' && ($d['completed_date'] ?? '') === '') {
+                    $d['completed_date'] = date('Y-m-d');
                 }
 
                 return $d;
+
+            case 'payment':
+                return $pick(['sanction_no', 'sanction_date', 'sanction_amount']);
 
             case 'installation':
                 return $pick(['installation_date', 'inverter_make', 'inverter_serial', 'panel_make', 'panel_count', 'panel_serials']);
 
             case 'dcr':
-                return $pick(['dcr_number', 'dcr_date', 'submission_ref', 'submission_date']);
+                $d = $pick(['dcr_number', 'dcr_date', 'submission_ref', 'submission_date', 'panel_serials', 'inverter_serial']);
+                $d['panel_serials']   = implode("\n", \App\Libraries\InvoiceFormat::serialList((string) $d['panel_serials']));
+                $d['inverter_serial'] = implode(', ', \App\Libraries\InvoiceFormat::serialList((string) $d['inverter_serial']));
+
+                return $d;
 
             case 'eb_process':
                 $steps   = $current['steps'] ?? [];
@@ -215,8 +236,8 @@ class Projects extends AdminController
             // The EB / net-meter stage starts with this application: number filled, first step ticked.
             if (($eb = Workflow::stage((int) $project['id'], 'eb_process')) && $eb['status'] !== 'done') {
                 $steps = $eb['data']['steps'] ?? [];
-                $steps['acknowledgement'] ??= $data['completed_date'];
-                Workflow::save((int) $project['id'], 'eb_process', ['steps' => $steps, 'application_no' => ($eb['data']['application_no'] ?? '') ?: $data['application_no']]);
+                $steps['acknowledgement'] ??= $data['completed_date'] ?: date('Y-m-d');
+                Workflow::save((int) $project['id'], 'eb_process', ['steps' => $steps, 'application_no' => ($eb['data']['application_no'] ?? '') ?: (string) $data['application_no']]);
             }
         }
         if ($stage === 'installation') {

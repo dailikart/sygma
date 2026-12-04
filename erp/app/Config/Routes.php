@@ -143,6 +143,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('leads/new', 'Leads::form');
     $routes->get('leads/(:num)/edit', 'Leads::form/$1');
     $routes->post('leads/save', 'Leads::save');
+    $routes->post('leads/assign', 'Leads::assign');
     $routes->post('leads/save/(:num)', 'Leads::save/$1');
     $routes->get('leads/(:num)', 'Leads::show/$1');
     $routes->post('leads/(:num)/followup', 'Leads::followup/$1');

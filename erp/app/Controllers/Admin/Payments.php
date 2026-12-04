@@ -82,6 +82,11 @@ class Payments extends AdminController
             return $this->back('Could not save the payment.');
         }
         Workflow::log('invoice', (int) $inv['id'], 'payment', 'Payment of ' . money($amount) . ' recorded');
+        try {
+            Workflow::paymentReceived((int) $inv['id']); // full payment closes the project's Payment stage → dispatch
+        } catch (\RuntimeException $e) {
+            log_message('error', 'Payment stage: ' . $e->getMessage());
+        }
 
         // Receipt to the customer, right away (sent by the queue worker).
         $customer = $db->table('customers')->where('id', $inv['customer_id'])->get()->getRowArray();

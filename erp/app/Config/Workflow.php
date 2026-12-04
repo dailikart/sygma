@@ -22,11 +22,18 @@ class Workflow extends BaseConfig
             'icon'       => 'bi-clipboard-check',
         ],
         'application' => [
-            'title'      => 'Application Process',
+            'title'      => 'Application (PM Surya Ghar)',
             'permission' => 'eb.update',
             'role'       => 'liaison',
             'icon'       => 'bi-file-earmark-check',
             'option'     => 'projects.eb',
+        ],
+        'payment' => [
+            'title'      => 'Payment / Loan Sanction',
+            'permission' => 'payments.manage',
+            'role'       => 'accounts',
+            'icon'       => 'bi-cash-coin',
+            'option'     => 'projects.payment',
         ],
         'dispatch' => [
             'title'      => 'Material Dispatch',
@@ -77,18 +84,21 @@ class Workflow extends BaseConfig
      */
     public array $b2bStages = ['dispatch'];
 
-    /** Kind of project made from an invoice ('' = by customer type: B2B → product sale, B2C → installation). */
+    /**
+     * What the invoice starts ('' = by customer type: B2B → product sale, B2C → installation).
+     * A product sale has no project: the items on the invoice leave the chosen store when it is saved.
+     */
     public array $projectKinds = [
-        ''             => 'Automatic: B2B → dispatch only, B2C → installation',
-        'installation' => 'Installation (survey, application, dispatch … EB, subsidy)',
-        'product_sale' => 'Product sale / resale (material dispatch only)',
+        ''             => 'Automatic: B2B → product sale, B2C → installation project',
+        'installation' => 'Installation project (survey → application → payment → dispatch … EB, subsidy)',
+        'product_sale' => 'Product sale: no project, stock goes out with this invoice',
     ];
 
-    /** Where the application of a B2C project is made (Application Process stage). */
-    public array $applicationPortals = [
-        'pm_surya_ghar' => 'PM Surya Ghar national portal',
-        'tnpdcl'        => 'TNPDCL / EB portal',
-        'other'         => 'Other',
+    /** Application (PM Surya Ghar portal) status: the stage completes at "completed". */
+    public array $applicationStatuses = [
+        'not_applied' => 'Not applied yet',
+        'applied'     => 'Applied',
+        'completed'   => 'Completed',
     ];
 
     /**

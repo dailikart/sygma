@@ -24,7 +24,7 @@
         <?php else: ?><input type="hidden" name="subsidy_type" value="non_subsidy"><?php endif ?>
         <div class="col-md-3"><label class="form-label">Installation type</label>
             <select name="installation_type_id" class="form-select"><?= select_options($types, $val('installation_type_id'), '— Select —') ?></select></div>
-        <div class="col-md-3"><label class="form-label">System capacity (kW) *</label><input type="number" step="0.01" min="0.1" name="capacity_kw" id="capacity_kw" class="form-control" required value="<?= esc(($inv || $pre) && $val('capacity_kw') !== '' ? qty($val('capacity_kw')) : old('capacity_kw')) ?>"></div>
+        <div class="col-md-3"><label class="form-label">System capacity (kW) *</label><input type="number" step="0.01" min="0" name="capacity_kw" id="capacity_kw" class="form-control" required value="<?= esc(($inv || $pre) && $val('capacity_kw') !== '' ? qty($val('capacity_kw')) : old('capacity_kw')) ?>"></div>
         <div class="col-md-9"><label class="form-label">Kit / item group (decides what the store loads for this project)</label>
             <div class="input-group"><select id="kit" name="kit_id" class="form-select"><option value="">— Auto (by kW) —</option><?php foreach ($kits as $k): ?><option value="<?= $k['id'] ?>" <?= (string) $val('kit_id') === (string) $k['id'] ? 'selected' : '' ?>><?= esc($k['name']) ?> (<?= qty($k['capacity_kw']) ?> kW)</option><?php endforeach ?></select>
                 <button type="button" class="btn btn-outline-secondary" id="load-kit" title="B2B: list every item of the kit on the invoice">Load items (B2B)</button>
@@ -62,9 +62,12 @@
     <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="email_invoice" value="1" id="ei" <?= old('email_invoice') ? 'checked' : '' ?>>
         <label class="form-check-label" for="ei"><i class="bi bi-envelope"></i> Email this invoice (PDF) to the customer</label></div>
     <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="create_project" value="1" id="cp" checked>
-        <label class="form-check-label" for="cp">Start the project</label></div>
-    <div class="mt-1 ms-4" style="max-width:460px"><select name="project_kind" class="form-select form-select-sm" aria-label="Project type"><?= select_options(config('Workflow')->projectKinds, old('project_kind') ?? '') ?></select>
-        <div class="form-text">Installation: site survey → application → dispatch → delivery → installation → EB → subsidy. Product sale (B2B resale): material dispatch only.</div></div>
+        <label class="form-check-label" for="cp">Start the installation project, or for a product sale take the items out of the store</label></div>
+    <div class="row g-2 mt-1 ms-3" style="max-width:760px">
+        <div class="col-md-7"><select name="project_kind" id="project_kind" class="form-select form-select-sm" aria-label="Sale type"><?= select_options(config('Workflow')->projectKinds, old('project_kind') ?? '') ?></select></div>
+        <div class="col-md-5"><select name="stock_location_id" class="form-select form-select-sm" aria-label="Store for a product sale" title="Product sale: the items leave this store"><?= select_options(options('locations'), old('stock_location_id') ?? '') ?></select></div>
+        <div class="col-12 form-text">Installation: site survey → application → payment → dispatch → delivery → installation → EB → subsidy. Product sale (B2B: structure, inverter, earthing…): no project or status follow-up; the invoice completes it and the items leave the chosen store. Type your own B2B rates in the lines.</div>
+    </div>
     <?php endif ?>
 </div>
 <button class="btn btn-primary"><?= $inv ? 'Save changes' : 'Save invoice' ?></button> <a href="<?= site_url($inv ? 'admin/invoices/' . $inv['id'] : 'admin/invoices') ?>" class="btn btn-light">Cancel</a>

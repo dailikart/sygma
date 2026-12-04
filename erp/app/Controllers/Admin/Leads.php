@@ -25,8 +25,16 @@ class Leads extends AdminController
         if ($src = $this->request->getGet('source')) {
             $b->where('source', (string) $src);
         }
-        if ($a = $this->request->getGet('assigned')) {
+        $a = (string) $this->request->getGet('assigned');
+        if ($a === 'me') {
+            $b->where('assigned_to', (int) auth()->id());
+        } elseif ($a === 'none') {
+            $b->where('assigned_to', null);
+        } elseif ((int) $a > 0) {
             $b->where('assigned_to', (int) $a);
+        }
+        if ($by = (int) $this->request->getGet('added_by')) {
+            $b->where('created_by', $by);
         }
         if ($q = trim((string) $this->request->getGet('q'))) {
             $b->groupStart()->like('name', $q)->orLike('phone', $q)->orLike('city', $q)->groupEnd();
@@ -35,7 +43,32 @@ class Leads extends AdminController
         return $this->render('leads/index', [
             'rows'     => $b->orderBy('next_followup_date IS NULL', '', false)->orderBy('next_followup_date')->orderBy('id', 'DESC')->get()->getResultArray(),
             'statuses' => config('Workflow')->leadStatuses,
+            'staff'    => staff_can('leads.view'),
         ]);
+    }
+
+    /** Assign (or re-assign) one or many leads to a person who has lead access. */
+    public function assign()
+    {
+        $this->requirePermission('leads.manage');
+        $ids = array_filter(array_map('intval', (array) $this->request->getPost('ids')));
+        $to  = (int) $this->request->getPost('assigned_to');
+        if (! $ids) {
+            return redirect()->back()->with('error', 'Tick the leads to assign first.');
+        }
+        if ($to && ! isset(staff_can('leads.view')[$to])) {
+            return redirect()->back()->with('error', 'That user has no access to Leads. Give their role "Leads: view" in Roles & Permissions.');
+        }
+        $db = db_connect();
+        $db->table('leads')->whereIn('id', $ids)->where('deleted_at', null)
+            ->update(['assigned_to' => $to ?: null, 'updated_at' => date('Y-m-d H:i:s')]);
+        $n = $db->affectedRows();
+        if ($to && $to !== (int) auth()->id()) {
+            $names = array_column($db->table('leads')->select('name')->whereIn('id', $ids)->get()->getResultArray(), 'name');
+            \App\Libraries\Notifier::users([$to], count($ids) === 1 ? 'New lead assigned: ' . $names[0] : count($ids) . ' leads assigned to you', implode(', ', array_slice($names, 0, 5)), count($ids) === 1 ? 'admin/leads/' . $ids[0] : 'admin/leads?assigned=me');
+        }
+
+        return redirect()->back()->with('message', $n . ' lead(s) ' . ($to ? 'assigned to ' . user_name($to) : 'unassigned') . '.');
     }
 
     public function form($id = null)
@@ -44,7 +77,7 @@ class Leads extends AdminController
 
         return $this->render('leads/form', [
             'row'   => $id ? $this->findOr404('leads', $id) : [],
-            'staff' => staff_options('marketing') ?: staff_options(),
+            'staff' => staff_can('leads.view', $id ? (int) ($this->findOr404('leads', $id)['assigned_to'] ?? 0) : null),
         ]);
     }
 
@@ -106,6 +139,7 @@ class Leads extends AdminController
             'lead'      => $lead,
             'followups' => db_connect()->table('lead_followups')->where('lead_id', $lead['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
             'statuses'  => config('Workflow')->leadStatuses,
+            'staff'     => staff_can('leads.view', (int) $lead['assigned_to']),
         ]);
     }
 

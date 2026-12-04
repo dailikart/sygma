@@ -92,6 +92,7 @@ class Users extends AdminController
             $user->activate();
         }
         $user->syncGroups(...$roles);
+        db_connect()->table('users')->where('id', $user->id)->update(['phone' => mb_substr(trim((string) ($post['phone'] ?? '')), 0, 20) ?: null]);
 
         return redirect()->to('admin/users')->with('message', 'User ' . $post['username'] . ' saved (roles: ' . implode(', ', $roles) . ').');
     }

@@ -25,7 +25,9 @@ const S = {
     p: Object.assign({ itemId: INIT.panels[0] ? INIT.panels[0].id : null, watt: INIT.panels[0] ? INIT.panels[0].watt : 545,
         len: 2.278, wid: 1.134, orient: 'portrait', tilt: 10, az: 180, front: 0.6, setback: 0.6, clear: 0.5, gapAuto: true, gap: 0.8 }, saved.p || {}),
     removed: new Set(saved.removed || []),
-    target: saved.target !== undefined ? saved.target : (INIT.lead_kw || null), // system size kW asked for; null = fill the roof
+    added: new Set(saved.added || []),  // spare spots the user clicked to use (with a system size)
+    chosen: new Set(),                  // spots picked automatically for the system size
+    target: saved.target !== undefined ? saved.target : (INIT.data ? null : (INIT.lead_kw || null)), // lead's kW only for a new design; // system size kW asked for; null = fill the roof
     sun: Object.assign({ month: 11, hour: 10 }, saved.sun || {}),
     panels: [],
     sim: saved.sim ? Object.assign(saved.sim, { stale: false }) : null,
@@ -183,12 +185,20 @@ function layout() {
         }
     }
     S.fits = best.length;
-    const want = targetPanels();
-    if (want && best.length > want) {
-        // keep complete rows from the front (south) edge, each row left to right
-        best = best.slice().sort((p, q) => p.front - q.front || dot(p.c, r) - dot(q.c, r)).slice(0, want);
-    }
     S.panels = best;
+    const want = targetPanels();
+    if (!want || best.length <= want) { S.chosen = new Set(best.map((p) => p.key)); return; }
+    // Pick the sunniest spots: away from the shadows of tanks, rooms and trees (they fall mostly
+    // to the north, and to the west / east in the morning / evening), then whole rows, left to right.
+    const shade = (p) => S.obs.reduce((t, o) => {
+        const h = Math.max(0, obsTop(o)); if (h < 0.05) return t;
+        const dx = p.c[0] - o.x, dy = p.c[1] - o.y, reach = Math.max(o.w, o.d) / 2 + 2 * h;
+        const dist = Math.hypot(dx, dy); if (dist > reach) return t;
+        return t + (1 - dist / reach) * (dy > -0.5 ? 2 : 0.6);
+    }, 0);
+    const order = best.map((p) => ({ p, s: Math.round(shade(p) * 2) / 2 }))
+        .sort((x, y) => x.s - y.s || x.p.front - y.p.front || dot(x.p.c, r) - dot(y.p.c, r));
+    S.chosen = new Set(order.slice(0, want).map((x) => x.p.key));
 }
 /** Panels needed for the system size: kW × 1000 ÷ watt, rounded to the nearest whole panel (at least 1). */
 function targetPanels() {
@@ -201,10 +211,12 @@ function targetNote() {
     if (!n) { el.innerHTML = 'Empty = fill the roof'; el.className = 'small text-muted'; return; }
     const exact = (+S.target * 1000) / +S.p.watt, short = S.fits != null && S.fits < n;
     el.innerHTML = `${(+S.target * 1000).toLocaleString('en-IN')} ÷ ${S.p.watt} W = ${exact.toFixed(2)} → <b>${n} panels</b> = ${((n * S.p.watt) / 1000).toFixed(2)} kW`
-        + (short ? `<br><span class="text-danger">Roof fits only ${S.fits}</span>` : '');
+        + (short ? `<br><span class="text-danger">Roof fits only ${S.fits}</span>` : '')
+        + (activePanels().length !== n && !short ? `<br><span class="text-warning-emphasis">Placed now: ${activePanels().length}</span>` : '');
     el.className = 'small';
 }
-const activePanels = () => S.panels.filter((p) => !S.removed.has(p.key));
+/** Placed panels: the automatic pick (all spots without a system size) plus spots the user added, minus the ones removed. */
+const activePanels = () => S.panels.filter((p) => (S.chosen.has(p.key) || S.added.has(p.key)) && !S.removed.has(p.key));
 
 // ------------------------------------------------------------------ 2D plan
 const NS = 'http://www.w3.org/2000/svg';
@@ -269,8 +281,9 @@ function renderPlan() {
     // panels
     const heat = $('heatOn').checked && S.sim && !S.sim.stale;
     S.panels.forEach((p) => {
-        const off = S.removed.has(p.key);
+        const off = S.removed.has(p.key) || !(S.chosen.has(p.key) || S.added.has(p.key));
         const e = el('polygon', { points: ptsAttr(p.corners), class: 'panel' + (off ? ' off' : ''), 'data-panel': p.key });
+        if (off) e.appendChild(document.createElementNS(NS, 'title')).textContent = 'Free spot: click to put a panel here';
         if (heat && !off) { const c = heatColour(S.sim.perPanel[p.key]); if (c) e.style.fill = c; }
     });
     // obstacles
@@ -348,7 +361,12 @@ svg.addEventListener('click', (e) => {
         if (S.drawPts.length >= 3 && Math.hypot(p[0] - S.drawPts[0][0], p[1] - S.drawPts[0][1]) < 0.5) return finishDraw();
         S.drawPts.push(p); renderPlan(); return;
     }
-    if (t.dataset.panel) { const k = t.dataset.panel; S.removed.has(k) ? S.removed.delete(k) : S.removed.add(k); changed({ panels: true }); }
+    if (t.dataset.panel) { // click a panel to take it away, click a free spot to put one there
+        const k = t.dataset.panel, on = (S.chosen.has(k) || S.added.has(k)) && !S.removed.has(k);
+        if (on) { if (S.added.has(k)) S.added.delete(k); else S.removed.add(k); }
+        else if (S.removed.has(k)) S.removed.delete(k); else S.added.add(k);
+        changed({ panels: true });
+    }
     else if (t.dataset.edge !== undefined) {
         const i = +t.dataset.edge, P = S.roof.pts, q = P[i], n = P[(i + 1) % P.length];
         const L = Math.hypot(n[0] - q[0], n[1] - q[1]);
@@ -432,7 +450,7 @@ const num = (id, fn) => $(id).addEventListener('change', () => { const v = parse
 $('pTarget').addEventListener('change', () => {
     let v = parseFloat($('pTarget').value);
     if ($('pTarget').value !== '' && v > 100 && v <= 500000) { $('pTarget').value = v = v / 1000; } // typed watts (3000) → 3 kW
-    S.target = Number.isFinite(v) && v > 0 ? v : null; S.removed.clear(); changed({ geometry: true });
+    S.target = Number.isFinite(v) && v > 0 ? v : null; S.removed.clear(); S.added.clear(); changed({ geometry: true });
 });
 num('rH', (v) => { S.roof.h = Math.max(2, v); });
 num('rPar', (v) => { S.roof.parapet = Math.max(0, v); });
@@ -453,7 +471,7 @@ num('pGap', (v) => { S.p.gap = Math.max(0, v); });
 $('pOrient').addEventListener('change', () => { S.p.orient = $('pOrient').value; changed({ geometry: true }); });
 $('pAz').addEventListener('change', () => { S.p.az = +$('pAz').value; fetchYield(); changed({ geometry: true }); facingCompare(); });
 $('pGapAuto').addEventListener('change', () => { S.p.gapAuto = $('pGapAuto').checked; $('pGap').disabled = S.p.gapAuto; changed({ geometry: true }); });
-$('btnRefill').addEventListener('click', () => { S.removed.clear(); changed({ geometry: true }); });
+$('btnRefill').addEventListener('click', () => { S.removed.clear(); S.added.clear(); changed({ geometry: true }); });
 ['dLat', 'dLng'].forEach((id) => $(id).addEventListener('change', () => { fetchYield(); changed({ geometry: true }); }));
 $('shapeRect').addEventListener('click', () => { S.roof.pts = rectPts(+$('rW').value || 12, +$('rD').value || 10); view = null; changed({ geometry: true }); });
 $('shapeL').addEventListener('click', () => { S.roof.pts = lShapePts(+$('rW').value || 12, +$('rD').value || 10); view = null; changed({ geometry: true }); });
@@ -1016,7 +1034,7 @@ async function save() {
         const body = {
             name, lead_id: $('dLead').value || null,
             latitude: $('dLat').value || null, longitude: $('dLng').value || null,
-            data: { version: 1, roof: S.roof, obs: S.obs, p: S.p, removed: [...S.removed], target: S.target, sun: S.sun, sim: S.sim ? { perPanel: S.sim.perPanel, monthlyLoss: S.sim.monthlyLoss } : null,
+            data: { version: 1, roof: S.roof, obs: S.obs, p: S.p, removed: [...S.removed], added: [...S.added], target: S.target, sun: S.sun, sim: S.sim ? { perPanel: S.sim.perPanel, monthlyLoss: S.sim.monthlyLoss } : null,
                 bg: S.bg ? Object.fromEntries(Object.entries(S.bg).filter(([k]) => k !== 'url')) : null, google: S.google, house: S.house },
             photo_ids: S.photos.map((p) => p.id),
             panel_item_id: S.p.itemId, panel_watt: S.p.watt, panel_count: e.n,
@@ -1277,7 +1295,7 @@ function applyBuildingInsights(j) {
     };
     showGoogle();
     if (!S.bg && KEY) $('bgGoogle').click();
-    S.removed.clear(); view = null; loadForm(); changed({ geometry: true });
+    S.removed.clear(); S.added.clear(); view = null; loadForm(); changed({ geometry: true });
     hint(pitch > 8 ? `Sloped roof (${Math.round(pitch)}°): panels set flush to the slope. Check the outline over the photo.` : 'Roof detected. Drag the corners to match the photo exactly, then add the tank and staircase room.');
 }
 function showGoogle() {
@@ -1307,4 +1325,5 @@ results();
 showBgCtl();
 showGoogle();
 renderPhotos();
+if (INIT.viewer) switchView('3d'); // the customer's link opens on the 3D house
 window.__rd = { S, layout, simulate, snapshot, computeEnergy, applyBuildingInsights, renderPlan, mppAt }; // for testing

@@ -141,6 +141,31 @@ class RoofDesigns extends AdminController
         return $this->response->setJSON(SolarYield::get($lat, $lng, (float) ($g['tilt'] ?? 10), (float) ($g['azimuth'] ?? 180)));
     }
 
+    /** Customer link: create it (or set a new end date). days = 0 means no end date. */
+    public function share($id)
+    {
+        $this->requirePermission('designs.manage');
+        $d    = $this->design((int) $id);
+        $days = (int) $this->request->getPost('days');
+        $days = in_array($days, [0, 3, 7, 15, 30, 60, 90], true) ? $days : 15;
+        $token = $d['share_token'] ?: bin2hex(random_bytes(16));
+        db_connect()->table('roof_designs')->where('id', $d['id'])->update([
+            'share_token' => $token, 'share_expires_on' => $days ? date('Y-m-d', strtotime('+' . $days . ' days')) : null,
+        ]);
+
+        return redirect()->to('admin/designs/' . $d['id'] . '?share=1')->with('message', 'Customer link ready' . ($days ? ', works until ' . date('d M Y', strtotime('+' . $days . ' days')) : ' (no end date)') . '. Copy it or send it on WhatsApp from Share link.');
+    }
+
+    /** Stop the customer link now (the same link can be switched on again with a new date). */
+    public function unshare($id)
+    {
+        $this->requirePermission('designs.manage');
+        $d = $this->design((int) $id);
+        db_connect()->table('roof_designs')->where('id', $d['id'])->update(['share_expires_on' => date('Y-m-d', strtotime('-1 day'))]);
+
+        return redirect()->to('admin/designs/' . $d['id'])->with('message', 'Customer link stopped.');
+    }
+
     /** The 3D picture saved with the design. */
     public function snapshot($id)
     {

@@ -62,8 +62,8 @@ CREATE TABLE `accounts` (
 LOCK TABLES `accounts` WRITE;
 /*!40000 ALTER TABLE `accounts` DISABLE KEYS */;
 INSERT INTO `accounts` VALUES
-(1,'HDFC Bank','bank','50100123','HDFC0001',500000.00,1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(2,'Cash','cash',NULL,NULL,20000.00,1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03');
+(1,'HDFC Bank','bank','50100123','HDFC0001',500000.00,1,1,'2026-12-05 13:55:46','2026-12-05 13:55:46'),
+(2,'Cash','cash',NULL,NULL,20000.00,1,1,'2026-12-05 13:55:46','2026-12-05 13:55:46');
 /*!40000 ALTER TABLE `accounts` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `activity_log`;
@@ -114,8 +114,8 @@ CREATE TABLE `amc_contracts` (
 LOCK TABLES `amc_contracts` WRITE;
 /*!40000 ALTER TABLE `amc_contracts` DISABLE KEYS */;
 INSERT INTO `amc_contracts` VALUES
-(1,'AMC/2026-27/0001',1,1,1,'2026-12-04','2031-12-03',0.00,'active',NULL,7,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(2,'AMC/2026-27/0002',2,2,2,'2026-12-04','2027-12-03',3000.00,'active',NULL,7,'2026-12-04 19:41:34','2026-12-04 19:41:34');
+(1,'AMC/2026-27/0001',1,1,1,'2026-12-05','2031-12-04',0.00,'active',NULL,7,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(2,'AMC/2026-27/0002',2,2,2,'2026-12-05','2027-12-04',3000.00,'active',NULL,7,'2026-12-05 13:56:16','2026-12-05 13:56:16');
 /*!40000 ALTER TABLE `amc_contracts` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `amc_plans`;
@@ -141,8 +141,8 @@ CREATE TABLE `amc_plans` (
 LOCK TABLES `amc_plans` WRITE;
 /*!40000 ALTER TABLE `amc_plans` DISABLE KEYS */;
 INSERT INTO `amc_plans` VALUES
-(1,'Free 5-year AMC',60,6,1,0.00,NULL,1,1,1,'2026-12-04 19:41:05','2026-12-04 19:41:05'),
-(2,'Paid 1-year AMC',12,3,0,3000.00,NULL,0,1,1,'2026-12-04 19:41:05','2026-12-04 19:41:05');
+(1,'Free 5-year AMC',60,6,1,0.00,NULL,1,1,1,'2026-12-05 13:55:48','2026-12-05 13:55:48'),
+(2,'Paid 1-year AMC',12,3,0,3000.00,NULL,0,1,1,'2026-12-05 13:55:48','2026-12-05 13:55:48');
 /*!40000 ALTER TABLE `amc_plans` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `amc_visits`;
@@ -172,20 +172,20 @@ CREATE TABLE `amc_visits` (
 LOCK TABLES `amc_visits` WRITE;
 /*!40000 ALTER TABLE `amc_visits` DISABLE KEYS */;
 INSERT INTO `amc_visits` VALUES
-(1,1,1,'2026-12-07','done',NULL,'2026-12-04',9,'Panels cleaned, generation normal','amc/1796393494_8cc3e76df6888a5a79bb.jpg','2026-12-04 19:41:34',NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(2,1,2,'2026-12-04','scheduled',9,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(3,1,3,'2028-06-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(4,1,4,'2028-12-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(5,1,5,'2029-06-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(6,1,6,'2029-12-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(7,1,7,'2030-06-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(8,1,8,'2030-12-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(9,1,9,'2031-06-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(10,1,10,'2031-12-03','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31'),
-(11,2,1,'2026-12-04','scheduled',9,NULL,NULL,NULL,NULL,'2026-12-04 19:41:34',NULL,'2026-12-04 19:41:34','2026-12-04 19:41:34'),
-(12,2,2,'2026-12-04','scheduled',9,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:34','2026-12-04 19:41:34'),
-(13,2,3,'2027-09-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:34','2026-12-04 19:41:34'),
-(14,2,4,'2027-12-03','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:34','2026-12-04 19:41:34');
+(1,1,1,'2026-12-08','done',NULL,'2026-12-05',9,'Panels cleaned, generation normal','amc/1796459177_8950bbfaffdc7556b94a.jpg','2026-12-05 13:56:17',NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(2,1,2,'2026-12-05','scheduled',9,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(3,1,3,'2028-06-05','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(4,1,4,'2028-12-05','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(5,1,5,'2029-06-05','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(6,1,6,'2029-12-05','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(7,1,7,'2030-06-05','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(8,1,8,'2030-12-05','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(9,1,9,'2031-06-05','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(10,1,10,'2031-12-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14'),
+(11,2,1,'2026-12-05','scheduled',9,NULL,NULL,NULL,NULL,'2026-12-05 13:56:17',NULL,'2026-12-05 13:56:16','2026-12-05 13:56:16'),
+(12,2,2,'2026-12-05','scheduled',9,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:16','2026-12-05 13:56:16'),
+(13,2,3,'2027-09-05','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:16','2026-12-05 13:56:16'),
+(14,2,4,'2027-12-04','scheduled',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:16','2026-12-05 13:56:16');
 /*!40000 ALTER TABLE `amc_visits` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `attendance`;
@@ -208,66 +208,66 @@ CREATE TABLE `attendance` (
 LOCK TABLES `attendance` WRITE;
 /*!40000 ALTER TABLE `attendance` DISABLE KEYS */;
 INSERT INTO `attendance` VALUES
-(1,1,'2026-11-01','A',0.00,1,'2026-12-04 19:42:08'),
-(2,1,'2026-11-02','A',0.00,1,'2026-12-04 19:42:08'),
-(3,1,'2026-11-03','A',0.00,1,'2026-12-04 19:42:08'),
-(4,1,'2026-11-04','P',0.00,1,'2026-12-04 19:42:08'),
-(5,1,'2026-11-05','P',0.00,1,'2026-12-04 19:42:08'),
-(6,1,'2026-11-06','P',0.00,1,'2026-12-04 19:42:08'),
-(7,1,'2026-11-07','P',0.00,1,'2026-12-04 19:42:08'),
-(8,1,'2026-11-08','P',0.00,1,'2026-12-04 19:42:08'),
-(9,1,'2026-11-09','P',0.00,1,'2026-12-04 19:42:08'),
-(10,1,'2026-11-10','P',0.00,1,'2026-12-04 19:42:08'),
-(11,1,'2026-11-11','P',0.00,1,'2026-12-04 19:42:08'),
-(12,1,'2026-11-12','P',0.00,1,'2026-12-04 19:42:08'),
-(13,1,'2026-11-13','P',0.00,1,'2026-12-04 19:42:08'),
-(14,1,'2026-11-14','P',0.00,1,'2026-12-04 19:42:08'),
-(15,1,'2026-11-15','P',0.00,1,'2026-12-04 19:42:08'),
-(16,1,'2026-11-16','P',0.00,1,'2026-12-04 19:42:08'),
-(17,1,'2026-11-17','P',0.00,1,'2026-12-04 19:42:08'),
-(18,1,'2026-11-18','P',0.00,1,'2026-12-04 19:42:08'),
-(19,1,'2026-11-19','P',0.00,1,'2026-12-04 19:42:08'),
-(20,1,'2026-11-20','P',0.00,1,'2026-12-04 19:42:08'),
-(21,1,'2026-11-21','P',0.00,1,'2026-12-04 19:42:08'),
-(22,1,'2026-11-22','P',0.00,1,'2026-12-04 19:42:08'),
-(23,1,'2026-11-23','P',0.00,1,'2026-12-04 19:42:08'),
-(24,1,'2026-11-24','P',0.00,1,'2026-12-04 19:42:08'),
-(25,1,'2026-11-25','P',0.00,1,'2026-12-04 19:42:08'),
-(26,1,'2026-11-26','P',0.00,1,'2026-12-04 19:42:08'),
-(27,1,'2026-11-27','P',0.00,1,'2026-12-04 19:42:08'),
-(28,1,'2026-11-28','P',0.00,1,'2026-12-04 19:42:08'),
-(29,1,'2026-11-29','P',0.00,1,'2026-12-04 19:42:08'),
-(30,1,'2026-11-30','P',0.00,1,'2026-12-04 19:42:08'),
-(31,3,'2026-11-01','A',0.00,1,'2026-12-04 19:42:08'),
-(32,3,'2026-11-02','A',0.00,1,'2026-12-04 19:42:08'),
-(33,3,'2026-11-03','A',0.00,1,'2026-12-04 19:42:08'),
-(34,3,'2026-11-04','H',0.00,1,'2026-12-04 19:42:08'),
-(35,3,'2026-11-05','H',0.00,1,'2026-12-04 19:42:08'),
-(36,3,'2026-11-06','P',0.00,1,'2026-12-04 19:42:08'),
-(37,3,'2026-11-07','P',0.00,1,'2026-12-04 19:42:08'),
-(38,3,'2026-11-08','P',0.00,1,'2026-12-04 19:42:08'),
-(39,3,'2026-11-09','P',0.00,1,'2026-12-04 19:42:08'),
-(40,3,'2026-11-10','P',0.00,1,'2026-12-04 19:42:08'),
-(41,3,'2026-11-11','P',0.00,1,'2026-12-04 19:42:08'),
-(42,3,'2026-11-12','P',0.00,1,'2026-12-04 19:42:08'),
-(43,3,'2026-11-13','P',0.00,1,'2026-12-04 19:42:08'),
-(44,3,'2026-11-14','P',0.00,1,'2026-12-04 19:42:08'),
-(45,3,'2026-11-15','P',0.00,1,'2026-12-04 19:42:08'),
-(46,3,'2026-11-16','P',0.00,1,'2026-12-04 19:42:08'),
-(47,3,'2026-11-17','P',0.00,1,'2026-12-04 19:42:08'),
-(48,3,'2026-11-18','P',0.00,1,'2026-12-04 19:42:08'),
-(49,3,'2026-11-19','P',0.00,1,'2026-12-04 19:42:08'),
-(50,3,'2026-11-20','P',0.00,1,'2026-12-04 19:42:08'),
-(51,3,'2026-11-21','P',0.00,1,'2026-12-04 19:42:08'),
-(52,3,'2026-11-22','P',0.00,1,'2026-12-04 19:42:08'),
-(53,3,'2026-11-23','P',0.00,1,'2026-12-04 19:42:08'),
-(54,3,'2026-11-24','P',0.00,1,'2026-12-04 19:42:08'),
-(55,3,'2026-11-25','P',0.00,1,'2026-12-04 19:42:08'),
-(56,3,'2026-11-26','W',0.00,1,'2026-12-04 19:42:08'),
-(57,3,'2026-11-27','W',0.00,1,'2026-12-04 19:42:08'),
-(58,3,'2026-11-28','W',0.00,1,'2026-12-04 19:42:08'),
-(59,3,'2026-11-29','W',0.00,1,'2026-12-04 19:42:08'),
-(60,3,'2026-11-30','W',0.00,1,'2026-12-04 19:42:08');
+(1,1,'2026-11-01','A',0.00,1,'2026-12-05 13:56:46'),
+(2,1,'2026-11-02','A',0.00,1,'2026-12-05 13:56:46'),
+(3,1,'2026-11-03','A',0.00,1,'2026-12-05 13:56:46'),
+(4,1,'2026-11-04','P',0.00,1,'2026-12-05 13:56:46'),
+(5,1,'2026-11-05','P',0.00,1,'2026-12-05 13:56:46'),
+(6,1,'2026-11-06','P',0.00,1,'2026-12-05 13:56:46'),
+(7,1,'2026-11-07','P',0.00,1,'2026-12-05 13:56:46'),
+(8,1,'2026-11-08','P',0.00,1,'2026-12-05 13:56:46'),
+(9,1,'2026-11-09','P',0.00,1,'2026-12-05 13:56:46'),
+(10,1,'2026-11-10','P',0.00,1,'2026-12-05 13:56:46'),
+(11,1,'2026-11-11','P',0.00,1,'2026-12-05 13:56:46'),
+(12,1,'2026-11-12','P',0.00,1,'2026-12-05 13:56:46'),
+(13,1,'2026-11-13','P',0.00,1,'2026-12-05 13:56:46'),
+(14,1,'2026-11-14','P',0.00,1,'2026-12-05 13:56:46'),
+(15,1,'2026-11-15','P',0.00,1,'2026-12-05 13:56:46'),
+(16,1,'2026-11-16','P',0.00,1,'2026-12-05 13:56:46'),
+(17,1,'2026-11-17','P',0.00,1,'2026-12-05 13:56:46'),
+(18,1,'2026-11-18','P',0.00,1,'2026-12-05 13:56:46'),
+(19,1,'2026-11-19','P',0.00,1,'2026-12-05 13:56:46'),
+(20,1,'2026-11-20','P',0.00,1,'2026-12-05 13:56:46'),
+(21,1,'2026-11-21','P',0.00,1,'2026-12-05 13:56:46'),
+(22,1,'2026-11-22','P',0.00,1,'2026-12-05 13:56:46'),
+(23,1,'2026-11-23','P',0.00,1,'2026-12-05 13:56:46'),
+(24,1,'2026-11-24','P',0.00,1,'2026-12-05 13:56:46'),
+(25,1,'2026-11-25','P',0.00,1,'2026-12-05 13:56:46'),
+(26,1,'2026-11-26','P',0.00,1,'2026-12-05 13:56:46'),
+(27,1,'2026-11-27','P',0.00,1,'2026-12-05 13:56:46'),
+(28,1,'2026-11-28','P',0.00,1,'2026-12-05 13:56:46'),
+(29,1,'2026-11-29','P',0.00,1,'2026-12-05 13:56:46'),
+(30,1,'2026-11-30','P',0.00,1,'2026-12-05 13:56:46'),
+(31,3,'2026-11-01','A',0.00,1,'2026-12-05 13:56:46'),
+(32,3,'2026-11-02','A',0.00,1,'2026-12-05 13:56:46'),
+(33,3,'2026-11-03','A',0.00,1,'2026-12-05 13:56:46'),
+(34,3,'2026-11-04','H',0.00,1,'2026-12-05 13:56:46'),
+(35,3,'2026-11-05','H',0.00,1,'2026-12-05 13:56:46'),
+(36,3,'2026-11-06','P',0.00,1,'2026-12-05 13:56:46'),
+(37,3,'2026-11-07','P',0.00,1,'2026-12-05 13:56:46'),
+(38,3,'2026-11-08','P',0.00,1,'2026-12-05 13:56:46'),
+(39,3,'2026-11-09','P',0.00,1,'2026-12-05 13:56:46'),
+(40,3,'2026-11-10','P',0.00,1,'2026-12-05 13:56:46'),
+(41,3,'2026-11-11','P',0.00,1,'2026-12-05 13:56:46'),
+(42,3,'2026-11-12','P',0.00,1,'2026-12-05 13:56:46'),
+(43,3,'2026-11-13','P',0.00,1,'2026-12-05 13:56:46'),
+(44,3,'2026-11-14','P',0.00,1,'2026-12-05 13:56:46'),
+(45,3,'2026-11-15','P',0.00,1,'2026-12-05 13:56:46'),
+(46,3,'2026-11-16','P',0.00,1,'2026-12-05 13:56:46'),
+(47,3,'2026-11-17','P',0.00,1,'2026-12-05 13:56:46'),
+(48,3,'2026-11-18','P',0.00,1,'2026-12-05 13:56:46'),
+(49,3,'2026-11-19','P',0.00,1,'2026-12-05 13:56:46'),
+(50,3,'2026-11-20','P',0.00,1,'2026-12-05 13:56:46'),
+(51,3,'2026-11-21','P',0.00,1,'2026-12-05 13:56:46'),
+(52,3,'2026-11-22','P',0.00,1,'2026-12-05 13:56:46'),
+(53,3,'2026-11-23','P',0.00,1,'2026-12-05 13:56:46'),
+(54,3,'2026-11-24','P',0.00,1,'2026-12-05 13:56:46'),
+(55,3,'2026-11-25','P',0.00,1,'2026-12-05 13:56:46'),
+(56,3,'2026-11-26','W',0.00,1,'2026-12-05 13:56:46'),
+(57,3,'2026-11-27','W',0.00,1,'2026-12-05 13:56:46'),
+(58,3,'2026-11-28','W',0.00,1,'2026-12-05 13:56:46'),
+(59,3,'2026-11-29','W',0.00,1,'2026-12-05 13:56:46'),
+(60,3,'2026-11-30','W',0.00,1,'2026-12-05 13:56:46');
 /*!40000 ALTER TABLE `attendance` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `attendance_months`;
@@ -287,7 +287,7 @@ CREATE TABLE `attendance_months` (
 LOCK TABLES `attendance_months` WRITE;
 /*!40000 ALTER TABLE `attendance_months` DISABLE KEYS */;
 INSERT INTO `attendance_months` VALUES
-(1,3,'2026-11-01',5.00,'2026-12-04 19:42:08');
+(1,3,'2026-11-01',5.00,'2026-12-05 13:56:46');
 /*!40000 ALTER TABLE `attendance_months` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `auth_groups_users`;
@@ -307,18 +307,18 @@ CREATE TABLE `auth_groups_users` (
 LOCK TABLES `auth_groups_users` WRITE;
 /*!40000 ALTER TABLE `auth_groups_users` DISABLE KEYS */;
 INSERT INTO `auth_groups_users` VALUES
-(1,1,'superadmin','2026-12-04 19:41:00'),
-(2,2,'marketing','2026-12-04 19:41:05'),
-(3,3,'surveyor','2026-12-04 19:41:06'),
-(4,4,'store','2026-12-04 19:41:07'),
-(5,5,'delivery','2026-12-04 19:41:07'),
-(6,6,'installer','2026-12-04 19:41:08'),
-(7,7,'liaison','2026-12-04 19:41:08'),
-(8,8,'accounts','2026-12-04 19:41:09'),
-(9,9,'service','2026-12-04 19:41:10'),
-(10,10,'admin','2026-12-04 19:41:10'),
-(11,11,'store','2026-12-04 19:41:11'),
-(12,11,'delivery','2026-12-04 19:41:11');
+(1,1,'superadmin','2026-12-05 13:55:44'),
+(2,2,'marketing','2026-12-05 13:55:49'),
+(3,3,'surveyor','2026-12-05 13:55:49'),
+(4,4,'store','2026-12-05 13:55:50'),
+(5,5,'delivery','2026-12-05 13:55:50'),
+(6,6,'installer','2026-12-05 13:55:51'),
+(7,7,'liaison','2026-12-05 13:55:51'),
+(8,8,'accounts','2026-12-05 13:55:52'),
+(9,9,'service','2026-12-05 13:55:52'),
+(10,10,'admin','2026-12-05 13:55:53'),
+(11,11,'store','2026-12-05 13:55:53'),
+(12,11,'delivery','2026-12-05 13:55:53');
 /*!40000 ALTER TABLE `auth_groups_users` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `auth_identities`;
@@ -347,17 +347,17 @@ CREATE TABLE `auth_identities` (
 LOCK TABLES `auth_identities` WRITE;
 /*!40000 ALTER TABLE `auth_identities` DISABLE KEYS */;
 INSERT INTO `auth_identities` VALUES
-(1,1,'email_password',NULL,'demo@sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:42:20','2026-12-04 19:41:00','2026-12-04 19:42:20'),
-(2,2,'email_password',NULL,'ravi@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:42:20','2026-12-04 19:41:05','2026-12-04 19:42:20'),
-(3,3,'email_password',NULL,'suresh@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:42:21','2026-12-04 19:41:06','2026-12-04 19:42:21'),
-(4,4,'email_password',NULL,'store1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:42:21','2026-12-04 19:41:06','2026-12-04 19:42:21'),
-(5,5,'email_password',NULL,'driver1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:42:21','2026-12-04 19:41:07','2026-12-04 19:42:21'),
-(6,6,'email_password',NULL,'fitter1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:42:22','2026-12-04 19:41:08','2026-12-04 19:42:22'),
-(7,7,'email_password',NULL,'eb1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:42:22','2026-12-04 19:41:08','2026-12-04 19:42:22'),
-(8,8,'email_password',NULL,'acct1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:42:22','2026-12-04 19:41:09','2026-12-04 19:42:22'),
-(9,9,'email_password',NULL,'service1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:41:14','2026-12-04 19:41:09','2026-12-04 19:41:14'),
-(10,10,'email_password',NULL,'mgr@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:41:14','2026-12-04 19:41:10','2026-12-04 19:41:14'),
-(11,11,'email_password',NULL,'kumar@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-04 19:41:14','2026-12-04 19:41:11','2026-12-04 19:41:14');
+(1,1,'email_password',NULL,'demo@sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:56:59','2026-12-05 13:55:44','2026-12-05 13:56:59'),
+(2,2,'email_password',NULL,'ravi@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:56:59','2026-12-05 13:55:48','2026-12-05 13:56:59'),
+(3,3,'email_password',NULL,'suresh@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:56:59','2026-12-05 13:55:49','2026-12-05 13:56:59'),
+(4,4,'email_password',NULL,'store1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:56:59','2026-12-05 13:55:49','2026-12-05 13:56:59'),
+(5,5,'email_password',NULL,'driver1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:57:00','2026-12-05 13:55:50','2026-12-05 13:57:00'),
+(6,6,'email_password',NULL,'fitter1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:57:00','2026-12-05 13:55:50','2026-12-05 13:57:00'),
+(7,7,'email_password',NULL,'eb1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:57:00','2026-12-05 13:55:51','2026-12-05 13:57:00'),
+(8,8,'email_password',NULL,'acct1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:57:01','2026-12-05 13:55:51','2026-12-05 13:57:01'),
+(9,9,'email_password',NULL,'service1@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:55:56','2026-12-05 13:55:52','2026-12-05 13:55:56'),
+(10,10,'email_password',NULL,'mgr@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:55:56','2026-12-05 13:55:53','2026-12-05 13:55:56'),
+(11,11,'email_password',NULL,'kumar@demo.sygmasolar.com','$2y$12$ndMjRV/PdxduxjUnI.iqzOV22KN8bKS4SUT5uNMcZow3rNIPigR6O',NULL,NULL,0,'2026-12-05 13:55:56','2026-12-05 13:55:53','2026-12-05 13:55:56');
 /*!40000 ALTER TABLE `auth_identities` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `auth_logins`;
@@ -471,9 +471,9 @@ CREATE TABLE `checkins` (
 LOCK TABLES `checkins` WRITE;
 /*!40000 ALTER TABLE `checkins` DISABLE KEYS */;
 INSERT INTO `checkins` VALUES
-(1,9,'amc_visit',2,NULL,1,11.341000,77.717200,12,NULL,NULL,'2026-12-04 19:42:12'),
-(2,9,'amc_visit',2,NULL,1,11.341500,77.717200,10,56,NULL,'2026-12-04 19:42:12'),
-(3,9,'amc_visit',2,NULL,1,11.400000,77.717200,NULL,6561,NULL,'2026-12-04 19:42:12');
+(1,9,'amc_visit',2,NULL,1,11.341000,77.717200,12,NULL,NULL,'2026-12-05 13:56:51'),
+(2,9,'amc_visit',2,NULL,1,11.341500,77.717200,10,56,NULL,'2026-12-05 13:56:51'),
+(3,9,'amc_visit',2,NULL,1,11.400000,77.717200,NULL,6561,NULL,'2026-12-05 13:56:51');
 /*!40000 ALTER TABLE `checkins` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `customer_documents`;
@@ -498,18 +498,18 @@ CREATE TABLE `customer_documents` (
 LOCK TABLES `customer_documents` WRITE;
 /*!40000 ALTER TABLE `customer_documents` DISABLE KEYS */;
 INSERT INTO `customer_documents` VALUES
-(1,1,1,1,'Aadhaar card','customers/1/Aadhaar-card-17963934890.pdf','doc.pdf',7,'2026-12-04 19:41:29'),
-(2,1,1,2,'EB bill','customers/1/EB-bill-17963934891.jpg','photo.jpg',7,'2026-12-04 19:41:29'),
-(3,1,1,NULL,'Ownership proof','customers/1/Ownership-proof-17963934900.pdf','doc.pdf',7,'2026-12-04 19:41:30'),
-(4,1,1,3,'Property tax receipt','customers/1/Property-tax-receipt-17963934901.pdf','doc.pdf',7,'2026-12-04 19:41:30'),
-(5,1,1,4,'Bank passbook / cancelled cheque','customers/1/Bank-passbook-cancelled-cheque-17963934902.pdf','doc.pdf',7,'2026-12-04 19:41:30'),
-(6,1,1,5,'Passport size photo','customers/1/Passport-size-photo-17963934903.jpg','photo.jpg',7,'2026-12-04 19:41:30'),
-(7,2,2,NULL,'GST certificate','customers/2/GST-certificate-17963934930.pdf','doc.pdf',7,'2026-12-04 19:41:33'),
-(8,2,2,1,'Aadhaar card','customers/2/Aadhaar-card-17963934931.pdf','doc.pdf',7,'2026-12-04 19:41:33'),
-(9,2,2,2,'EB bill','customers/2/EB-bill-17963934932.pdf','doc.pdf',7,'2026-12-04 19:41:33'),
-(10,2,2,3,'Property tax receipt','customers/2/Property-tax-receipt-17963934933.pdf','doc.pdf',7,'2026-12-04 19:41:33'),
-(11,2,2,4,'Bank passbook / cancelled cheque','customers/2/Bank-passbook-cancelled-cheque-17963934934.pdf','doc.pdf',7,'2026-12-04 19:41:33'),
-(12,2,2,5,'Passport size photo','customers/2/Passport-size-photo-17963934935.jpg','photo.jpg',7,'2026-12-04 19:41:33');
+(1,1,1,1,'Aadhaar card','customers/1/Aadhaar-card-17964591720.pdf','doc.pdf',7,'2026-12-05 13:56:12'),
+(2,1,1,2,'EB bill','customers/1/EB-bill-17964591721.jpg','photo.jpg',7,'2026-12-05 13:56:12'),
+(3,1,1,NULL,'Ownership proof','customers/1/Ownership-proof-17964591730.pdf','doc.pdf',7,'2026-12-05 13:56:13'),
+(4,1,1,3,'Property tax receipt','customers/1/Property-tax-receipt-17964591731.pdf','doc.pdf',7,'2026-12-05 13:56:13'),
+(5,1,1,4,'Bank passbook / cancelled cheque','customers/1/Bank-passbook-cancelled-cheque-17964591732.pdf','doc.pdf',7,'2026-12-05 13:56:13'),
+(6,1,1,5,'Passport size photo','customers/1/Passport-size-photo-17964591733.jpg','photo.jpg',7,'2026-12-05 13:56:13'),
+(7,2,2,NULL,'GST certificate','customers/2/GST-certificate-17964591760.pdf','doc.pdf',7,'2026-12-05 13:56:16'),
+(8,2,2,1,'Aadhaar card','customers/2/Aadhaar-card-17964591761.pdf','doc.pdf',7,'2026-12-05 13:56:16'),
+(9,2,2,2,'EB bill','customers/2/EB-bill-17964591762.pdf','doc.pdf',7,'2026-12-05 13:56:16'),
+(10,2,2,3,'Property tax receipt','customers/2/Property-tax-receipt-17964591763.pdf','doc.pdf',7,'2026-12-05 13:56:16'),
+(11,2,2,4,'Bank passbook / cancelled cheque','customers/2/Bank-passbook-cancelled-cheque-17964591764.pdf','doc.pdf',7,'2026-12-05 13:56:16'),
+(12,2,2,5,'Passport size photo','customers/2/Passport-size-photo-17964591765.jpg','photo.jpg',7,'2026-12-05 13:56:16');
 /*!40000 ALTER TABLE `customer_documents` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `customers`;
@@ -547,14 +547,14 @@ CREATE TABLE `customers` (
 LOCK TABLES `customers` WRITE;
 /*!40000 ALTER TABLE `customers` DISABLE KEYS */;
 INSERT INTO `customers` VALUES
-(1,'b2c','Murugan S',NULL,NULL,'9876543210','murugan@example.com','12, Gandhi Nagar','Erode','Tamil Nadu','638001',11.341000,77.717200,'04-123-456','customer',5000.00,1,NULL,2,'2026-12-04 19:41:18','2026-12-04 19:41:18',NULL),
-(2,'b2b','KMC School','KMC Educational Trust','29KMCST1234A1Z9','9876543211','accounts@example.com','5, MG Road','Bengaluru','Karnataka','560001',12.978600,77.577600,NULL,'company',NULL,2,NULL,2,'2026-12-04 19:41:18','2026-12-04 19:41:52',NULL),
-(3,'b2c','Priya Natarajan',NULL,NULL,'9000000001',NULL,'4, Anna Street','Salem','Tamil Nadu','637001',11.662300,78.158000,'05-221-3','customer',4500.00,NULL,NULL,1,'2026-12-04 19:41:39','2026-12-04 19:41:39',NULL),
-(4,'b2b','Annai Foods Pvt Ltd','Annai Foods Pvt Ltd',NULL,'9000000002',NULL,'SIDCO Industrial Estate','Bengaluru','Karnataka','638001',12.960600,77.585600,NULL,'company',NULL,NULL,NULL,1,'2026-12-04 19:41:39','2026-12-04 19:41:39',NULL),
-(5,'b2c','Vignesh Kumar',NULL,NULL,'9555500001','vignesh.k@example.com',NULL,'Salem','Tamil Nadu',NULL,11.644300,78.166000,NULL,'customer',5000.00,4,NULL,2,'2026-12-04 19:41:42','2026-12-04 19:41:42',NULL),
-(6,'b2c','Ganesh P',NULL,NULL,'9000000099',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,'2026-12-04 19:41:55','2026-12-04 19:41:55','2026-12-04 19:41:55'),
-(7,'b2b','Sri Murugan Spinning Mills',NULL,NULL,'9840055667','smsm@example.com','SIDCO Industrial Estate','Erode','Tamil Nadu','638001',11.353000,77.695200,NULL,'company',NULL,15,NULL,2,'2026-12-04 19:42:23','2026-12-04 19:42:23',NULL),
-(8,'b2c','Karthik Ramasamy',NULL,NULL,'9840066778','karthik.r@example.com','4, Anna Street','Namakkal','Tamil Nadu','637001',11.221900,78.174700,'05-221-8','customer',4500.00,16,NULL,2,'2026-12-04 19:42:24','2026-12-04 19:42:24',NULL);
+(1,'b2c','Murugan S',NULL,NULL,'9876543210','murugan@example.com','12, Gandhi Nagar','Erode','Tamil Nadu','638001',11.341000,77.717200,'04-123-456','customer',5000.00,1,NULL,2,'2026-12-05 13:55:59','2026-12-05 13:55:59',NULL),
+(2,'b2b','KMC School','KMC Educational Trust','29KMCST1234A1Z9','9876543211','accounts@example.com','5, MG Road','Bengaluru','Karnataka','560001',12.978600,77.577600,NULL,'company',NULL,2,NULL,2,'2026-12-05 13:55:59','2026-12-05 13:56:33',NULL),
+(3,'b2c','Priya Natarajan',NULL,NULL,'9000000001',NULL,'4, Anna Street','Salem','Tamil Nadu','637001',11.662300,78.158000,'05-221-3','customer',4500.00,NULL,NULL,1,'2026-12-05 13:56:22','2026-12-05 13:56:22',NULL),
+(4,'b2b','Annai Foods Pvt Ltd','Annai Foods Pvt Ltd',NULL,'9000000002',NULL,'SIDCO Industrial Estate','Bengaluru','Karnataka','638001',12.960600,77.585600,NULL,'company',NULL,NULL,NULL,1,'2026-12-05 13:56:22','2026-12-05 13:56:22',NULL),
+(5,'b2c','Vignesh Kumar',NULL,NULL,'9555500001','vignesh.k@example.com',NULL,'Salem','Tamil Nadu',NULL,11.644300,78.166000,NULL,'customer',5000.00,4,NULL,2,'2026-12-05 13:56:24','2026-12-05 13:56:24',NULL),
+(6,'b2c','Ganesh P',NULL,NULL,'9000000099',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,'2026-12-05 13:56:36','2026-12-05 13:56:36','2026-12-05 13:56:36'),
+(7,'b2b','Sri Murugan Spinning Mills',NULL,NULL,'9840055667','smsm@example.com','SIDCO Industrial Estate','Erode','Tamil Nadu','638001',11.353000,77.695200,NULL,'company',NULL,15,NULL,2,'2026-12-05 13:57:01','2026-12-05 13:57:01',NULL),
+(8,'b2c','Karthik Ramasamy',NULL,NULL,'9840066778','karthik.r@example.com','4, Anna Street','Namakkal','Tamil Nadu','637001',11.221900,78.174700,'05-221-8','customer',4500.00,16,NULL,2,'2026-12-05 13:57:01','2026-12-05 13:57:01',NULL);
 /*!40000 ALTER TABLE `customers` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `dispatch_items`;
@@ -626,12 +626,12 @@ CREATE TABLE `dispatches` (
 LOCK TABLES `dispatches` WRITE;
 /*!40000 ALTER TABLE `dispatches` DISABLE KEYS */;
 INSERT INTO `dispatches` VALUES
-(2,'DSP/2026-27/0001',1,1,'delivered','TN33AB1234','Kannan','AUTO','ERODE','Door delivery','2026-12-04 19:41:26',4,'2026-12-04 19:41:27',5,'Received by Murugan',4,'2026-12-04 19:41:26','2026-12-04 19:41:26'),
-(3,'DSP/2026-27/0002',2,1,'delivered','TN33X1','Ravi',NULL,NULL,NULL,'2026-12-04 19:41:32',11,'2026-12-04 19:41:32',11,NULL,11,'2026-12-04 19:41:32','2026-12-04 19:41:32'),
-(4,'DSP/2026-27/0003',2,2,'delivered','KA01Y2','Ravi',NULL,NULL,NULL,'2026-12-04 19:41:32',11,'2026-12-04 19:41:33',11,NULL,11,'2026-12-04 19:41:32','2026-12-04 19:41:32'),
-(5,'DSP/2026-27/0004',2,1,'draft',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,11,'2026-12-04 19:41:33','2026-12-04 19:41:33'),
-(6,'DSP/2026-27/0005',9,1,'delivered','TN33CD4455','Kannan','TEMPO','SITE','Door delivery','2026-12-04 19:42:25',4,'2026-12-04 19:42:25',5,'Received at site',4,'2026-12-04 19:42:25','2026-12-04 19:42:25'),
-(7,'DSP/2026-27/0006',10,1,'delivered','TN33CD4455','Kannan','TEMPO','SITE','Door delivery','2026-12-04 19:42:26',4,'2026-12-04 19:42:27',5,'Received at site',4,'2026-12-04 19:42:26','2026-12-04 19:42:26');
+(2,'DSP/2026-27/0001',1,1,'delivered','TN33AB1234','Kannan','AUTO','ERODE','Door delivery','2026-12-05 13:56:08',4,'2026-12-05 13:56:09',5,'Received by Murugan',4,'2026-12-05 13:56:08','2026-12-05 13:56:08'),
+(3,'DSP/2026-27/0002',2,1,'delivered','TN33X1','Ravi',NULL,NULL,NULL,'2026-12-05 13:56:15',11,'2026-12-05 13:56:15',11,NULL,11,'2026-12-05 13:56:15','2026-12-05 13:56:15'),
+(4,'DSP/2026-27/0003',2,2,'delivered','KA01Y2','Ravi',NULL,NULL,NULL,'2026-12-05 13:56:15',11,'2026-12-05 13:56:16',11,NULL,11,'2026-12-05 13:56:15','2026-12-05 13:56:15'),
+(5,'DSP/2026-27/0004',2,1,'draft',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,11,'2026-12-05 13:56:15','2026-12-05 13:56:15'),
+(6,'DSP/2026-27/0005',9,1,'delivered','TN33CD4455','Kannan','TEMPO','SITE','Door delivery','2026-12-05 13:57:03',4,'2026-12-05 13:57:03',5,'Received at site',4,'2026-12-05 13:57:03','2026-12-05 13:57:03'),
+(7,'DSP/2026-27/0006',10,1,'delivered','TN33CD4455','Kannan','TEMPO','SITE','Door delivery','2026-12-05 13:57:04',4,'2026-12-05 13:57:04',5,'Received at site',4,'2026-12-05 13:57:04','2026-12-05 13:57:04');
 /*!40000 ALTER TABLE `dispatches` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `document_types`;
@@ -653,14 +653,14 @@ CREATE TABLE `document_types` (
 LOCK TABLES `document_types` WRITE;
 /*!40000 ALTER TABLE `document_types` DISABLE KEYS */;
 INSERT INTO `document_types` VALUES
-(1,'Aadhaar card',1,1,1,NULL,'2026-12-04 19:40:59','2026-12-04 19:40:59'),
-(2,'EB bill',1,2,1,NULL,'2026-12-04 19:40:59','2026-12-04 19:40:59'),
-(3,'Property tax receipt',1,3,1,NULL,'2026-12-04 19:40:59','2026-12-04 19:40:59'),
-(4,'Bank passbook / cancelled cheque',1,4,1,NULL,'2026-12-04 19:40:59','2026-12-04 19:40:59'),
-(5,'Passport size photo',1,5,1,NULL,'2026-12-04 19:40:59','2026-12-04 19:40:59'),
-(6,'PAN card',0,6,1,NULL,'2026-12-04 19:40:59','2026-12-04 19:40:59'),
-(7,'Site photo',0,7,1,NULL,'2026-12-04 19:40:59','2026-12-04 19:40:59'),
-(8,'Signed agreement',0,8,1,NULL,'2026-12-04 19:40:59','2026-12-04 19:40:59');
+(1,'Aadhaar card',1,1,1,NULL,'2026-12-05 13:55:43','2026-12-05 13:55:43'),
+(2,'EB bill',1,2,1,NULL,'2026-12-05 13:55:43','2026-12-05 13:55:43'),
+(3,'Property tax receipt',1,3,1,NULL,'2026-12-05 13:55:43','2026-12-05 13:55:43'),
+(4,'Bank passbook / cancelled cheque',1,4,1,NULL,'2026-12-05 13:55:43','2026-12-05 13:55:43'),
+(5,'Passport size photo',1,5,1,NULL,'2026-12-05 13:55:43','2026-12-05 13:55:43'),
+(6,'PAN card',0,6,1,NULL,'2026-12-05 13:55:43','2026-12-05 13:55:43'),
+(7,'Site photo',0,7,1,NULL,'2026-12-05 13:55:43','2026-12-05 13:55:43'),
+(8,'Signed agreement',0,8,1,NULL,'2026-12-05 13:55:43','2026-12-05 13:55:43');
 /*!40000 ALTER TABLE `document_types` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `employee_advances`;
@@ -688,7 +688,7 @@ CREATE TABLE `employee_advances` (
 LOCK TABLES `employee_advances` WRITE;
 /*!40000 ALTER TABLE `employee_advances` DISABLE KEYS */;
 INSERT INTO `employee_advances` VALUES
-(1,1,'ADV/2026-27/0001','2026-11-02',5000.00,1000.00,1000.00,1,'Medical',1,'2026-12-04 19:42:08','2026-12-04 19:42:08');
+(1,1,'ADV/2026-27/0001','2026-11-02',5000.00,1000.00,1000.00,1,'Medical',1,'2026-12-05 13:56:46','2026-12-05 13:56:46');
 /*!40000 ALTER TABLE `employee_advances` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `employees`;
@@ -741,9 +741,9 @@ CREATE TABLE `employees` (
 LOCK TABLES `employees` WRITE;
 /*!40000 ALTER TABLE `employees` DISABLE KEYS */;
 INSERT INTO `employees` VALUES
-(1,'EMP001','Arun Kumar',4,'Installation','Technician',NULL,'arun@example.com',NULL,NULL,'2026-01-01',NULL,'active','monthly',15000.00,7500.00,1500.00,6000.00,0.00,1,0,1,0.00,'SBI','1234567890','SBIN0001234','ABCDE1234F',NULL,NULL,NULL,NULL,NULL,1,'2026-12-04 19:42:08','2026-12-04 19:42:08',NULL),
-(2,'EMP002','Bala Murugan',NULL,'Office',NULL,NULL,NULL,NULL,NULL,'2026-01-01',NULL,'active','monthly',10000.00,4000.00,0.00,4000.00,0.00,1,1,1,0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,'2026-12-04 19:42:08','2026-12-04 19:42:08',NULL),
-(3,'EMP003','Chinna Helper',NULL,'Installation',NULL,NULL,NULL,NULL,NULL,'2026-01-01',NULL,'active','daily',0.00,0.00,0.00,0.00,700.00,0,0,1,0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,'2026-12-04 19:42:08','2026-12-04 19:42:08',NULL);
+(1,'EMP001','Arun Kumar',4,'Installation','Technician',NULL,'arun@example.com',NULL,NULL,'2026-01-01',NULL,'active','monthly',15000.00,7500.00,1500.00,6000.00,0.00,1,0,1,0.00,'SBI','1234567890','SBIN0001234','ABCDE1234F',NULL,NULL,NULL,NULL,NULL,1,'2026-12-05 13:56:45','2026-12-05 13:56:45',NULL),
+(2,'EMP002','Bala Murugan',NULL,'Office',NULL,NULL,NULL,NULL,NULL,'2026-01-01',NULL,'active','monthly',10000.00,4000.00,0.00,4000.00,0.00,1,1,1,0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,'2026-12-05 13:56:46','2026-12-05 13:56:46',NULL),
+(3,'EMP003','Chinna Helper',NULL,'Installation',NULL,NULL,NULL,NULL,NULL,'2026-01-01',NULL,'active','daily',0.00,0.00,0.00,0.00,700.00,0,0,1,0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,'2026-12-05 13:56:46','2026-12-05 13:56:46',NULL);
 /*!40000 ALTER TABLE `employees` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `expense_heads`;
@@ -764,10 +764,10 @@ CREATE TABLE `expense_heads` (
 LOCK TABLES `expense_heads` WRITE;
 /*!40000 ALTER TABLE `expense_heads` DISABLE KEYS */;
 INSERT INTO `expense_heads` VALUES
-(1,'Fuel Expenses',NULL,1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(2,'Salary',NULL,1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(3,'Office Rent',NULL,1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(4,'Travel',NULL,1,1,'2026-12-04 19:41:39','2026-12-04 19:41:39');
+(1,'Fuel Expenses',NULL,1,1,'2026-12-05 13:55:46','2026-12-05 13:55:46'),
+(2,'Salary',NULL,1,1,'2026-12-05 13:55:46','2026-12-05 13:55:46'),
+(3,'Office Rent',NULL,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(4,'Travel',NULL,1,1,'2026-12-05 13:56:22','2026-12-05 13:56:22');
 /*!40000 ALTER TABLE `expense_heads` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `expenses`;
@@ -798,8 +798,8 @@ CREATE TABLE `expenses` (
 LOCK TABLES `expenses` WRITE;
 /*!40000 ALTER TABLE `expenses` DISABLE KEYS */;
 INSERT INTO `expenses` VALUES
-(1,'EXP/2026-27/0001',1,2,1,'2026-12-04',1500.00,'Indian Oil',NULL,'expenses/1796393494_e368fbff5665971fb82e.jpg','Van diesel',8,'2026-12-04 19:41:34','2026-12-04 19:41:34'),
-(2,'EXP/2026-27/0002',2,1,NULL,'2026-12-04',45000.00,'Staff',NULL,NULL,'Salary',8,'2026-12-04 19:41:34','2026-12-04 19:41:34');
+(1,'EXP/2026-27/0001',1,2,1,'2026-12-05',1500.00,'Indian Oil',NULL,'expenses/1796459177_33b6c256b20cac06c6c0.jpg','Van diesel',8,'2026-12-05 13:56:17','2026-12-05 13:56:17'),
+(2,'EXP/2026-27/0002',2,1,NULL,'2026-12-05',45000.00,'Staff',NULL,NULL,'Salary',8,'2026-12-05 13:56:17','2026-12-05 13:56:17');
 /*!40000 ALTER TABLE `expenses` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `income_heads`;
@@ -820,9 +820,9 @@ CREATE TABLE `income_heads` (
 LOCK TABLES `income_heads` WRITE;
 /*!40000 ALTER TABLE `income_heads` DISABLE KEYS */;
 INSERT INTO `income_heads` VALUES
-(1,'Scrap Sale',NULL,1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(2,'Service Charges',NULL,1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(3,'Commission','Dealer commission',1,1,'2026-12-04 19:41:39','2026-12-04 19:41:39');
+(1,'Scrap Sale',NULL,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(2,'Service Charges',NULL,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(3,'Commission','Dealer commission',1,1,'2026-12-05 13:56:22','2026-12-05 13:56:22');
 /*!40000 ALTER TABLE `income_heads` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `incomes`;
@@ -850,7 +850,7 @@ CREATE TABLE `incomes` (
 LOCK TABLES `incomes` WRITE;
 /*!40000 ALTER TABLE `incomes` DISABLE KEYS */;
 INSERT INTO `incomes` VALUES
-(1,'INC/2026-27/0001',1,2,'2026-12-04',2500.00,'Scrap dealer',NULL,NULL,8,'2026-12-04 19:41:35','2026-12-04 19:41:35');
+(1,'INC/2026-27/0001',1,2,'2026-12-05',2500.00,'Scrap dealer',NULL,NULL,8,'2026-12-05 13:56:17','2026-12-05 13:56:17');
 /*!40000 ALTER TABLE `incomes` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `installation_types`;
@@ -871,9 +871,9 @@ CREATE TABLE `installation_types` (
 LOCK TABLES `installation_types` WRITE;
 /*!40000 ALTER TABLE `installation_types` DISABLE KEYS */;
 INSERT INTO `installation_types` VALUES
-(1,'On-grid',NULL,1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(2,'Off-grid',NULL,1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(3,'Hybrid',NULL,1,1,'2026-12-04 19:41:39','2026-12-04 19:41:39');
+(1,'On-grid',NULL,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(2,'Off-grid',NULL,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(3,'Hybrid',NULL,1,1,'2026-12-05 13:56:21','2026-12-05 13:56:21');
 /*!40000 ALTER TABLE `installation_types` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `invoice_items`;
@@ -963,18 +963,18 @@ CREATE TABLE `invoices` (
 LOCK TABLES `invoices` WRITE;
 /*!40000 ALTER TABLE `invoices` DISABLE KEYS */;
 INSERT INTO `invoices` VALUES
-(1,'INV/2026-27/0001',1,1,NULL,'2026-12-04','2026-12-04',NULL,0,'subsidy','loan','customer',5000.00,'Bajaj Finance',181600.00,NULL,'cumulative',3.00,1,'intra',180000.00,21600.00,201600.00,201600.00,'paid',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:41:18','2026-12-04 19:41:30'),
-(2,'INV/2026-27/0002',2,2,NULL,'2026-12-04','2026-12-04',NULL,0,'non_subsidy','loan','company',NULL,'SBI Solar Loan',150000.00,'SBI-778','itemwise',5.00,1,'inter',176000.00,22320.00,198320.00,198320.00,'paid',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:41:19','2026-12-04 19:41:53'),
-(3,'INV/2026-27/0003',1,3,NULL,'2026-12-04',NULL,NULL,0,'non_subsidy','cash','customer',5000.00,NULL,0.00,NULL,'cumulative',1.00,NULL,'intra',1000.00,120.00,1120.00,0.00,'cancelled',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:41:21','2026-12-04 19:41:21'),
-(4,'INV/2026-27/0004',1,4,NULL,'2026-12-04',NULL,NULL,0,'non_subsidy','cash','customer',5000.00,NULL,0.00,NULL,'cumulative',3.00,1,'intra',165000.00,20700.00,185700.00,0.00,'cancelled',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:41:21','2026-12-04 19:41:21'),
-(7,'INV/2026-27/0005',1,NULL,NULL,'2026-12-04','2026-11-29','2026-12-04',2,'non_subsidy','cash','customer',5000.00,NULL,0.00,NULL,'epc',4.00,NULL,'intra',245232.85,29427.94,274660.79,165000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:42:10','2026-12-04 19:42:10'),
-(8,'INV/2026-27/0006',2,NULL,NULL,'2026-12-04',NULL,NULL,0,'non_subsidy','cash','company',NULL,NULL,0.00,NULL,'itemwise',0.00,NULL,'inter',191.00,34.38,225.38,0.00,'cancelled',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:42:13','2026-12-04 19:42:14'),
-(10,'INV/2026-27/0007',1,6,NULL,'2026-12-04',NULL,NULL,0,'non_subsidy','cash','customer',5000.00,NULL,0.00,NULL,'cumulative',2.00,NULL,'intra',100000.00,12000.00,112000.00,112000.00,'paid',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:42:14','2026-12-04 19:42:15'),
-(11,'INV/2026-27/0008',7,7,NULL,'2026-12-04','2026-12-04',NULL,0,'non_subsidy','cash','company',NULL,NULL,0.00,NULL,'cumulative',10.00,1,'intra',520000.00,62400.00,582400.00,100000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:42:24','2026-12-04 19:42:24'),
-(12,'INV/2026-27/0009',3,8,NULL,'2026-12-04','2026-12-04',NULL,0,'subsidy','cash','customer',4500.00,NULL,0.00,NULL,'cumulative',3.00,1,'intra',185000.00,22200.00,207200.00,25000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:42:24','2026-12-04 19:42:24'),
-(13,'INV/2026-27/0010',4,9,NULL,'2026-12-04','2026-12-04',NULL,0,'non_subsidy','loan','company',NULL,'Bajaj Finance',106000.00,NULL,'cumulative',3.00,1,'inter',175000.00,21000.00,196000.00,90000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:42:24','2026-12-04 19:42:25'),
-(14,'INV/2026-27/0011',8,10,NULL,'2026-12-04','2026-12-04',NULL,0,'subsidy','loan','customer',4500.00,'Bajaj Finance',22800.00,NULL,'cumulative',3.00,1,'intra',190000.00,22800.00,212800.00,190000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:42:26','2026-12-04 19:42:26'),
-(15,'INV/2026-27/0012',7,NULL,1,'2026-12-04',NULL,NULL,0,'non_subsidy','cash','company',NULL,NULL,0.00,NULL,'itemwise',0.00,NULL,'intra',1240.00,223.20,1463.20,0.00,'unpaid',NULL,NULL,NULL,NULL,NULL,2,'2026-12-04 19:42:27','2026-12-04 19:42:27');
+(1,'INV/2026-27/0001',1,1,NULL,'2026-12-05','2026-12-05',NULL,0,'subsidy','loan','customer',5000.00,'Bajaj Finance',181600.00,NULL,'cumulative',3.00,1,'intra',180000.00,21600.00,201600.00,201600.00,'paid',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:56:00','2026-12-05 13:56:13'),
+(2,'INV/2026-27/0002',2,2,NULL,'2026-12-05','2026-12-05',NULL,0,'non_subsidy','loan','company',NULL,'SBI Solar Loan',150000.00,'SBI-778','itemwise',5.00,1,'inter',176000.00,22320.00,198320.00,198320.00,'paid',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:56:01','2026-12-05 13:56:34'),
+(3,'INV/2026-27/0003',1,3,NULL,'2026-12-05',NULL,NULL,0,'non_subsidy','cash','customer',5000.00,NULL,0.00,NULL,'cumulative',1.00,NULL,'intra',1000.00,120.00,1120.00,0.00,'cancelled',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:56:03','2026-12-05 13:56:03'),
+(4,'INV/2026-27/0004',1,4,NULL,'2026-12-05',NULL,NULL,0,'non_subsidy','cash','customer',5000.00,NULL,0.00,NULL,'cumulative',3.00,1,'intra',165000.00,20700.00,185700.00,0.00,'cancelled',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:56:03','2026-12-05 13:56:03'),
+(7,'INV/2026-27/0005',1,NULL,NULL,'2026-12-05','2026-12-08','2026-12-05',3,'non_subsidy','cash','customer',5000.00,NULL,0.00,NULL,'epc',4.00,NULL,'intra',245232.85,29427.94,274660.79,165000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:56:47','2026-12-05 13:56:48'),
+(8,'INV/2026-27/0006',2,NULL,NULL,'2026-12-05',NULL,NULL,0,'non_subsidy','cash','company',NULL,NULL,0.00,NULL,'itemwise',0.00,NULL,'inter',191.00,34.38,225.38,0.00,'cancelled',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:56:51','2026-12-05 13:56:52'),
+(10,'INV/2026-27/0007',1,6,NULL,'2026-12-05',NULL,NULL,0,'non_subsidy','cash','customer',5000.00,NULL,0.00,NULL,'cumulative',2.00,NULL,'intra',100000.00,12000.00,112000.00,112000.00,'paid',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:56:53','2026-12-05 13:56:53'),
+(11,'INV/2026-27/0008',7,7,NULL,'2026-12-05','2026-12-05',NULL,0,'non_subsidy','cash','company',NULL,NULL,0.00,NULL,'cumulative',10.00,1,'intra',520000.00,62400.00,582400.00,100000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(12,'INV/2026-27/0009',3,8,NULL,'2026-12-05','2026-12-05',NULL,0,'subsidy','cash','customer',4500.00,NULL,0.00,NULL,'cumulative',3.00,1,'intra',185000.00,22200.00,207200.00,25000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(13,'INV/2026-27/0010',4,9,NULL,'2026-12-05','2026-12-05',NULL,0,'non_subsidy','loan','company',NULL,'Bajaj Finance',106000.00,NULL,'cumulative',3.00,1,'inter',175000.00,21000.00,196000.00,90000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:57:02','2026-12-05 13:57:03'),
+(14,'INV/2026-27/0011',8,10,NULL,'2026-12-05','2026-12-05',NULL,0,'subsidy','loan','customer',4500.00,'Bajaj Finance',22800.00,NULL,'cumulative',3.00,1,'intra',190000.00,22800.00,212800.00,190000.00,'partial',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:57:03','2026-12-05 13:57:04'),
+(15,'INV/2026-27/0012',7,NULL,1,'2026-12-05',NULL,NULL,0,'non_subsidy','cash','company',NULL,NULL,0.00,NULL,'itemwise',0.00,NULL,'intra',1240.00,223.20,1463.20,0.00,'unpaid',NULL,NULL,NULL,NULL,NULL,2,'2026-12-05 13:57:05','2026-12-05 13:57:05');
 /*!40000 ALTER TABLE `invoices` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `item_categories`;
@@ -996,13 +996,13 @@ CREATE TABLE `item_categories` (
 LOCK TABLES `item_categories` WRITE;
 /*!40000 ALTER TABLE `item_categories` DISABLE KEYS */;
 INSERT INTO `item_categories` VALUES
-(1,NULL,'Solar Panel',1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(2,NULL,'Inverter',1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(3,NULL,'Structure',1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(4,NULL,'DC Cable',1,1,'2026-12-04 19:41:03','2026-12-04 19:41:03'),
-(5,2,'Battery',1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04'),
-(6,1,'Connectors',1,1,'2026-12-04 19:41:39','2026-12-04 19:41:39'),
-(7,3,'Protection',1,1,'2026-12-04 19:41:39','2026-12-04 19:41:39');
+(1,NULL,'Solar Panel',1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(2,NULL,'Inverter',1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(3,NULL,'Structure',1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(4,NULL,'DC Cable',1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(5,2,'Battery',1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47'),
+(6,1,'Connectors',1,1,'2026-12-05 13:56:21','2026-12-05 13:56:21'),
+(7,3,'Protection',1,1,'2026-12-05 13:56:21','2026-12-05 13:56:21');
 /*!40000 ALTER TABLE `item_categories` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `items`;
@@ -1037,16 +1037,16 @@ CREATE TABLE `items` (
 LOCK TABLES `items` WRITE;
 /*!40000 ALTER TABLE `items` DISABLE KEYS */;
 INSERT INTO `items` VALUES
-(1,'PNL545','Mono PERC Panel 545W','Loom Solar Pvt Ltd','N-Type TOPCon Bifacial 600W (DCR)',NULL,1,'Nos',NULL,12.00,0.00,11000.00,0.00,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:39',NULL),
-(2,'INV3','3 kW On-grid Inverter',NULL,NULL,1,2,'Nos','8504',12.00,24000.00,30000.00,2.00,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04',NULL),
-(3,'INV5','5 kW On-grid Inverter',NULL,NULL,1,2,'Nos','8504',12.00,38000.00,46000.00,1.00,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04',NULL),
-(4,'STR3','GI Structure Set 3 kW',NULL,NULL,NULL,3,'Set','7308',18.00,6000.00,8000.00,2.00,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04',NULL),
-(5,'DC4','DC Cable 4 sq.mm',NULL,NULL,NULL,4,'Mtr','8544',18.00,45.00,60.00,100.00,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04',NULL),
-(6,'BAT150','Lithium Battery 150Ah',NULL,NULL,2,5,'Nos','8507',18.00,15000.00,19000.00,2.00,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04',NULL),
-(7,'MC4','MC4 Connector',NULL,NULL,1,6,'Pair',NULL,18.00,0.00,120.00,0.00,1,1,'2026-12-04 19:41:39','2026-12-04 19:41:39',NULL),
-(8,'ACDB3','ACDB 3 kW',NULL,NULL,3,7,'Nos',NULL,18.00,0.00,2500.00,0.00,1,1,'2026-12-04 19:41:39','2026-12-04 19:41:39',NULL),
-(9,'EARTH','Earthing Kit',NULL,NULL,NULL,1,'Nos','8541',12.00,100.00,150.00,0.00,1,1,'2026-12-04 19:41:56','2026-12-04 19:41:56',NULL),
-(10,'PNL330','Poly Panel 330W (discontinued)',NULL,NULL,NULL,1,'Nos','8541',12.00,1000.00,1500.00,0.00,0,1,'2026-12-04 19:41:57','2026-12-04 19:41:57','2026-12-04 19:41:58');
+(1,'PNL545','Mono PERC Panel 545W','Loom Solar Pvt Ltd','N-Type TOPCon Bifacial 600W (DCR)',NULL,1,'Nos',NULL,12.00,0.00,11000.00,0.00,1,1,'2026-12-05 13:55:47','2026-12-05 13:56:21',NULL),
+(2,'INV3','3 kW On-grid Inverter',NULL,NULL,1,2,'Nos','8504',12.00,24000.00,30000.00,2.00,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47',NULL),
+(3,'INV5','5 kW On-grid Inverter',NULL,NULL,1,2,'Nos','8504',12.00,38000.00,46000.00,1.00,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47',NULL),
+(4,'STR3','GI Structure Set 3 kW',NULL,NULL,NULL,3,'Set','7308',18.00,6000.00,8000.00,2.00,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47',NULL),
+(5,'DC4','DC Cable 4 sq.mm',NULL,NULL,NULL,4,'Mtr','8544',18.00,45.00,60.00,100.00,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47',NULL),
+(6,'BAT150','Lithium Battery 150Ah',NULL,NULL,2,5,'Nos','8507',18.00,15000.00,19000.00,2.00,1,1,'2026-12-05 13:55:47','2026-12-05 13:55:47',NULL),
+(7,'MC4','MC4 Connector',NULL,NULL,1,6,'Pair',NULL,18.00,0.00,120.00,0.00,1,1,'2026-12-05 13:56:21','2026-12-05 13:56:21',NULL),
+(8,'ACDB3','ACDB 3 kW',NULL,NULL,3,7,'Nos',NULL,18.00,0.00,2500.00,0.00,1,1,'2026-12-05 13:56:21','2026-12-05 13:56:21',NULL),
+(9,'EARTH','Earthing Kit',NULL,NULL,NULL,1,'Nos','8541',12.00,100.00,150.00,0.00,1,1,'2026-12-05 13:56:36','2026-12-05 13:56:36',NULL),
+(10,'PNL330','Poly Panel 330W (discontinued)',NULL,NULL,NULL,1,'Nos','8541',12.00,1000.00,1500.00,0.00,0,1,'2026-12-05 13:56:37','2026-12-05 13:56:37','2026-12-05 13:56:37');
 /*!40000 ALTER TABLE `items` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `kit_items`;
@@ -1096,8 +1096,8 @@ CREATE TABLE `kits` (
 LOCK TABLES `kits` WRITE;
 /*!40000 ALTER TABLE `kits` DISABLE KEYS */;
 INSERT INTO `kits` VALUES
-(1,'3 kW On-grid kit',1,3.00,NULL,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04'),
-(2,'5 kW On-grid kit',1,5.00,NULL,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04');
+(1,'3 kW On-grid kit',1,3.00,NULL,1,1,'2026-12-05 13:55:48','2026-12-05 13:55:48'),
+(2,'5 kW On-grid kit',1,5.00,NULL,1,1,'2026-12-05 13:55:48','2026-12-05 13:55:48');
 /*!40000 ALTER TABLE `kits` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `lead_followups`;
@@ -1119,13 +1119,13 @@ CREATE TABLE `lead_followups` (
 LOCK TABLES `lead_followups` WRITE;
 /*!40000 ALTER TABLE `lead_followups` DISABLE KEYS */;
 INSERT INTO `lead_followups` VALUES
-(1,1,'Explained PM Surya Ghar subsidy','interested','2026-12-04',2,'2026-12-04 19:41:17'),
-(2,3,'Not interested, budget issue','lost',NULL,2,'2026-12-04 19:41:17'),
-(3,5,'New IndiaMART enquiry [IM-2873002]:\nEnquiry: 5 kW On Grid Solar Power Plant\nPlease call back today.\nMonthly bill 4000\nType: Direct enquiry','new','2026-12-04',NULL,'2026-12-04 19:41:48'),
-(4,9,'New Google Ads enquiry [GA-20931]:\nSystem size needed: 5 kW\nGoogle Ads campaign 12345','new','2026-12-04',NULL,'2026-12-04 19:41:51'),
-(5,11,'Site visit fixed for Saturday','interested','2026-12-04',2,'2026-12-04 19:42:23'),
-(6,12,'Quotation for 25 kW common-area rooftop sent to the association','follow_up','2026-12-04',2,'2026-12-04 19:42:23'),
-(7,14,'Owner asked for payback calculation and loan options','interested','2026-12-04',2,'2026-12-04 19:42:23');
+(1,1,'Explained PM Surya Ghar subsidy','interested','2026-12-05',2,'2026-12-05 13:55:58'),
+(2,3,'Not interested, budget issue','lost',NULL,2,'2026-12-05 13:55:58'),
+(3,5,'New IndiaMART enquiry [IM-2873002]:\nEnquiry: 5 kW On Grid Solar Power Plant\nPlease call back today.\nMonthly bill 4000\nType: Direct enquiry','new','2026-12-05',NULL,'2026-12-05 13:56:29'),
+(4,9,'New Google Ads enquiry [GA-20931]:\nSystem size needed: 5 kW\nGoogle Ads campaign 12345','new','2026-12-05',NULL,'2026-12-05 13:56:32'),
+(5,11,'Site visit fixed for Saturday','interested','2026-12-05',2,'2026-12-05 13:57:01'),
+(6,12,'Quotation for 25 kW common-area rooftop sent to the association','follow_up','2026-12-05',2,'2026-12-05 13:57:01'),
+(7,14,'Owner asked for payback calculation and loan options','interested','2026-12-05',2,'2026-12-05 13:57:01');
 /*!40000 ALTER TABLE `lead_followups` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `leads`;
@@ -1168,22 +1168,22 @@ CREATE TABLE `leads` (
 LOCK TABLES `leads` WRITE;
 /*!40000 ALTER TABLE `leads` DISABLE KEYS */;
 INSERT INTO `leads` VALUES
-(1,'Murugan S','9876543210','murugan@example.com',NULL,'Erode',11.353000,77.695200,'Referral',NULL,NULL,'b2c',3.00,3000.00,'confirmed',10,'2026-12-04',1,NULL,NULL,2,'2026-12-04 19:41:16','2026-12-04 19:41:18',NULL),
-(2,'KMC School','9876543211','accounts@example.com',NULL,'Bengaluru',12.970600,77.575600,'Referral',NULL,NULL,'b2b',5.00,3000.00,'confirmed',10,'2026-12-04',2,NULL,NULL,2,'2026-12-04 19:41:16','2026-12-04 19:41:18',NULL),
-(3,'Ramesh K','9876543212',NULL,NULL,'Salem',11.650300,78.130000,'Referral',NULL,NULL,'b2c',2.00,3000.00,'lost',NULL,NULL,NULL,'Not interested, budget issue',NULL,2,'2026-12-04 19:41:17','2026-12-04 19:41:17',NULL),
-(4,'Vignesh Kumar','9555500001','vignesh.k@example.com',NULL,'Salem',11.250000,77.500000,'Referral',NULL,NULL,'b2c',3.00,3000.00,'confirmed',NULL,'2026-12-04',5,NULL,NULL,2,'2026-12-04 19:41:41','2026-12-04 19:41:42',NULL),
-(5,'Rajesh Kannan','9443300111','rajesh@example.com','4, Anna Nagar','Tiruppur',11.118500,77.331100,'IndiaMART','IM-2873001','5 kW On Grid Solar Power Plant','b2c',5.00,0.00,'new',NULL,'2026-12-04',NULL,NULL,'Enquiry: 5 kW On Grid Solar Power Plant\nNeed 5 kw rooftop system for my house.\nMonthly bill 4000\nType: Direct enquiry',NULL,'2026-12-04 19:41:47','2026-12-04 19:41:48',NULL),
-(6,'Lakshmi Textiles','9500011223','buy@example.com',NULL,'Erode',11.338000,77.710200,'IndiaMART','IM-2873101','50 KW Solar Power Plant','b2b',50.00,0.00,'new',NULL,'2026-12-04',NULL,NULL,'Enquiry: 50 KW Solar Power Plant\nFactory rooftop\nType: Buy lead\nCompany: Lakshmi Textiles Pvt Ltd',NULL,'2026-12-04 19:41:49','2026-12-04 19:41:49',NULL),
-(7,'Priya S','9786012345','priya@example.com',NULL,'Erode',11.325000,77.713200,'Facebook / Instagram','FB-444555666','Erode Nov / 3 kW rooftop offer','b2c',3.00,0.00,'new',NULL,'2026-12-04',NULL,NULL,'Monthly electricity bill: 3000-5000\nCampaign: Erode Nov\nAd: 3 kW rooftop offer\nPlatform: Instagram',NULL,'2026-12-04 19:41:51','2026-12-04 19:41:51',NULL),
-(8,'Kavya Murali',NULL,NULL,NULL,NULL,NULL,NULL,'Facebook / Instagram','FB-999000999',NULL,'b2c',0.00,0.00,'new',NULL,'2026-12-04',NULL,NULL,'Details could not be read automatically (unexpected reply from Meta). Open Meta Business Suite → Leads Center to see this lead, then fix the token in Settings.',NULL,'2026-12-04 19:41:51','2026-12-04 19:41:51',NULL),
-(9,'Senthil Kumar','9894055667',NULL,NULL,'Karur',10.968100,78.078600,'Google Ads','GA-20877','Google Ads campaign 12345','b2c',5.00,0.00,'new',NULL,'2026-12-04',NULL,NULL,'System size needed: 5 kW\nGoogle Ads campaign 12345',NULL,'2026-12-04 19:41:51','2026-12-04 19:41:51',NULL),
-(10,'Mohan Raj','9000011111',NULL,NULL,'Karur',10.955100,78.081600,'Google Ads','GA-T-9','Google Ads campaign 12345','b2c',5.00,0.00,'new',NULL,'2026-12-04',NULL,NULL,'System size needed: 5 kW\nGoogle Ads campaign 12345',NULL,'2026-12-04 19:41:51','2026-12-04 19:41:51',NULL),
-(11,'Deepa Raghavan','9840011223','deepa.r@example.com',NULL,'Coimbatore',10.998800,76.963800,'Website',NULL,NULL,'b2c',5.00,4500.00,'interested',NULL,'2026-12-04',NULL,NULL,NULL,2,'2026-12-04 19:42:23','2026-12-04 19:42:23',NULL),
-(12,'Green Valley Apartments','9840022334','office@example.com',NULL,'Chennai',13.101700,80.281700,'Walk-in',NULL,NULL,'b2b',25.00,38000.00,'follow_up',NULL,'2026-12-04',NULL,NULL,NULL,2,'2026-12-04 19:42:23','2026-12-04 19:42:23',NULL),
-(13,'Arun Prakash','9840033445',NULL,NULL,'Madurai',9.931200,78.133800,'Facebook / Instagram',NULL,NULL,'b2c',3.00,2800.00,'new',NULL,'2026-12-04',NULL,NULL,NULL,2,'2026-12-04 19:42:23','2026-12-04 19:42:23',NULL),
-(14,'Sri Balaji Rice Mill','9840044556','accounts@example.com',NULL,'Tiruppur',11.101500,77.358100,'Referral',NULL,NULL,'b2b',50.00,95000.00,'interested',NULL,'2026-12-04',NULL,NULL,NULL,2,'2026-12-04 19:42:23','2026-12-04 19:42:23',NULL),
-(15,'Sri Murugan Spinning Mills','9840055667','smsm@example.com',NULL,'Erode',11.321000,77.737200,'Referral',NULL,NULL,'b2b',10.00,3500.00,'confirmed',NULL,'2026-12-04',7,NULL,NULL,2,'2026-12-04 19:42:23','2026-12-04 19:42:23',NULL),
-(16,'Karthik Ramasamy','9840066778','karthik.r@example.com',NULL,'Namakkal',11.235900,78.190700,'Referral',NULL,NULL,'b2c',3.00,3500.00,'confirmed',NULL,'2026-12-04',8,NULL,NULL,2,'2026-12-04 19:42:23','2026-12-04 19:42:24',NULL);
+(1,'Murugan S','9876543210','murugan@example.com',NULL,'Erode',11.353000,77.695200,'Referral',NULL,NULL,'b2c',3.00,3000.00,'confirmed',10,'2026-12-05',1,NULL,NULL,2,'2026-12-05 13:55:58','2026-12-05 13:55:59',NULL),
+(2,'KMC School','9876543211','accounts@example.com',NULL,'Bengaluru',12.970600,77.575600,'Referral',NULL,NULL,'b2b',5.00,3000.00,'confirmed',10,'2026-12-05',2,NULL,NULL,2,'2026-12-05 13:55:58','2026-12-05 13:55:59',NULL),
+(3,'Ramesh K','9876543212',NULL,NULL,'Salem',11.650300,78.130000,'Referral',NULL,NULL,'b2c',2.00,3000.00,'lost',NULL,NULL,NULL,'Not interested, budget issue',NULL,2,'2026-12-05 13:55:58','2026-12-05 13:55:58',NULL),
+(4,'Vignesh Kumar','9555500001','vignesh.k@example.com',NULL,'Salem',11.250000,77.500000,'Referral',NULL,NULL,'b2c',3.00,3000.00,'confirmed',NULL,'2026-12-05',5,NULL,NULL,2,'2026-12-05 13:56:23','2026-12-05 13:56:24',NULL),
+(5,'Rajesh Kannan','9443300111','rajesh@example.com','4, Anna Nagar','Tiruppur',11.118500,77.331100,'IndiaMART','IM-2873001','5 kW On Grid Solar Power Plant','b2c',5.00,0.00,'new',NULL,'2026-12-05',NULL,NULL,'Enquiry: 5 kW On Grid Solar Power Plant\nNeed 5 kw rooftop system for my house.\nMonthly bill 4000\nType: Direct enquiry',NULL,'2026-12-05 13:56:29','2026-12-05 13:56:29',NULL),
+(6,'Lakshmi Textiles','9500011223','buy@example.com',NULL,'Erode',11.338000,77.710200,'IndiaMART','IM-2873101','50 KW Solar Power Plant','b2b',50.00,0.00,'new',NULL,'2026-12-05',NULL,NULL,'Enquiry: 50 KW Solar Power Plant\nFactory rooftop\nType: Buy lead\nCompany: Lakshmi Textiles Pvt Ltd',NULL,'2026-12-05 13:56:30','2026-12-05 13:56:30',NULL),
+(7,'Priya S','9786012345','priya@example.com',NULL,'Erode',11.325000,77.713200,'Facebook / Instagram','FB-444555666','Erode Nov / 3 kW rooftop offer','b2c',3.00,0.00,'new',NULL,'2026-12-05',NULL,NULL,'Monthly electricity bill: 3000-5000\nCampaign: Erode Nov\nAd: 3 kW rooftop offer\nPlatform: Instagram',NULL,'2026-12-05 13:56:32','2026-12-05 13:56:32',NULL),
+(8,'Kavya Murali',NULL,NULL,NULL,NULL,NULL,NULL,'Facebook / Instagram','FB-999000999',NULL,'b2c',0.00,0.00,'new',NULL,'2026-12-05',NULL,NULL,'Details could not be read automatically (unexpected reply from Meta). Open Meta Business Suite → Leads Center to see this lead, then fix the token in Settings.',NULL,'2026-12-05 13:56:32','2026-12-05 13:56:32',NULL),
+(9,'Senthil Kumar','9894055667',NULL,NULL,'Karur',10.968100,78.078600,'Google Ads','GA-20877','Google Ads campaign 12345','b2c',5.00,0.00,'new',NULL,'2026-12-05',NULL,NULL,'System size needed: 5 kW\nGoogle Ads campaign 12345',NULL,'2026-12-05 13:56:32','2026-12-05 13:56:32',NULL),
+(10,'Mohan Raj','9000011111',NULL,NULL,'Karur',10.955100,78.081600,'Google Ads','GA-T-9','Google Ads campaign 12345','b2c',5.00,0.00,'new',NULL,'2026-12-05',NULL,NULL,'System size needed: 5 kW\nGoogle Ads campaign 12345',NULL,'2026-12-05 13:56:32','2026-12-05 13:56:32',NULL),
+(11,'Deepa Raghavan','9840011223','deepa.r@example.com',NULL,'Coimbatore',10.998800,76.963800,'Website',NULL,NULL,'b2c',5.00,4500.00,'interested',NULL,'2026-12-05',NULL,NULL,NULL,2,'2026-12-05 13:57:01','2026-12-05 13:57:01',NULL),
+(12,'Green Valley Apartments','9840022334','office@example.com',NULL,'Chennai',13.101700,80.281700,'Walk-in',NULL,NULL,'b2b',25.00,38000.00,'follow_up',NULL,'2026-12-05',NULL,NULL,NULL,2,'2026-12-05 13:57:01','2026-12-05 13:57:01',NULL),
+(13,'Arun Prakash','9840033445',NULL,NULL,'Madurai',9.931200,78.133800,'Facebook / Instagram',NULL,NULL,'b2c',3.00,2800.00,'new',NULL,'2026-12-05',NULL,NULL,NULL,2,'2026-12-05 13:57:01','2026-12-05 13:57:01',NULL),
+(14,'Sri Balaji Rice Mill','9840044556','accounts@example.com',NULL,'Tiruppur',11.101500,77.358100,'Referral',NULL,NULL,'b2b',50.00,95000.00,'interested',NULL,'2026-12-05',NULL,NULL,NULL,2,'2026-12-05 13:57:01','2026-12-05 13:57:01',NULL),
+(15,'Sri Murugan Spinning Mills','9840055667','smsm@example.com',NULL,'Erode',11.321000,77.737200,'Referral',NULL,NULL,'b2b',10.00,3500.00,'confirmed',NULL,'2026-12-05',7,NULL,NULL,2,'2026-12-05 13:57:01','2026-12-05 13:57:01',NULL),
+(16,'Karthik Ramasamy','9840066778','karthik.r@example.com',NULL,'Namakkal',11.235900,78.190700,'Referral',NULL,NULL,'b2c',3.00,3500.00,'confirmed',NULL,'2026-12-05',8,NULL,NULL,2,'2026-12-05 13:57:01','2026-12-05 13:57:01',NULL);
 /*!40000 ALTER TABLE `leads` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `ledgers`;
@@ -1210,45 +1210,45 @@ CREATE TABLE `ledgers` (
 LOCK TABLES `ledgers` WRITE;
 /*!40000 ALTER TABLE `ledgers` DISABLE KEYS */;
 INSERT INTO `ledgers` VALUES
-(1,'Capital Account','Capital Account','manual',NULL,-495000.00,1,NULL,'2026-12-04 19:41:05','2026-12-04 19:41:05'),
-(2,'Purchase','Purchase Accounts','system',NULL,0.00,1,NULL,'2026-12-04 19:41:15','2026-12-04 19:41:15'),
-(3,'Input CGST @ 6%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:15','2026-12-04 19:41:15'),
-(4,'Input SGST @ 6%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:15','2026-12-04 19:41:15'),
-(5,'Input CGST @ 9%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:15','2026-12-04 19:41:15'),
-(6,'Input SGST @ 9%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:15','2026-12-04 19:41:15'),
-(7,'ABC Solar Distributors','Sundry Creditors','supplier',1,-25000.00,1,NULL,'2026-12-04 19:41:15','2026-12-04 19:41:15'),
-(8,'Input IGST @ 12%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:16','2026-12-04 19:41:16'),
-(9,'Bangalore Inverters Pvt Ltd','Sundry Creditors','supplier',2,0.00,1,NULL,'2026-12-04 19:41:16','2026-12-04 19:41:16'),
-(10,'HDFC Bank','Bank Accounts','account',1,500000.00,1,NULL,'2026-12-04 19:41:16','2026-12-04 19:41:16'),
-(11,'Murugan S','Sundry Debtors','customer',1,0.00,1,NULL,'2026-12-04 19:41:18','2026-12-04 19:41:18'),
-(12,'Sales','Sales Accounts','system',NULL,0.00,1,NULL,'2026-12-04 19:41:18','2026-12-04 19:41:18'),
-(13,'Output CGST @ 6%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:18','2026-12-04 19:41:18'),
-(14,'Output SGST @ 6%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:18','2026-12-04 19:41:18'),
-(15,'KMC School','Sundry Debtors','customer',2,0.00,1,NULL,'2026-12-04 19:41:19','2026-12-04 19:41:19'),
-(16,'Output IGST @ 12%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:19','2026-12-04 19:41:19'),
-(17,'Output IGST @ 18%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:19','2026-12-04 19:41:19'),
-(18,'Output CGST @ 9%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:21','2026-12-04 19:41:21'),
-(19,'Output SGST @ 9%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:41:21','2026-12-04 19:41:21'),
-(20,'Fuel Expenses','Indirect Expenses','expense_head',1,0.00,1,NULL,'2026-12-04 19:41:34','2026-12-04 19:41:34'),
-(21,'Cash','Cash-in-Hand','account',2,20000.00,1,NULL,'2026-12-04 19:41:34','2026-12-04 19:41:34'),
-(22,'Salary','Indirect Expenses','expense_head',2,0.00,1,NULL,'2026-12-04 19:41:34','2026-12-04 19:41:34'),
-(23,'Office Rent','Indirect Expenses','expense_head',3,0.00,1,NULL,'2026-12-04 19:41:34','2026-12-04 19:41:34'),
-(24,'Scrap Sale','Indirect Incomes','income_head',1,0.00,1,NULL,'2026-12-04 19:41:35','2026-12-04 19:41:35'),
-(25,'Vignesh Kumar','Sundry Debtors','customer',5,0.00,1,NULL,'2026-12-04 19:41:43','2026-12-04 19:41:43'),
-(26,'Staff Advances','Current Assets','system',NULL,0.00,1,NULL,'2026-12-04 19:42:08','2026-12-04 19:42:08'),
-(27,'Salaries & Wages','Indirect Expenses','system',NULL,0.00,1,NULL,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(28,'Employer PF Contribution','Indirect Expenses','system',NULL,0.00,1,NULL,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(29,'Employer ESI Contribution','Indirect Expenses','system',NULL,0.00,1,NULL,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(30,'Salary Payable','Current Liabilities','system',NULL,0.00,1,NULL,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(31,'PF Payable','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(32,'ESI Payable','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(33,'Professional Tax Payable','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(34,'TDS on Salary Payable','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(35,'Other Salary Deductions','Current Liabilities','system',NULL,0.00,1,NULL,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(36,'Sri Murugan Spinning Mills','Sundry Debtors','customer',7,0.00,1,NULL,'2026-12-04 19:42:24','2026-12-04 19:42:24'),
-(37,'Priya Natarajan','Sundry Debtors','customer',3,0.00,1,NULL,'2026-12-04 19:42:24','2026-12-04 19:42:24'),
-(38,'Annai Foods Pvt Ltd','Sundry Debtors','customer',4,0.00,1,NULL,'2026-12-04 19:42:24','2026-12-04 19:42:24'),
-(39,'Karthik Ramasamy','Sundry Debtors','customer',8,0.00,1,NULL,'2026-12-04 19:42:26','2026-12-04 19:42:26');
+(1,'Capital Account','Capital Account','manual',NULL,-495000.00,1,NULL,'2026-12-05 13:55:48','2026-12-05 13:55:48'),
+(2,'Purchase','Purchase Accounts','system',NULL,0.00,1,NULL,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(3,'Input CGST @ 6%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(4,'Input SGST @ 6%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(5,'Input CGST @ 9%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(6,'Input SGST @ 9%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(7,'ABC Solar Distributors','Sundry Creditors','supplier',1,-25000.00,1,NULL,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(8,'Input IGST @ 12%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(9,'Bangalore Inverters Pvt Ltd','Sundry Creditors','supplier',2,0.00,1,NULL,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(10,'HDFC Bank','Bank Accounts','account',1,500000.00,1,NULL,'2026-12-05 13:55:58','2026-12-05 13:55:58'),
+(11,'Murugan S','Sundry Debtors','customer',1,0.00,1,NULL,'2026-12-05 13:56:00','2026-12-05 13:56:00'),
+(12,'Sales','Sales Accounts','system',NULL,0.00,1,NULL,'2026-12-05 13:56:00','2026-12-05 13:56:00'),
+(13,'Output CGST @ 6%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:00','2026-12-05 13:56:00'),
+(14,'Output SGST @ 6%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:00','2026-12-05 13:56:00'),
+(15,'KMC School','Sundry Debtors','customer',2,0.00,1,NULL,'2026-12-05 13:56:01','2026-12-05 13:56:01'),
+(16,'Output IGST @ 12%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:01','2026-12-05 13:56:01'),
+(17,'Output IGST @ 18%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:01','2026-12-05 13:56:01'),
+(18,'Output CGST @ 9%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:03','2026-12-05 13:56:03'),
+(19,'Output SGST @ 9%','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:03','2026-12-05 13:56:03'),
+(20,'Fuel Expenses','Indirect Expenses','expense_head',1,0.00,1,NULL,'2026-12-05 13:56:17','2026-12-05 13:56:17'),
+(21,'Cash','Cash-in-Hand','account',2,20000.00,1,NULL,'2026-12-05 13:56:17','2026-12-05 13:56:17'),
+(22,'Salary','Indirect Expenses','expense_head',2,0.00,1,NULL,'2026-12-05 13:56:17','2026-12-05 13:56:17'),
+(23,'Office Rent','Indirect Expenses','expense_head',3,0.00,1,NULL,'2026-12-05 13:56:17','2026-12-05 13:56:17'),
+(24,'Scrap Sale','Indirect Incomes','income_head',1,0.00,1,NULL,'2026-12-05 13:56:17','2026-12-05 13:56:17'),
+(25,'Vignesh Kumar','Sundry Debtors','customer',5,0.00,1,NULL,'2026-12-05 13:56:25','2026-12-05 13:56:25'),
+(26,'Staff Advances','Current Assets','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(27,'Salaries & Wages','Indirect Expenses','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(28,'Employer PF Contribution','Indirect Expenses','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(29,'Employer ESI Contribution','Indirect Expenses','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(30,'Salary Payable','Current Liabilities','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(31,'PF Payable','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(32,'ESI Payable','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(33,'Professional Tax Payable','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(34,'TDS on Salary Payable','Duties & Taxes','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(35,'Other Salary Deductions','Current Liabilities','system',NULL,0.00,1,NULL,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(36,'Sri Murugan Spinning Mills','Sundry Debtors','customer',7,0.00,1,NULL,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(37,'Priya Natarajan','Sundry Debtors','customer',3,0.00,1,NULL,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(38,'Annai Foods Pvt Ltd','Sundry Debtors','customer',4,0.00,1,NULL,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(39,'Karthik Ramasamy','Sundry Debtors','customer',8,0.00,1,NULL,'2026-12-05 13:57:03','2026-12-05 13:57:03');
 /*!40000 ALTER TABLE `ledgers` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `loan_tranches`;
@@ -1274,19 +1274,19 @@ CREATE TABLE `loan_tranches` (
 LOCK TABLES `loan_tranches` WRITE;
 /*!40000 ALTER TABLE `loan_tranches` DISABLE KEYS */;
 INSERT INTO `loan_tranches` VALUES
-(1,2,1,50000.00,NULL,'received',2,NULL,2,'2026-12-04 19:41:19','2026-12-04 19:41:22'),
-(2,2,2,50000.00,NULL,'received',3,NULL,2,'2026-12-04 19:41:19','2026-12-04 19:41:22'),
-(3,2,3,30000.00,NULL,'received',4,NULL,2,'2026-12-04 19:41:19','2026-12-04 19:41:22'),
-(4,2,4,20000.00,'2026-12-04','received',5,NULL,8,'2026-12-04 19:41:22','2026-12-04 19:41:22'),
-(5,1,1,60533.33,NULL,'pending',NULL,NULL,8,'2026-12-04 19:41:25','2026-12-04 19:41:25'),
-(6,1,2,60533.33,NULL,'pending',NULL,NULL,8,'2026-12-04 19:41:25','2026-12-04 19:41:25'),
-(7,1,3,60533.34,NULL,'pending',NULL,NULL,8,'2026-12-04 19:41:25','2026-12-04 19:41:25'),
-(8,13,1,35333.33,NULL,'pending',NULL,NULL,8,'2026-12-04 19:42:25','2026-12-04 19:42:25'),
-(9,13,2,35333.33,NULL,'pending',NULL,NULL,8,'2026-12-04 19:42:25','2026-12-04 19:42:25'),
-(10,13,3,35333.34,NULL,'pending',NULL,NULL,8,'2026-12-04 19:42:25','2026-12-04 19:42:25'),
-(11,14,1,7600.00,NULL,'pending',NULL,NULL,8,'2026-12-04 19:42:26','2026-12-04 19:42:26'),
-(12,14,2,7600.00,NULL,'pending',NULL,NULL,8,'2026-12-04 19:42:26','2026-12-04 19:42:26'),
-(13,14,3,7600.00,NULL,'pending',NULL,NULL,8,'2026-12-04 19:42:26','2026-12-04 19:42:26');
+(1,2,1,50000.00,NULL,'received',2,NULL,2,'2026-12-05 13:56:01','2026-12-05 13:56:04'),
+(2,2,2,50000.00,NULL,'received',3,NULL,2,'2026-12-05 13:56:01','2026-12-05 13:56:04'),
+(3,2,3,30000.00,NULL,'received',4,NULL,2,'2026-12-05 13:56:01','2026-12-05 13:56:04'),
+(4,2,4,20000.00,'2026-12-05','received',5,NULL,8,'2026-12-05 13:56:04','2026-12-05 13:56:04'),
+(5,1,1,60533.33,NULL,'pending',NULL,NULL,8,'2026-12-05 13:56:07','2026-12-05 13:56:07'),
+(6,1,2,60533.33,NULL,'pending',NULL,NULL,8,'2026-12-05 13:56:07','2026-12-05 13:56:07'),
+(7,1,3,60533.34,NULL,'pending',NULL,NULL,8,'2026-12-05 13:56:07','2026-12-05 13:56:07'),
+(8,13,1,35333.33,NULL,'pending',NULL,NULL,8,'2026-12-05 13:57:03','2026-12-05 13:57:03'),
+(9,13,2,35333.33,NULL,'pending',NULL,NULL,8,'2026-12-05 13:57:03','2026-12-05 13:57:03'),
+(10,13,3,35333.34,NULL,'pending',NULL,NULL,8,'2026-12-05 13:57:03','2026-12-05 13:57:03'),
+(11,14,1,7600.00,NULL,'pending',NULL,NULL,8,'2026-12-05 13:57:04','2026-12-05 13:57:04'),
+(12,14,2,7600.00,NULL,'pending',NULL,NULL,8,'2026-12-05 13:57:04','2026-12-05 13:57:04'),
+(13,14,3,7600.00,NULL,'pending',NULL,NULL,8,'2026-12-05 13:57:04','2026-12-05 13:57:04');
 /*!40000 ALTER TABLE `loan_tranches` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `locations`;
@@ -1307,8 +1307,8 @@ CREATE TABLE `locations` (
 LOCK TABLES `locations` WRITE;
 /*!40000 ALTER TABLE `locations` DISABLE KEYS */;
 INSERT INTO `locations` VALUES
-(1,'Main Store',NULL,1,1,'2026-12-04 19:41:02','2026-12-04 19:41:02'),
-(2,'Warehouse 2',NULL,1,1,'2026-12-04 19:41:02','2026-12-04 19:41:02');
+(1,'Main Store',NULL,1,1,'2026-12-05 13:55:46','2026-12-05 13:55:46'),
+(2,'Warehouse 2',NULL,1,1,'2026-12-05 13:55:46','2026-12-05 13:55:46');
 /*!40000 ALTER TABLE `locations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `message_log`;
@@ -1344,48 +1344,50 @@ CREATE TABLE `migrations` (
   `time` int(11) NOT NULL,
   `batch` int(11) unsigned NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
 INSERT INTO `migrations` VALUES
-(1,'2020-12-28-223112','CodeIgniter\\Shield\\Database\\Migrations\\CreateAuthTables','default','CodeIgniter\\Shield',1796393459,1),
-(2,'2021-07-04-041948','CodeIgniter\\Settings\\Database\\Migrations\\CreateSettingsTable','default','CodeIgniter\\Settings',1796393459,1),
-(3,'2021-11-14-143905','CodeIgniter\\Settings\\Database\\Migrations\\AddContextColumn','default','CodeIgniter\\Settings',1796393459,1),
-(4,'2023-10-12-112040','CodeIgniter\\Queue\\Database\\Migrations\\AddQueueTables','default','CodeIgniter\\Queue',1796393459,1),
-(5,'2023-11-05-064053','CodeIgniter\\Queue\\Database\\Migrations\\AddPriorityField','default','CodeIgniter\\Queue',1796393459,1),
-(6,'2024-12-27-110712','CodeIgniter\\Queue\\Database\\Migrations\\ChangePayloadFieldTypeInSqlsrv','default','CodeIgniter\\Queue',1796393459,1),
-(7,'2026-07-20-181246','CodeIgniter\\Settings\\Database\\Migrations\\ConvertSqlsrvValueColumn','default','CodeIgniter\\Settings',1796393459,1),
-(8,'2026-11-07-100000','App\\Database\\Migrations\\CreateCrmTables','default','App',1796393459,1),
-(9,'2026-11-07-100100','App\\Database\\Migrations\\CreateInventoryTables','default','App',1796393459,1),
-(10,'2026-11-07-100200','App\\Database\\Migrations\\CreateAccountsTables','default','App',1796393459,1),
-(11,'2026-11-07-100300','App\\Database\\Migrations\\CreateProjectTables','default','App',1796393459,1),
-(12,'2026-11-07-100400','App\\Database\\Migrations\\CreateServiceLedgerTables','default','App',1796393459,1),
-(13,'2026-11-08-100000','App\\Database\\Migrations\\ClientChangesBatch2','default','App',1796393459,1),
-(14,'2026-11-08-110000','App\\Database\\Migrations\\DeliveryNoteFields','default','App',1796393459,1),
-(15,'2026-11-20-100000','App\\Database\\Migrations\\EbChargesPaidBy','default','App',1796393459,1),
-(16,'2026-11-22-100000','App\\Database\\Migrations\\EntriesPermissions','default','App',1796393459,1),
-(17,'2026-11-23-100000','App\\Database\\Migrations\\Quotations','default','App',1796393459,1),
-(18,'2026-11-23-110000','App\\Database\\Migrations\\ProjectStatusLink','default','App',1796393459,1),
-(19,'2026-11-23-120000','App\\Database\\Migrations\\ServiceTickets','default','App',1796393459,1),
-(20,'2026-11-23-130000','App\\Database\\Migrations\\LeadExternalRef','default','App',1796393459,1),
-(21,'2026-11-25-100000','App\\Database\\Migrations\\RoofDesigns','default','App',1796393459,1),
-(22,'2026-11-26-100000','App\\Database\\Migrations\\RoofDesignPhotos','default','App',1796393459,1),
-(23,'2026-11-27-100000','App\\Database\\Migrations\\StockLots','default','App',1796393459,1),
-(24,'2026-11-28-100000','App\\Database\\Migrations\\EInvoice','default','App',1796393459,1),
-(25,'2026-11-29-100000','App\\Database\\Migrations\\QuickQuote','default','App',1796393459,1),
-(26,'2026-11-30-100000','App\\Database\\Migrations\\QuoteVersions','default','App',1796393459,1),
-(27,'2026-12-01-100000','App\\Database\\Migrations\\Payroll','default','App',1796393459,1),
-(28,'2026-12-02-100000','App\\Database\\Migrations\\ItemBrandModel','default','App',1796393459,1),
-(29,'2026-12-02-110000','App\\Database\\Migrations\\LongLineDescription','default','App',1796393459,1),
-(30,'2026-12-03-100000','App\\Database\\Migrations\\PaymentReminders','default','App',1796393459,1),
-(31,'2026-12-04-100000','App\\Database\\Migrations\\WhatsAppInbox','default','App',1796393459,1),
-(32,'2026-12-04-110000','App\\Database\\Migrations\\LeadTouchpoints','default','App',1796393459,1),
-(33,'2026-12-05-100000','App\\Database\\Migrations\\MapRoutes','default','App',1796393459,1),
-(34,'2026-12-06-100000','App\\Database\\Migrations\\CompletionCertificate','default','App',1796393459,1),
-(35,'2026-12-06-110000','App\\Database\\Migrations\\ApplicationStage','default','App',1796393459,1),
-(36,'2026-12-07-100000','App\\Database\\Migrations\\SalesPaymentContact','default','App',1796393459,1);
+(1,'2020-12-28-223112','CodeIgniter\\Shield\\Database\\Migrations\\CreateAuthTables','default','CodeIgniter\\Shield',1796459143,1),
+(2,'2021-07-04-041948','CodeIgniter\\Settings\\Database\\Migrations\\CreateSettingsTable','default','CodeIgniter\\Settings',1796459143,1),
+(3,'2021-11-14-143905','CodeIgniter\\Settings\\Database\\Migrations\\AddContextColumn','default','CodeIgniter\\Settings',1796459143,1),
+(4,'2023-10-12-112040','CodeIgniter\\Queue\\Database\\Migrations\\AddQueueTables','default','CodeIgniter\\Queue',1796459143,1),
+(5,'2023-11-05-064053','CodeIgniter\\Queue\\Database\\Migrations\\AddPriorityField','default','CodeIgniter\\Queue',1796459143,1),
+(6,'2024-12-27-110712','CodeIgniter\\Queue\\Database\\Migrations\\ChangePayloadFieldTypeInSqlsrv','default','CodeIgniter\\Queue',1796459143,1),
+(7,'2026-07-20-181246','CodeIgniter\\Settings\\Database\\Migrations\\ConvertSqlsrvValueColumn','default','CodeIgniter\\Settings',1796459143,1),
+(8,'2026-11-07-100000','App\\Database\\Migrations\\CreateCrmTables','default','App',1796459143,1),
+(9,'2026-11-07-100100','App\\Database\\Migrations\\CreateInventoryTables','default','App',1796459143,1),
+(10,'2026-11-07-100200','App\\Database\\Migrations\\CreateAccountsTables','default','App',1796459143,1),
+(11,'2026-11-07-100300','App\\Database\\Migrations\\CreateProjectTables','default','App',1796459143,1),
+(12,'2026-11-07-100400','App\\Database\\Migrations\\CreateServiceLedgerTables','default','App',1796459143,1),
+(13,'2026-11-08-100000','App\\Database\\Migrations\\ClientChangesBatch2','default','App',1796459143,1),
+(14,'2026-11-08-110000','App\\Database\\Migrations\\DeliveryNoteFields','default','App',1796459143,1),
+(15,'2026-11-20-100000','App\\Database\\Migrations\\EbChargesPaidBy','default','App',1796459143,1),
+(16,'2026-11-22-100000','App\\Database\\Migrations\\EntriesPermissions','default','App',1796459143,1),
+(17,'2026-11-23-100000','App\\Database\\Migrations\\Quotations','default','App',1796459143,1),
+(18,'2026-11-23-110000','App\\Database\\Migrations\\ProjectStatusLink','default','App',1796459143,1),
+(19,'2026-11-23-120000','App\\Database\\Migrations\\ServiceTickets','default','App',1796459143,1),
+(20,'2026-11-23-130000','App\\Database\\Migrations\\LeadExternalRef','default','App',1796459143,1),
+(21,'2026-11-25-100000','App\\Database\\Migrations\\RoofDesigns','default','App',1796459143,1),
+(22,'2026-11-26-100000','App\\Database\\Migrations\\RoofDesignPhotos','default','App',1796459143,1),
+(23,'2026-11-27-100000','App\\Database\\Migrations\\StockLots','default','App',1796459143,1),
+(24,'2026-11-28-100000','App\\Database\\Migrations\\EInvoice','default','App',1796459143,1),
+(25,'2026-11-29-100000','App\\Database\\Migrations\\QuickQuote','default','App',1796459143,1),
+(26,'2026-11-30-100000','App\\Database\\Migrations\\QuoteVersions','default','App',1796459143,1),
+(27,'2026-12-01-100000','App\\Database\\Migrations\\Payroll','default','App',1796459143,1),
+(28,'2026-12-02-100000','App\\Database\\Migrations\\ItemBrandModel','default','App',1796459143,1),
+(29,'2026-12-02-110000','App\\Database\\Migrations\\LongLineDescription','default','App',1796459143,1),
+(30,'2026-12-03-100000','App\\Database\\Migrations\\PaymentReminders','default','App',1796459143,1),
+(31,'2026-12-04-100000','App\\Database\\Migrations\\WhatsAppInbox','default','App',1796459143,1),
+(32,'2026-12-04-110000','App\\Database\\Migrations\\LeadTouchpoints','default','App',1796459143,1),
+(33,'2026-12-05-100000','App\\Database\\Migrations\\MapRoutes','default','App',1796459143,1),
+(34,'2026-12-06-100000','App\\Database\\Migrations\\CompletionCertificate','default','App',1796459143,1),
+(35,'2026-12-06-110000','App\\Database\\Migrations\\ApplicationStage','default','App',1796459143,1),
+(36,'2026-12-07-100000','App\\Database\\Migrations\\SalesPaymentContact','default','App',1796459143,1),
+(37,'2026-12-08-100000','App\\Database\\Migrations\\RoleDefaultsSync','default','App',1796459143,1),
+(38,'2026-12-09-100000','App\\Database\\Migrations\\DesignShareLink','default','App',1796459143,1);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `notifications`;
@@ -1401,90 +1403,92 @@ CREATE TABLE `notifications` (
   `created_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `user_id_read_at` (`user_id`,`read_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=79 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=81 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `notifications` WRITE;
 /*!40000 ALTER TABLE `notifications` DISABLE KEYS */;
 INSERT INTO `notifications` VALUES
-(1,10,'2 leads assigned to you','Murugan S, KMC School','admin/leads?assigned=me',NULL,'2026-12-04 19:41:17'),
-(2,3,'Site Survey & Approval – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1','2026-12-04 19:41:36','2026-12-04 19:41:18'),
-(3,3,'Site Survey & Approval – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-04 19:41:19'),
-(4,3,'Site Survey & Approval – PRJ/2026-27/0003','Murugan S, Erode – 1 kW. This stage is now ready for you.','admin/projects/3',NULL,'2026-12-04 19:41:21'),
-(5,3,'Site Survey & Approval – PRJ/2026-27/0004','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/4',NULL,'2026-12-04 19:41:21'),
-(6,7,'Invoice fully paid – INV/2026-27/0002','EB charges can now be paid for this project.','admin/projects/2',NULL,'2026-12-04 19:41:22'),
-(7,2,'Site survey rejected – PRJ/2026-27/0001','Roof shaded by tree','admin/projects/1',NULL,'2026-12-04 19:41:23'),
-(8,10,'Site survey rejected','Roof shaded by tree','admin/projects/1',NULL,'2026-12-04 19:41:23'),
-(9,3,'Site Survey & Approval – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:23'),
-(10,7,'Application (PM Surya Ghar) – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:24'),
-(11,8,'Payment / Loan Sanction – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:24'),
-(12,6,'Assigned: Installation – PRJ/2026-27/0001','You have been assigned this stage for 04-12-2026.','admin/projects/1',NULL,'2026-12-04 19:41:24'),
-(13,4,'Material Dispatch – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:25'),
-(14,11,'Material Dispatch – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:25'),
-(15,5,'Delivery at Site – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:26'),
-(16,11,'Delivery at Site – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:26'),
-(17,6,'Installation – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:27'),
-(18,7,'DCR & Installation Submission – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:28'),
-(19,7,'EB / Net Meter – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:28'),
-(20,7,'Invoice fully paid – INV/2026-27/0001','EB charges can now be paid for this project.','admin/projects/1',NULL,'2026-12-04 19:41:30'),
-(21,7,'Subsidy – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-04 19:41:31'),
-(22,2,'Project completed – PRJ/2026-27/0001','All stages are completed and the project is closed.','admin/projects/1',NULL,'2026-12-04 19:41:31'),
-(23,7,'Application (PM Surya Ghar) – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-04 19:41:31'),
-(24,4,'Material Dispatch – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-04 19:41:31'),
-(25,11,'Material Dispatch – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-04 19:41:31'),
-(26,5,'Delivery at Site – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-04 19:41:32'),
-(27,11,'Delivery at Site – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-04 19:41:32'),
-(28,5,'Extra material dispatched – DSP/2026-27/0003','Please deliver and update with a photo.','admin/dispatches/4',NULL,'2026-12-04 19:41:32'),
-(29,11,'Extra material dispatched – DSP/2026-27/0003','Please deliver and update with a photo.','admin/dispatches/4',NULL,'2026-12-04 19:41:32'),
-(30,6,'Installation – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-04 19:41:33'),
-(31,7,'EB / Net Meter – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-04 19:41:33'),
-(32,2,'Project completed – PRJ/2026-27/0002','All stages are completed and the project is closed.','admin/projects/2',NULL,'2026-12-04 19:41:33'),
-(33,9,'AMC visit due 07-12-2026 – PRJ/2026-27/0001','Murugan S, 12, Gandhi Nagar Erode – visit 1','admin/amc',NULL,'2026-12-04 19:41:34'),
-(34,9,'AMC visit due 07-12-2026 – PRJ/2026-27/0002','KMC School, 5, MG Road Bengaluru – visit 1','admin/amc',NULL,'2026-12-04 19:41:34'),
-(35,2,'🔥 Vignesh Kumar opened quotation QT/2026-27/0001','Good time to call.','admin/quotations/1',NULL,'2026-12-04 19:41:42'),
-(36,10,'🔥 Murugan S opened the status page of PRJ/2026-27/0001','Good time to call.','admin/projects/1',NULL,'2026-12-04 19:41:43'),
-(37,10,'🔥 KMC School opened the status page of PRJ/2026-27/0002','Good time to call.','admin/projects/2',NULL,'2026-12-04 19:41:43'),
-(38,9,'New complaint SRV/2026-27/0001 – Murugan S','No generation / system off (URGENT)','admin/service/1',NULL,'2026-12-04 19:41:43'),
-(39,9,'Complaint SRV/2026-27/0001 assigned to you','Murugan S – No generation / system off, visit 04-12-2026','admin/service/1',NULL,'2026-12-04 19:41:45'),
-(40,9,'New complaint SRV/2026-27/0002 – Murugan S','Low generation','admin/service/2',NULL,'2026-12-04 19:41:47'),
-(41,9,'New complaint SRV/2026-27/0003 – Murugan S','Other','admin/service/3',NULL,'2026-12-04 19:41:47'),
-(42,2,'New IndiaMART lead: Rajesh Kannan – 5 kW On Grid Solar Power Plant','Rajesh Kannan – 5 kW On Grid Solar Power Plant','admin/leads?source=IndiaMART',NULL,'2026-12-04 19:41:47'),
-(43,2,'New IndiaMART lead: Lakshmi Textiles – 50 KW Solar Power Plant','Lakshmi Textiles – 50 KW Solar Power Plant','admin/leads?source=IndiaMART',NULL,'2026-12-04 19:41:49'),
-(44,2,'New Facebook / Instagram lead: Priya S – 3 kW rooftop offer','Priya S – 3 kW rooftop offer','admin/leads?source=Facebook%20%2F%20Instagram',NULL,'2026-12-04 19:41:51'),
-(45,2,'New Facebook / Instagram lead: Kavya Murali','Kavya Murali','admin/leads?source=Facebook%20%2F%20Instagram',NULL,'2026-12-04 19:41:51'),
-(46,2,'New Google Ads lead: Senthil Kumar','Senthil Kumar','admin/leads?source=Google%20Ads',NULL,'2026-12-04 19:41:51'),
-(47,2,'New Google Ads lead: Mohan Raj','Mohan Raj','admin/leads?source=Google%20Ads',NULL,'2026-12-04 19:41:51'),
-(48,3,'Site Survey & Approval – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/5',NULL,'2026-12-04 19:41:54'),
-(49,8,'1 payment(s) due this week or overdue – ₹109,661','Balance to collect, incl. overdue invoices.','admin/payments-due',NULL,'2026-12-04 19:42:12'),
-(50,8,'1 payment(s) due this week or overdue – ₹109,661','Balance to collect, incl. overdue invoices.','admin/payments-due',NULL,'2026-12-04 19:42:12'),
-(51,3,'Site Survey & Approval – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-04 19:42:14'),
-(52,3,'Assigned: Site Survey & Approval – PRJ/2026-27/0005','You have been assigned this stage for 04-12-2026.','admin/projects/6',NULL,'2026-12-04 19:42:15'),
-(53,10,'🔥 Murugan S opened the status page of PRJ/2026-27/0005','Good time to call.','admin/projects/6',NULL,'2026-12-04 19:42:15'),
-(54,7,'Application (PM Surya Ghar) – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-04 19:42:15'),
-(55,8,'Payment / Loan Sanction – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-04 19:42:15'),
-(56,4,'Material Dispatch – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-04 19:42:15'),
-(57,11,'Material Dispatch – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-04 19:42:15'),
-(58,7,'Invoice fully paid – INV/2026-27/0007','EB charges can now be paid for this project.','admin/projects/6',NULL,'2026-12-04 19:42:15'),
-(59,3,'Site Survey & Approval – PRJ/2026-27/0006','Sri Murugan Spinning Mills, Erode – 10 kW. This stage is now ready for you.','admin/projects/7',NULL,'2026-12-04 19:42:24'),
-(60,3,'Site Survey & Approval – PRJ/2026-27/0007','Priya Natarajan, Salem – 3 kW. This stage is now ready for you.','admin/projects/8',NULL,'2026-12-04 19:42:24'),
-(61,7,'Application (PM Surya Ghar) – PRJ/2026-27/0007','Priya Natarajan, Salem – 3 kW. This stage is now ready for you.','admin/projects/8',NULL,'2026-12-04 19:42:24'),
-(62,3,'Site Survey & Approval – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-04 19:42:25'),
-(63,7,'Application (PM Surya Ghar) – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-04 19:42:25'),
-(64,8,'Payment / Loan Sanction – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-04 19:42:25'),
-(65,4,'Material Dispatch – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-04 19:42:25'),
-(66,11,'Material Dispatch – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-04 19:42:25'),
-(67,5,'Delivery at Site – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-04 19:42:25'),
-(68,11,'Delivery at Site – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-04 19:42:25'),
-(69,6,'Installation – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-04 19:42:25'),
-(70,3,'Site Survey & Approval – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-04 19:42:26'),
-(71,7,'Application (PM Surya Ghar) – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-04 19:42:26'),
-(72,8,'Payment / Loan Sanction – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-04 19:42:26'),
-(73,4,'Material Dispatch – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-04 19:42:26'),
-(74,11,'Material Dispatch – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-04 19:42:26'),
-(75,5,'Delivery at Site – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-04 19:42:26'),
-(76,11,'Delivery at Site – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-04 19:42:26'),
-(77,6,'Installation – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-04 19:42:27'),
-(78,7,'DCR & Installation Submission – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-04 19:42:27');
+(1,10,'2 leads assigned to you','Murugan S, KMC School','admin/leads?assigned=me',NULL,'2026-12-05 13:55:59'),
+(2,3,'Site Survey & Approval – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1','2026-12-05 13:56:19','2026-12-05 13:56:00'),
+(3,3,'Site Survey & Approval – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-05 13:56:01'),
+(4,3,'Site Survey & Approval – PRJ/2026-27/0003','Murugan S, Erode – 1 kW. This stage is now ready for you.','admin/projects/3',NULL,'2026-12-05 13:56:03'),
+(5,3,'Site Survey & Approval – PRJ/2026-27/0004','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/4',NULL,'2026-12-05 13:56:03'),
+(6,7,'Invoice fully paid – INV/2026-27/0002','EB charges can now be paid for this project.','admin/projects/2',NULL,'2026-12-05 13:56:04'),
+(7,2,'Site survey rejected – PRJ/2026-27/0001','Roof shaded by tree','admin/projects/1',NULL,'2026-12-05 13:56:05'),
+(8,10,'Site survey rejected','Roof shaded by tree','admin/projects/1',NULL,'2026-12-05 13:56:05'),
+(9,3,'Site Survey & Approval – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:05'),
+(10,7,'Application (PM Surya Ghar) – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:06'),
+(11,8,'Payment / Loan Sanction – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:06'),
+(12,6,'Assigned: Installation – PRJ/2026-27/0001','You have been assigned this stage for 05-12-2026.','admin/projects/1',NULL,'2026-12-05 13:56:06'),
+(13,4,'Material Dispatch – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:08'),
+(14,11,'Material Dispatch – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:08'),
+(15,5,'Delivery at Site – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:08'),
+(16,11,'Delivery at Site – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:08'),
+(17,6,'Installation – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:09'),
+(18,7,'DCR & Installation Submission – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:10'),
+(19,7,'EB / Net Meter – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:11'),
+(20,7,'Invoice fully paid – INV/2026-27/0001','EB charges can now be paid for this project.','admin/projects/1',NULL,'2026-12-05 13:56:13'),
+(21,7,'Subsidy – PRJ/2026-27/0001','Murugan S, Erode – 3 kW. This stage is now ready for you.','admin/projects/1',NULL,'2026-12-05 13:56:14'),
+(22,2,'Project completed – PRJ/2026-27/0001','All stages are completed and the project is closed.','admin/projects/1',NULL,'2026-12-05 13:56:14'),
+(23,7,'Application (PM Surya Ghar) – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-05 13:56:14'),
+(24,4,'Material Dispatch – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-05 13:56:14'),
+(25,11,'Material Dispatch – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-05 13:56:14'),
+(26,5,'Delivery at Site – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-05 13:56:15'),
+(27,11,'Delivery at Site – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-05 13:56:15'),
+(28,5,'Extra material dispatched – DSP/2026-27/0003','Please deliver and update with a photo.','admin/dispatches/4',NULL,'2026-12-05 13:56:15'),
+(29,11,'Extra material dispatched – DSP/2026-27/0003','Please deliver and update with a photo.','admin/dispatches/4',NULL,'2026-12-05 13:56:15'),
+(30,6,'Installation – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-05 13:56:16'),
+(31,7,'EB / Net Meter – PRJ/2026-27/0002','KMC School, Bengaluru – 5 kW. This stage is now ready for you.','admin/projects/2',NULL,'2026-12-05 13:56:16'),
+(32,2,'Project completed – PRJ/2026-27/0002','All stages are completed and the project is closed.','admin/projects/2',NULL,'2026-12-05 13:56:16'),
+(33,9,'AMC visit due 08-12-2026 – PRJ/2026-27/0001','Murugan S, 12, Gandhi Nagar Erode – visit 1','admin/amc',NULL,'2026-12-05 13:56:17'),
+(34,9,'AMC visit due 08-12-2026 – PRJ/2026-27/0002','KMC School, 5, MG Road Bengaluru – visit 1','admin/amc',NULL,'2026-12-05 13:56:17'),
+(35,2,'🔥 Vignesh Kumar opened quotation QT/2026-27/0001','Good time to call.','admin/quotations/1',NULL,'2026-12-05 13:56:24'),
+(36,10,'🔥 Murugan S opened the status page of PRJ/2026-27/0001','Good time to call.','admin/projects/1',NULL,'2026-12-05 13:56:25'),
+(37,10,'🔥 KMC School opened the status page of PRJ/2026-27/0002','Good time to call.','admin/projects/2',NULL,'2026-12-05 13:56:25'),
+(38,9,'New complaint SRV/2026-27/0001 – Murugan S','No generation / system off (URGENT)','admin/service/1',NULL,'2026-12-05 13:56:25'),
+(39,9,'Complaint SRV/2026-27/0001 assigned to you','Murugan S – No generation / system off, visit 05-12-2026','admin/service/1',NULL,'2026-12-05 13:56:27'),
+(40,9,'New complaint SRV/2026-27/0002 – Murugan S','Low generation','admin/service/2',NULL,'2026-12-05 13:56:28'),
+(41,9,'New complaint SRV/2026-27/0003 – Murugan S','Other','admin/service/3',NULL,'2026-12-05 13:56:29'),
+(42,2,'New IndiaMART lead: Rajesh Kannan – 5 kW On Grid Solar Power Plant','Rajesh Kannan – 5 kW On Grid Solar Power Plant','admin/leads?source=IndiaMART',NULL,'2026-12-05 13:56:29'),
+(43,2,'New IndiaMART lead: Lakshmi Textiles – 50 KW Solar Power Plant','Lakshmi Textiles – 50 KW Solar Power Plant','admin/leads?source=IndiaMART',NULL,'2026-12-05 13:56:30'),
+(44,2,'New Facebook / Instagram lead: Priya S – 3 kW rooftop offer','Priya S – 3 kW rooftop offer','admin/leads?source=Facebook%20%2F%20Instagram',NULL,'2026-12-05 13:56:32'),
+(45,2,'New Facebook / Instagram lead: Kavya Murali','Kavya Murali','admin/leads?source=Facebook%20%2F%20Instagram',NULL,'2026-12-05 13:56:32'),
+(46,2,'New Google Ads lead: Senthil Kumar','Senthil Kumar','admin/leads?source=Google%20Ads',NULL,'2026-12-05 13:56:32'),
+(47,2,'New Google Ads lead: Mohan Raj','Mohan Raj','admin/leads?source=Google%20Ads',NULL,'2026-12-05 13:56:32'),
+(48,3,'Site Survey & Approval – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/5',NULL,'2026-12-05 13:56:34'),
+(49,8,'1 payment(s) due this week or overdue – ₹109,661','Balance to collect, incl. overdue invoices.','admin/payments-due',NULL,'2026-12-05 13:56:49'),
+(50,8,'1 payment(s) due this week or overdue – ₹109,661','Balance to collect, incl. overdue invoices.','admin/payments-due',NULL,'2026-12-05 13:56:49'),
+(51,9,'New complaint SRV/2026-27/0004 – Murugan S','Other','admin/service/4',NULL,'2026-12-05 13:56:50'),
+(52,2,'🔥 Share Lead · roof opened the 3D design RD/2026-27/0002','Good time to call.','admin/designs/2',NULL,'2026-12-05 13:56:50'),
+(53,3,'Site Survey & Approval – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-05 13:56:53'),
+(54,3,'Assigned: Site Survey & Approval – PRJ/2026-27/0005','You have been assigned this stage for 05-12-2026.','admin/projects/6',NULL,'2026-12-05 13:56:53'),
+(55,10,'🔥 Murugan S opened the status page of PRJ/2026-27/0005','Good time to call.','admin/projects/6',NULL,'2026-12-05 13:56:53'),
+(56,7,'Application (PM Surya Ghar) – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-05 13:56:53'),
+(57,8,'Payment / Loan Sanction – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-05 13:56:53'),
+(58,4,'Material Dispatch – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-05 13:56:54'),
+(59,11,'Material Dispatch – PRJ/2026-27/0005','Murugan S, Erode – 2 kW. This stage is now ready for you.','admin/projects/6',NULL,'2026-12-05 13:56:54'),
+(60,7,'Invoice fully paid – INV/2026-27/0007','EB charges can now be paid for this project.','admin/projects/6',NULL,'2026-12-05 13:56:54'),
+(61,3,'Site Survey & Approval – PRJ/2026-27/0006','Sri Murugan Spinning Mills, Erode – 10 kW. This stage is now ready for you.','admin/projects/7',NULL,'2026-12-05 13:57:02'),
+(62,3,'Site Survey & Approval – PRJ/2026-27/0007','Priya Natarajan, Salem – 3 kW. This stage is now ready for you.','admin/projects/8',NULL,'2026-12-05 13:57:02'),
+(63,7,'Application (PM Surya Ghar) – PRJ/2026-27/0007','Priya Natarajan, Salem – 3 kW. This stage is now ready for you.','admin/projects/8',NULL,'2026-12-05 13:57:02'),
+(64,3,'Site Survey & Approval – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-05 13:57:02'),
+(65,7,'Application (PM Surya Ghar) – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-05 13:57:03'),
+(66,8,'Payment / Loan Sanction – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-05 13:57:03'),
+(67,4,'Material Dispatch – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-05 13:57:03'),
+(68,11,'Material Dispatch – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-05 13:57:03'),
+(69,5,'Delivery at Site – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-05 13:57:03'),
+(70,11,'Delivery at Site – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-05 13:57:03'),
+(71,6,'Installation – PRJ/2026-27/0008','Annai Foods Pvt Ltd, Bengaluru – 3 kW. This stage is now ready for you.','admin/projects/9',NULL,'2026-12-05 13:57:03'),
+(72,3,'Site Survey & Approval – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-05 13:57:03'),
+(73,7,'Application (PM Surya Ghar) – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-05 13:57:04'),
+(74,8,'Payment / Loan Sanction – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-05 13:57:04'),
+(75,4,'Material Dispatch – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-05 13:57:04'),
+(76,11,'Material Dispatch – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-05 13:57:04'),
+(77,5,'Delivery at Site – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-05 13:57:04'),
+(78,11,'Delivery at Site – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-05 13:57:04'),
+(79,6,'Installation – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-05 13:57:04'),
+(80,7,'DCR & Installation Submission – PRJ/2026-27/0009','Karthik Ramasamy, Namakkal – 3 kW. This stage is now ready for you.','admin/projects/10',NULL,'2026-12-05 13:57:05');
 /*!40000 ALTER TABLE `notifications` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `payments`;
@@ -1515,20 +1519,20 @@ CREATE TABLE `payments` (
 LOCK TABLES `payments` WRITE;
 /*!40000 ALTER TABLE `payments` DISABLE KEYS */;
 INSERT INTO `payments` VALUES
-(1,'RCT/2026-27/0001',1,1,1,NULL,'2026-12-04',20000.00,'upi','UPI1001',NULL,8,'2026-12-04 19:41:22','2026-12-04 19:41:22'),
-(2,'RCT/2026-27/0002',2,2,1,1,'2026-12-04',50000.00,'loan','SBI-DISB-1',NULL,8,'2026-12-04 19:41:22','2026-12-04 19:41:22'),
-(3,'RCT/2026-27/0003',2,2,1,2,'2026-12-04',50000.00,'loan','SBI-DISB-2',NULL,8,'2026-12-04 19:41:22','2026-12-04 19:41:22'),
-(4,'RCT/2026-27/0004',2,2,1,3,'2026-12-04',30000.00,'loan','SBI-DISB-3',NULL,8,'2026-12-04 19:41:22','2026-12-04 19:41:22'),
-(5,'RCT/2026-27/0005',2,2,1,4,'2026-12-04',20000.00,'loan','SBI-DISB-4',NULL,8,'2026-12-04 19:41:22','2026-12-04 19:41:22'),
-(6,'RCT/2026-27/0006',2,2,1,NULL,'2026-12-04',48320.00,'cheque','CHQ556677',NULL,8,'2026-12-04 19:41:22','2026-12-04 19:41:22'),
-(7,'RCT/2026-27/0007',1,1,1,NULL,'2026-12-04',181600.00,'bank','NEFT77',NULL,8,'2026-12-04 19:41:30','2026-12-04 19:41:30'),
-(10,'RCT/2026-27/0008',7,1,1,NULL,'2026-10-25',100000.00,'bank',NULL,NULL,8,'2026-12-04 19:42:10','2026-12-04 19:42:10'),
-(11,'RCT/2026-27/0009',7,1,1,NULL,'2026-11-24',65000.00,'bank',NULL,NULL,8,'2026-12-04 19:42:10','2026-12-04 19:42:10'),
-(12,'RCT/2026-27/0010',10,1,1,NULL,'2026-12-04',112000.00,'bank','NEFT-CP',NULL,8,'2026-12-04 19:42:15','2026-12-04 19:42:15'),
-(13,'RCT/2026-27/0011',11,7,1,NULL,'2026-12-04',100000.00,'upi','UPI24850',NULL,8,'2026-12-04 19:42:24','2026-12-04 19:42:24'),
-(14,'RCT/2026-27/0012',12,3,1,NULL,'2026-12-04',25000.00,'upi','UPI936',NULL,8,'2026-12-04 19:42:24','2026-12-04 19:42:24'),
-(15,'RCT/2026-27/0013',13,4,1,NULL,'2026-12-04',90000.00,'upi','UPI18170',NULL,8,'2026-12-04 19:42:25','2026-12-04 19:42:25'),
-(16,'RCT/2026-27/0014',14,8,1,NULL,'2026-12-04',190000.00,'upi','UPI9545',NULL,8,'2026-12-04 19:42:26','2026-12-04 19:42:26');
+(1,'RCT/2026-27/0001',1,1,1,NULL,'2026-12-05',20000.00,'upi','UPI1001',NULL,8,'2026-12-05 13:56:03','2026-12-05 13:56:03'),
+(2,'RCT/2026-27/0002',2,2,1,1,'2026-12-05',50000.00,'loan','SBI-DISB-1',NULL,8,'2026-12-05 13:56:04','2026-12-05 13:56:04'),
+(3,'RCT/2026-27/0003',2,2,1,2,'2026-12-05',50000.00,'loan','SBI-DISB-2',NULL,8,'2026-12-05 13:56:04','2026-12-05 13:56:04'),
+(4,'RCT/2026-27/0004',2,2,1,3,'2026-12-05',30000.00,'loan','SBI-DISB-3',NULL,8,'2026-12-05 13:56:04','2026-12-05 13:56:04'),
+(5,'RCT/2026-27/0005',2,2,1,4,'2026-12-05',20000.00,'loan','SBI-DISB-4',NULL,8,'2026-12-05 13:56:04','2026-12-05 13:56:04'),
+(6,'RCT/2026-27/0006',2,2,1,NULL,'2026-12-05',48320.00,'cheque','CHQ556677',NULL,8,'2026-12-05 13:56:04','2026-12-05 13:56:04'),
+(7,'RCT/2026-27/0007',1,1,1,NULL,'2026-12-05',181600.00,'bank','NEFT77',NULL,8,'2026-12-05 13:56:13','2026-12-05 13:56:13'),
+(10,'RCT/2026-27/0008',7,1,1,NULL,'2026-10-26',100000.00,'bank',NULL,NULL,8,'2026-12-05 13:56:48','2026-12-05 13:56:48'),
+(11,'RCT/2026-27/0009',7,1,1,NULL,'2026-11-25',65000.00,'bank',NULL,NULL,8,'2026-12-05 13:56:48','2026-12-05 13:56:48'),
+(12,'RCT/2026-27/0010',10,1,1,NULL,'2026-12-05',112000.00,'bank','NEFT-CP',NULL,8,'2026-12-05 13:56:53','2026-12-05 13:56:53'),
+(13,'RCT/2026-27/0011',11,7,1,NULL,'2026-12-05',100000.00,'upi','UPI12920',NULL,8,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(14,'RCT/2026-27/0012',12,3,1,NULL,'2026-12-05',25000.00,'upi','UPI18845',NULL,8,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(15,'RCT/2026-27/0013',13,4,1,NULL,'2026-12-05',90000.00,'upi','UPI25236',NULL,8,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(16,'RCT/2026-27/0014',14,8,1,NULL,'2026-12-05',190000.00,'upi','UPI1589',NULL,8,'2026-12-05 13:57:03','2026-12-05 13:57:03');
 /*!40000 ALTER TABLE `payments` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `payroll_lines`;
@@ -1621,8 +1625,8 @@ CREATE TABLE `payroll_runs` (
 LOCK TABLES `payroll_runs` WRITE;
 /*!40000 ALTER TABLE `payroll_runs` DISABLE KEYS */;
 INSERT INTO `payroll_runs` VALUES
-(1,'SAL/2026-27/0001','2026-11-01','paid',62575.00,4594.00,57981.00,2820.00,650.00,1,'2026-12-01',1,'2026-12-04 19:42:09',NULL,1,'2026-12-04 19:42:09','2026-12-04 19:42:09'),
-(2,'SAL/2026-27/0002','2026-12-01','draft',48000.00,4551.00,43449.00,3000.00,585.00,NULL,NULL,NULL,NULL,NULL,1,'2026-12-04 19:42:10','2026-12-04 19:42:10');
+(1,'SAL/2026-27/0001','2026-11-01','paid',62575.00,4594.00,57981.00,2820.00,650.00,1,'2026-12-01',1,'2026-12-05 13:56:47',NULL,1,'2026-12-05 13:56:46','2026-12-05 13:56:46'),
+(2,'SAL/2026-27/0002','2026-12-01','draft',48000.00,4551.00,43449.00,3000.00,585.00,NULL,NULL,NULL,NULL,NULL,1,'2026-12-05 13:56:47','2026-12-05 13:56:47');
 /*!40000 ALTER TABLE `payroll_runs` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `project_files`;
@@ -1645,27 +1649,27 @@ CREATE TABLE `project_files` (
 LOCK TABLES `project_files` WRITE;
 /*!40000 ALTER TABLE `project_files` DISABLE KEYS */;
 INSERT INTO `project_files` VALUES
-(1,1,'survey','site_photo','projects/1/site_photo-17963934830.jpg','photo.jpg',3,'2026-12-04 19:41:23'),
-(2,1,'application','application_ack','projects/1/application_ack-17963934840.pdf','doc.pdf',7,'2026-12-04 19:41:24'),
-(3,1,'delivery','delivery_photo','projects/1/delivery_photo-1796393487.jpg','photo.jpg',5,'2026-12-04 19:41:27'),
-(4,1,'installation','panel_photo','projects/1/panel_photo-17963934870.jpg','photo.jpg',6,'2026-12-04 19:41:27'),
-(5,1,'installation','net_meter_agreement','projects/1/net_meter_agreement-17963934870.jpg','photo.jpg',6,'2026-12-04 19:41:27'),
-(6,1,'installation','panel_serial_photo','projects/1/panel_serial_photo-17963934870.jpg','photo.jpg',6,'2026-12-04 19:41:27'),
-(7,1,'dcr','dcr_certificate','projects/1/dcr_certificate-17963934880.pdf','doc.pdf',7,'2026-12-04 19:41:28'),
-(8,1,'eb_process','pcr_copy','projects/1/pcr_copy-17963934900.pdf','doc.pdf',7,'2026-12-04 19:41:30'),
-(10,2,'delivery','delivery_photo','projects/2/delivery_photo-1796393492.jpg','photo.jpg',11,'2026-12-04 19:41:32'),
-(11,2,'delivery','delivery_photo','projects/2/delivery_photo-1796393493.jpg','photo.jpg',11,'2026-12-04 19:41:33'),
-(12,2,'installation','panel_photo','projects/2/panel_photo-17963934930.jpg','photo.jpg',6,'2026-12-04 19:41:33'),
-(13,2,'installation','net_meter_agreement','projects/2/net_meter_agreement-17963934930.jpg','photo.jpg',6,'2026-12-04 19:41:33'),
-(14,2,'installation','panel_serial_photo','projects/2/panel_serial_photo-17963934930.jpg','photo.jpg',6,'2026-12-04 19:41:33'),
-(15,8,'survey','site_photo','projects/8/site_photo-17963935440.jpg','photo.jpg',3,'2026-12-04 19:42:24'),
-(16,9,'survey','site_photo','projects/9/site_photo-17963935450.jpg','photo.jpg',3,'2026-12-04 19:42:25'),
-(17,9,'delivery','delivery_photo','projects/9/delivery_photo-1796393545.jpg','photo.jpg',5,'2026-12-04 19:42:25'),
-(18,10,'survey','site_photo','projects/10/site_photo-17963935460.jpg','photo.jpg',3,'2026-12-04 19:42:26'),
-(19,10,'delivery','delivery_photo','projects/10/delivery_photo-1796393547.jpg','photo.jpg',5,'2026-12-04 19:42:27'),
-(20,10,'installation','panel_photo','projects/10/panel_photo-17963935470.jpg','photo.jpg',6,'2026-12-04 19:42:27'),
-(21,10,'installation','net_meter_agreement','projects/10/net_meter_agreement-17963935470.jpg','photo.jpg',6,'2026-12-04 19:42:27'),
-(22,10,'installation','panel_serial_photo','projects/10/panel_serial_photo-17963935470.jpg','photo.jpg',6,'2026-12-04 19:42:27');
+(1,1,'survey','site_photo','projects/1/site_photo-17964591650.jpg','photo.jpg',3,'2026-12-05 13:56:05'),
+(2,1,'application','application_ack','projects/1/application_ack-17964591660.pdf','doc.pdf',7,'2026-12-05 13:56:06'),
+(3,1,'delivery','delivery_photo','projects/1/delivery_photo-1796459169.jpg','photo.jpg',5,'2026-12-05 13:56:09'),
+(4,1,'installation','panel_photo','projects/1/panel_photo-17964591700.jpg','photo.jpg',6,'2026-12-05 13:56:10'),
+(5,1,'installation','net_meter_agreement','projects/1/net_meter_agreement-17964591700.jpg','photo.jpg',6,'2026-12-05 13:56:10'),
+(6,1,'installation','panel_serial_photo','projects/1/panel_serial_photo-17964591700.jpg','photo.jpg',6,'2026-12-05 13:56:10'),
+(7,1,'dcr','dcr_certificate','projects/1/dcr_certificate-17964591700.pdf','doc.pdf',7,'2026-12-05 13:56:10'),
+(8,1,'eb_process','pcr_copy','projects/1/pcr_copy-17964591730.pdf','doc.pdf',7,'2026-12-05 13:56:13'),
+(10,2,'delivery','delivery_photo','projects/2/delivery_photo-1796459175.jpg','photo.jpg',11,'2026-12-05 13:56:15'),
+(11,2,'delivery','delivery_photo','projects/2/delivery_photo-1796459176.jpg','photo.jpg',11,'2026-12-05 13:56:16'),
+(12,2,'installation','panel_photo','projects/2/panel_photo-17964591760.jpg','photo.jpg',6,'2026-12-05 13:56:16'),
+(13,2,'installation','net_meter_agreement','projects/2/net_meter_agreement-17964591760.jpg','photo.jpg',6,'2026-12-05 13:56:16'),
+(14,2,'installation','panel_serial_photo','projects/2/panel_serial_photo-17964591760.jpg','photo.jpg',6,'2026-12-05 13:56:16'),
+(15,8,'survey','site_photo','projects/8/site_photo-17964592220.jpg','photo.jpg',3,'2026-12-05 13:57:02'),
+(16,9,'survey','site_photo','projects/9/site_photo-17964592230.jpg','photo.jpg',3,'2026-12-05 13:57:03'),
+(17,9,'delivery','delivery_photo','projects/9/delivery_photo-1796459223.jpg','photo.jpg',5,'2026-12-05 13:57:03'),
+(18,10,'survey','site_photo','projects/10/site_photo-17964592240.jpg','photo.jpg',3,'2026-12-05 13:57:04'),
+(19,10,'delivery','delivery_photo','projects/10/delivery_photo-1796459224.jpg','photo.jpg',5,'2026-12-05 13:57:04'),
+(20,10,'installation','panel_photo','projects/10/panel_photo-17964592240.jpg','photo.jpg',6,'2026-12-05 13:57:04'),
+(21,10,'installation','net_meter_agreement','projects/10/net_meter_agreement-17964592240.jpg','photo.jpg',6,'2026-12-05 13:57:04'),
+(22,10,'installation','panel_serial_photo','projects/10/panel_serial_photo-17964592240.jpg','photo.jpg',6,'2026-12-05 13:57:04');
 /*!40000 ALTER TABLE `project_files` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `project_stages`;
@@ -1694,49 +1698,49 @@ CREATE TABLE `project_stages` (
 LOCK TABLES `project_stages` WRITE;
 /*!40000 ALTER TABLE `project_stages` DISABLE KEYS */;
 INSERT INTO `project_stages` VALUES
-(1,1,'survey',1,'done',NULL,NULL,'{\"approved\":\"yes\",\"survey_date\":\"2026-12-04\",\"roof_type\":\"RCC\",\"roof_area\":\"400\",\"shading\":\"Tree trimmed\",\"structure_height\":null,\"recommended_kw\":\"3\",\"earthing_point\":null,\"cable_length\":null}','Roof shaded by tree','2026-12-04 19:41:23','2026-12-04 19:41:24',3),
-(2,1,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":\"PMSG-APP-501\",\"applied_date\":\"2026-12-04\",\"completed_date\":\"2026-12-04\"}',NULL,'2026-12-04 19:41:24','2026-12-04 19:41:24',7),
-(3,1,'payment',3,'done',NULL,NULL,'{\"sanction_no\":\"BJ-SAN-42\",\"sanction_date\":\"2026-12-04\",\"sanction_amount\":\"181600\"}',NULL,'2026-12-04 19:41:24','2026-12-04 19:41:25',8),
-(4,1,'dispatch',4,'done',NULL,NULL,'[]',NULL,'2026-12-04 19:41:25','2026-12-04 19:41:26',4),
-(5,1,'delivery',5,'done',NULL,NULL,'[]',NULL,'2026-12-04 19:41:26','2026-12-04 19:41:27',5),
-(6,1,'installation',6,'done',6,'2026-12-04','{\"installation_date\":\"2026-12-04\",\"inverter_make\":\"Growatt\",\"inverter_serial\":\"GW3K-0001\",\"panel_make\":\"Waaree\",\"panel_count\":\"6\",\"panel_serials\":\"WS1\\nWS2\\nWS3\\nWS4\\nWS5\\nWS6\"}',NULL,'2026-12-04 19:41:27','2026-12-04 19:41:28',6),
-(7,1,'dcr',7,'done',NULL,NULL,'{\"dcr_number\":\"DCR-1\",\"dcr_date\":\"2026-12-04\",\"submission_ref\":\"PMSG-INST-55\",\"submission_date\":\"2026-12-04\",\"panel_serials\":\"PNL-001\\nPNL-002\\nPNL-003\\nPNL-004\\nPNL-005\\nPNL-006\",\"inverter_serial\":\"GW3K-SN-998877\"}',NULL,'2026-12-04 19:41:28','2026-12-04 19:41:28',7),
-(8,1,'eb_process',8,'done',NULL,NULL,'{\"steps\":{\"acknowledgement\":\"2026-12-04\",\"pcr_uploaded\":\"2026-12-04\",\"sanction\":\"2026-12-04\",\"eb_charges_paid\":\"2026-12-04\",\"inspection\":\"2026-12-04\",\"meter_installed\":\"2026-12-04\"},\"application_no\":\"TN-RT-123\",\"eb_submission_status\":\"no\",\"sanction_no\":\"SAN-9\",\"eb_charges_amount\":null,\"amc_plan_id\":\"\"}',NULL,'2026-12-04 19:41:28','2026-12-04 19:41:31',7),
-(9,1,'subsidy',9,'done',NULL,NULL,'{\"status\":\"redeemed\",\"application_no\":\"PMSG-777\",\"applied_date\":\"2026-12-04\",\"subsidy_amount\":\"78000\",\"received_date\":\"2026-12-04\"}',NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31',7),
-(10,2,'survey',1,'done',NULL,NULL,'{\"survey_date\":\"2026-12-04\",\"roof_type\":\"Metal sheet\",\"roof_area\":null,\"shading\":null,\"structure_height\":null,\"recommended_kw\":\"5\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-04 19:41:19','2026-12-04 19:41:31',3),
-(11,2,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":\"TN-APP-77\",\"applied_date\":\"2026-12-04\",\"completed_date\":\"2026-12-04\"}',NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31',7),
-(12,2,'payment',3,'done',NULL,NULL,'{\"auto\":\"Already paid\"}',NULL,'2026-12-04 19:41:31','2026-12-04 19:41:31',7),
-(13,2,'dispatch',4,'done',NULL,NULL,'[]',NULL,'2026-12-04 19:41:31','2026-12-04 19:41:32',11),
-(14,2,'delivery',5,'done',NULL,NULL,'[]',NULL,'2026-12-04 19:41:32','2026-12-04 19:41:33',11),
-(15,2,'installation',6,'done',NULL,NULL,'{\"installation_date\":null,\"inverter_make\":null,\"inverter_serial\":\"INV5-01\",\"panel_make\":null,\"panel_count\":null,\"panel_serials\":\"A1\"}',NULL,'2026-12-04 19:41:33','2026-12-04 19:41:33',6),
-(16,2,'eb_process',7,'done',NULL,NULL,'{\"steps\":{\"acknowledgement\":\"2026-12-04\",\"eb_charges_paid\":\"2026-12-04\",\"sanction\":\"2026-12-04\",\"pcr_uploaded\":\"2026-12-04\",\"inspection\":\"2026-12-04\",\"meter_installed\":\"2026-12-04\"},\"application_no\":null,\"eb_submission_status\":\"no\",\"sanction_no\":null,\"eb_charges_amount\":null,\"amc_plan_id\":\"2\"}',NULL,'2026-12-04 19:41:33','2026-12-04 19:41:33',7),
-(17,3,'survey',1,'pending',NULL,NULL,'[]',NULL,'2026-12-04 19:41:21',NULL,NULL),
+(1,1,'survey',1,'done',NULL,NULL,'{\"approved\":\"yes\",\"survey_date\":\"2026-12-05\",\"roof_type\":\"RCC\",\"roof_area\":\"400\",\"shading\":\"Tree trimmed\",\"structure_height\":null,\"recommended_kw\":\"3\",\"earthing_point\":null,\"cable_length\":null}','Roof shaded by tree','2026-12-05 13:56:05','2026-12-05 13:56:06',3),
+(2,1,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":\"PMSG-APP-501\",\"applied_date\":\"2026-12-05\",\"completed_date\":\"2026-12-05\"}',NULL,'2026-12-05 13:56:06','2026-12-05 13:56:06',7),
+(3,1,'payment',3,'done',NULL,NULL,'{\"sanction_no\":\"BJ-SAN-42\",\"sanction_date\":\"2026-12-05\",\"sanction_amount\":\"181600\"}',NULL,'2026-12-05 13:56:06','2026-12-05 13:56:08',8),
+(4,1,'dispatch',4,'done',NULL,NULL,'[]',NULL,'2026-12-05 13:56:08','2026-12-05 13:56:08',4),
+(5,1,'delivery',5,'done',NULL,NULL,'[]',NULL,'2026-12-05 13:56:08','2026-12-05 13:56:09',5),
+(6,1,'installation',6,'done',6,'2026-12-05','{\"installation_date\":\"2026-12-05\",\"inverter_make\":\"Growatt\",\"inverter_serial\":\"GW3K-0001\",\"panel_make\":\"Waaree\",\"panel_count\":\"6\",\"panel_serials\":\"WS1\\nWS2\\nWS3\\nWS4\\nWS5\\nWS6\"}',NULL,'2026-12-05 13:56:09','2026-12-05 13:56:10',6),
+(7,1,'dcr',7,'done',NULL,NULL,'{\"dcr_number\":\"DCR-1\",\"dcr_date\":\"2026-12-05\",\"submission_ref\":\"PMSG-INST-55\",\"submission_date\":\"2026-12-05\",\"panel_serials\":\"PNL-001\\nPNL-002\\nPNL-003\\nPNL-004\\nPNL-005\\nPNL-006\",\"inverter_serial\":\"GW3K-SN-998877\"}',NULL,'2026-12-05 13:56:10','2026-12-05 13:56:11',7),
+(8,1,'eb_process',8,'done',NULL,NULL,'{\"steps\":{\"acknowledgement\":\"2026-12-05\",\"pcr_uploaded\":\"2026-12-05\",\"sanction\":\"2026-12-05\",\"eb_charges_paid\":\"2026-12-05\",\"inspection\":\"2026-12-05\",\"meter_installed\":\"2026-12-05\"},\"application_no\":\"TN-RT-123\",\"eb_submission_status\":\"no\",\"sanction_no\":\"SAN-9\",\"eb_charges_amount\":null,\"amc_plan_id\":\"\"}',NULL,'2026-12-05 13:56:11','2026-12-05 13:56:14',7),
+(9,1,'subsidy',9,'done',NULL,NULL,'{\"status\":\"redeemed\",\"application_no\":\"PMSG-777\",\"applied_date\":\"2026-12-05\",\"subsidy_amount\":\"78000\",\"received_date\":\"2026-12-05\"}',NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14',7),
+(10,2,'survey',1,'done',NULL,NULL,'{\"survey_date\":\"2026-12-05\",\"roof_type\":\"Metal sheet\",\"roof_area\":null,\"shading\":null,\"structure_height\":null,\"recommended_kw\":\"5\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-05 13:56:01','2026-12-05 13:56:14',3),
+(11,2,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":\"TN-APP-77\",\"applied_date\":\"2026-12-05\",\"completed_date\":\"2026-12-05\"}',NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14',7),
+(12,2,'payment',3,'done',NULL,NULL,'{\"auto\":\"Already paid\"}',NULL,'2026-12-05 13:56:14','2026-12-05 13:56:14',7),
+(13,2,'dispatch',4,'done',NULL,NULL,'[]',NULL,'2026-12-05 13:56:14','2026-12-05 13:56:15',11),
+(14,2,'delivery',5,'done',NULL,NULL,'[]',NULL,'2026-12-05 13:56:15','2026-12-05 13:56:16',11),
+(15,2,'installation',6,'done',NULL,NULL,'{\"installation_date\":null,\"inverter_make\":null,\"inverter_serial\":\"INV5-01\",\"panel_make\":null,\"panel_count\":null,\"panel_serials\":\"A1\"}',NULL,'2026-12-05 13:56:16','2026-12-05 13:56:16',6),
+(16,2,'eb_process',7,'done',NULL,NULL,'{\"steps\":{\"acknowledgement\":\"2026-12-05\",\"eb_charges_paid\":\"2026-12-05\",\"sanction\":\"2026-12-05\",\"pcr_uploaded\":\"2026-12-05\",\"inspection\":\"2026-12-05\",\"meter_installed\":\"2026-12-05\"},\"application_no\":null,\"eb_submission_status\":\"no\",\"sanction_no\":null,\"eb_charges_amount\":null,\"amc_plan_id\":\"2\"}',NULL,'2026-12-05 13:56:16','2026-12-05 13:56:16',7),
+(17,3,'survey',1,'pending',NULL,NULL,'[]',NULL,'2026-12-05 13:56:03',NULL,NULL),
 (18,3,'application',2,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (19,3,'payment',3,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (20,3,'dispatch',4,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (21,3,'delivery',5,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (22,3,'installation',6,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (23,3,'eb_process',7,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
-(24,4,'survey',1,'pending',NULL,NULL,'[]',NULL,'2026-12-04 19:41:21',NULL,NULL),
+(24,4,'survey',1,'pending',NULL,NULL,'[]',NULL,'2026-12-05 13:56:03',NULL,NULL),
 (25,4,'application',2,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (26,4,'payment',3,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (27,4,'dispatch',4,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (28,4,'delivery',5,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (29,4,'installation',6,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (30,4,'eb_process',7,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
-(38,6,'survey',1,'done',3,'2026-12-04','{\"survey_date\":\"2026-12-04\",\"roof_type\":\"RCC\",\"roof_area\":null,\"shading\":null,\"structure_height\":null,\"recommended_kw\":\"2\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-04 19:42:14','2026-12-04 19:42:15',3),
-(39,6,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":null,\"applied_date\":\"2026-12-04\",\"completed_date\":\"2026-12-04\"}',NULL,'2026-12-04 19:42:15','2026-12-04 19:42:15',7),
-(40,6,'payment',3,'done',NULL,NULL,'{\"auto\":\"Full payment received\"}',NULL,'2026-12-04 19:42:15','2026-12-04 19:42:15',8),
-(41,6,'dispatch',4,'active',NULL,NULL,'[]',NULL,'2026-12-04 19:42:15',NULL,NULL),
-(45,7,'survey',1,'active',NULL,NULL,'[]',NULL,'2026-12-04 19:42:24',NULL,NULL),
+(38,6,'survey',1,'done',3,'2026-12-05','{\"survey_date\":\"2026-12-05\",\"roof_type\":\"RCC\",\"roof_area\":null,\"shading\":null,\"structure_height\":null,\"recommended_kw\":\"2\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-05 13:56:53','2026-12-05 13:56:53',3),
+(39,6,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":null,\"applied_date\":\"2026-12-05\",\"completed_date\":\"2026-12-05\"}',NULL,'2026-12-05 13:56:53','2026-12-05 13:56:53',7),
+(40,6,'payment',3,'done',NULL,NULL,'{\"auto\":\"Full payment received\"}',NULL,'2026-12-05 13:56:53','2026-12-05 13:56:53',8),
+(41,6,'dispatch',4,'active',NULL,NULL,'[]',NULL,'2026-12-05 13:56:53',NULL,NULL),
+(45,7,'survey',1,'active',NULL,NULL,'[]',NULL,'2026-12-05 13:57:02',NULL,NULL),
 (46,7,'application',2,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (47,7,'payment',3,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (48,7,'dispatch',4,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (49,7,'delivery',5,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (50,7,'installation',6,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (51,7,'eb_process',7,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
-(52,8,'survey',1,'done',NULL,NULL,'{\"survey_date\":\"2026-12-04\",\"roof_type\":\"RCC\",\"roof_area\":\"450\",\"shading\":\"No shading\",\"structure_height\":null,\"recommended_kw\":\"3\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-04 19:42:24','2026-12-04 19:42:24',3),
-(53,8,'application',2,'active',NULL,NULL,'{\"status\":\"applied\",\"application_no\":\"PMSG-APP-8\",\"applied_date\":\"2026-12-04\",\"completed_date\":null}',NULL,'2026-12-04 19:42:24',NULL,NULL),
+(52,8,'survey',1,'done',NULL,NULL,'{\"survey_date\":\"2026-12-05\",\"roof_type\":\"RCC\",\"roof_area\":\"450\",\"shading\":\"No shading\",\"structure_height\":null,\"recommended_kw\":\"3\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-05 13:57:02','2026-12-05 13:57:02',3),
+(53,8,'application',2,'active',NULL,NULL,'{\"status\":\"applied\",\"application_no\":\"PMSG-APP-8\",\"applied_date\":\"2026-12-05\",\"completed_date\":null}',NULL,'2026-12-05 13:57:02',NULL,NULL),
 (54,8,'payment',3,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (55,8,'dispatch',4,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (56,8,'delivery',5,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
@@ -1744,21 +1748,21 @@ INSERT INTO `project_stages` VALUES
 (58,8,'dcr',7,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (59,8,'eb_process',8,'pending',NULL,NULL,'[]',NULL,NULL,NULL,NULL),
 (60,8,'subsidy',9,'pending',NULL,NULL,'{\"status\":\"not_applied\"}',NULL,NULL,NULL,NULL),
-(61,9,'survey',1,'done',NULL,NULL,'{\"survey_date\":\"2026-12-04\",\"roof_type\":\"RCC\",\"roof_area\":\"450\",\"shading\":\"No shading\",\"structure_height\":null,\"recommended_kw\":\"3\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-04 19:42:25','2026-12-04 19:42:25',3),
-(62,9,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":\"PMSG-APP-9\",\"applied_date\":\"2026-12-04\",\"completed_date\":\"2026-12-04\"}',NULL,'2026-12-04 19:42:25','2026-12-04 19:42:25',7),
-(63,9,'payment',3,'done',NULL,NULL,'{\"sanction_no\":\"BJ-SAN-9\",\"sanction_date\":\"2026-12-04\",\"sanction_amount\":\"106000.00\"}',NULL,'2026-12-04 19:42:25','2026-12-04 19:42:25',8),
-(64,9,'dispatch',4,'done',NULL,NULL,'[]',NULL,'2026-12-04 19:42:25','2026-12-04 19:42:25',4),
-(65,9,'delivery',5,'done',NULL,NULL,'[]',NULL,'2026-12-04 19:42:25','2026-12-04 19:42:25',5),
-(66,9,'installation',6,'active',NULL,NULL,'[]',NULL,'2026-12-04 19:42:25',NULL,NULL),
-(67,9,'eb_process',7,'pending',NULL,NULL,'{\"steps\":{\"acknowledgement\":\"2026-12-04\"},\"application_no\":\"PMSG-APP-9\"}',NULL,NULL,NULL,NULL),
-(68,10,'survey',1,'done',NULL,NULL,'{\"survey_date\":\"2026-12-04\",\"roof_type\":\"RCC\",\"roof_area\":\"450\",\"shading\":\"No shading\",\"structure_height\":null,\"recommended_kw\":\"3\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-04 19:42:26','2026-12-04 19:42:26',3),
-(69,10,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":\"PMSG-APP-10\",\"applied_date\":\"2026-12-04\",\"completed_date\":\"2026-12-04\"}',NULL,'2026-12-04 19:42:26','2026-12-04 19:42:26',7),
-(70,10,'payment',3,'done',NULL,NULL,'{\"sanction_no\":\"BJ-SAN-10\",\"sanction_date\":\"2026-12-04\",\"sanction_amount\":\"22800.00\"}',NULL,'2026-12-04 19:42:26','2026-12-04 19:42:26',8),
-(71,10,'dispatch',4,'done',NULL,NULL,'[]',NULL,'2026-12-04 19:42:26','2026-12-04 19:42:26',4),
-(72,10,'delivery',5,'done',NULL,NULL,'[]',NULL,'2026-12-04 19:42:26','2026-12-04 19:42:27',5),
-(73,10,'installation',6,'done',NULL,NULL,'{\"installation_date\":\"2026-12-04\",\"inverter_make\":\"Growatt\",\"inverter_serial\":\"GW3K-10\",\"panel_make\":\"Waaree\",\"panel_count\":\"6\",\"panel_serials\":\"W10-1\\nW10-2\\nW10-3\\nW10-4\\nW10-5\\nW10-6\"}',NULL,'2026-12-04 19:42:27','2026-12-04 19:42:27',6),
-(74,10,'dcr',7,'active',NULL,NULL,'[]',NULL,'2026-12-04 19:42:27',NULL,NULL),
-(75,10,'eb_process',8,'pending',NULL,NULL,'{\"steps\":{\"acknowledgement\":\"2026-12-04\"},\"application_no\":\"PMSG-APP-10\"}',NULL,NULL,NULL,NULL),
+(61,9,'survey',1,'done',NULL,NULL,'{\"survey_date\":\"2026-12-05\",\"roof_type\":\"RCC\",\"roof_area\":\"450\",\"shading\":\"No shading\",\"structure_height\":null,\"recommended_kw\":\"3\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-05 13:57:02','2026-12-05 13:57:03',3),
+(62,9,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":\"PMSG-APP-9\",\"applied_date\":\"2026-12-05\",\"completed_date\":\"2026-12-05\"}',NULL,'2026-12-05 13:57:03','2026-12-05 13:57:03',7),
+(63,9,'payment',3,'done',NULL,NULL,'{\"sanction_no\":\"BJ-SAN-9\",\"sanction_date\":\"2026-12-05\",\"sanction_amount\":\"106000.00\"}',NULL,'2026-12-05 13:57:03','2026-12-05 13:57:03',8),
+(64,9,'dispatch',4,'done',NULL,NULL,'[]',NULL,'2026-12-05 13:57:03','2026-12-05 13:57:03',4),
+(65,9,'delivery',5,'done',NULL,NULL,'[]',NULL,'2026-12-05 13:57:03','2026-12-05 13:57:03',5),
+(66,9,'installation',6,'active',NULL,NULL,'[]',NULL,'2026-12-05 13:57:03',NULL,NULL),
+(67,9,'eb_process',7,'pending',NULL,NULL,'{\"steps\":{\"acknowledgement\":\"2026-12-05\"},\"application_no\":\"PMSG-APP-9\"}',NULL,NULL,NULL,NULL),
+(68,10,'survey',1,'done',NULL,NULL,'{\"survey_date\":\"2026-12-05\",\"roof_type\":\"RCC\",\"roof_area\":\"450\",\"shading\":\"No shading\",\"structure_height\":null,\"recommended_kw\":\"3\",\"earthing_point\":null,\"cable_length\":null,\"approved\":\"yes\"}',NULL,'2026-12-05 13:57:03','2026-12-05 13:57:04',3),
+(69,10,'application',2,'done',NULL,NULL,'{\"status\":\"completed\",\"application_no\":\"PMSG-APP-10\",\"applied_date\":\"2026-12-05\",\"completed_date\":\"2026-12-05\"}',NULL,'2026-12-05 13:57:04','2026-12-05 13:57:04',7),
+(70,10,'payment',3,'done',NULL,NULL,'{\"sanction_no\":\"BJ-SAN-10\",\"sanction_date\":\"2026-12-05\",\"sanction_amount\":\"22800.00\"}',NULL,'2026-12-05 13:57:04','2026-12-05 13:57:04',8),
+(71,10,'dispatch',4,'done',NULL,NULL,'[]',NULL,'2026-12-05 13:57:04','2026-12-05 13:57:04',4),
+(72,10,'delivery',5,'done',NULL,NULL,'[]',NULL,'2026-12-05 13:57:04','2026-12-05 13:57:04',5),
+(73,10,'installation',6,'done',NULL,NULL,'{\"installation_date\":\"2026-12-05\",\"inverter_make\":\"Growatt\",\"inverter_serial\":\"GW3K-10\",\"panel_make\":\"Waaree\",\"panel_count\":\"6\",\"panel_serials\":\"W10-1\\nW10-2\\nW10-3\\nW10-4\\nW10-5\\nW10-6\"}',NULL,'2026-12-05 13:57:04','2026-12-05 13:57:05',6),
+(74,10,'dcr',7,'active',NULL,NULL,'[]',NULL,'2026-12-05 13:57:05',NULL,NULL),
+(75,10,'eb_process',8,'pending',NULL,NULL,'{\"steps\":{\"acknowledgement\":\"2026-12-05\"},\"application_no\":\"PMSG-APP-10\"}',NULL,NULL,NULL,NULL),
 (76,10,'subsidy',9,'pending',NULL,NULL,'{\"status\":\"not_applied\"}',NULL,NULL,NULL,NULL);
 /*!40000 ALTER TABLE `project_stages` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -1798,15 +1802,15 @@ CREATE TABLE `projects` (
 LOCK TABLES `projects` WRITE;
 /*!40000 ALTER TABLE `projects` DISABLE KEYS */;
 INSERT INTO `projects` VALUES
-(1,'PRJ/2026-27/0001',1,1,'b2c','subsidy',1,'2026-12-04',3.00,1,'12, Gandhi Nagar, Erode','completed','completed','ae5916ae001f35cd5dc7acbdfea865bb','2026-12-04 19:41:47','2026-12-04 19:41:31','{\"date\":\"2026-12-04\",\"title\":\"Supply, Erection, Testing and Commissioning of Solar Roof Top Power Plant.\",\"customer_name\":\"Murugan S\",\"address\":\"\",\"district\":\"\",\"state\":\"\",\"pincode\":\"\",\"phone\":\"\",\"capacity\":\"3\",\"eb_no\":\"EB-12345\",\"module_serials\":\"PNL-001\\nPNL-002\\nPNL-003\\nPNL-004\\nPNL-005\\nPNL-006\",\"module_make\":\"Waaree\",\"module_type\":\"Mono PERC\",\"module_watt\":\"545\",\"module_count\":\"6\",\"pcu_make\":\"Growatt\",\"pcu_capacity\":\"3KW\",\"pcu_serial\":\"GW3K-SN-998877\",\"ac_phase\":\"1 Phase\",\"orientation\":\"landscape\"}',2,'2026-12-04 19:41:18','2026-12-04 19:42:14'),
-(2,'PRJ/2026-27/0002',2,2,'b2b','non_subsidy',1,'2026-12-04',5.00,2,'5, MG Road, Bengaluru','completed','completed','be15335fe83c8f1a824d207ba078d795','2026-12-04 19:41:43','2026-12-04 19:41:33',NULL,2,'2026-12-04 19:41:19','2026-12-04 19:41:33'),
-(3,'PRJ/2026-27/0003',1,3,'b2c','non_subsidy',NULL,NULL,1.00,1,'12, Gandhi Nagar, Erode','survey','cancelled',NULL,NULL,NULL,NULL,2,'2026-12-04 19:41:21','2026-12-04 19:41:21'),
-(4,'PRJ/2026-27/0004',1,4,'b2c','non_subsidy',1,NULL,3.00,2,'12, Gandhi Nagar, Erode','survey','cancelled',NULL,NULL,NULL,NULL,2,'2026-12-04 19:41:21','2026-12-04 19:41:21'),
-(6,'PRJ/2026-27/0005',1,10,'b2c','non_subsidy',NULL,NULL,2.00,1,'12, Gandhi Nagar, Erode','dispatch','active','d457a7fa721b92207d4b06f9a258d1ac','2026-12-04 19:42:15',NULL,NULL,2,'2026-12-04 19:42:14','2026-12-04 19:42:16'),
-(7,'PRJ/2026-27/0006',7,11,'b2b','non_subsidy',1,NULL,10.00,NULL,'SIDCO Industrial Estate, Erode','survey','active',NULL,NULL,NULL,NULL,2,'2026-12-04 19:42:24','2026-12-04 19:42:24'),
-(8,'PRJ/2026-27/0007',3,12,'b2c','subsidy',1,NULL,3.00,1,'4, Anna Street, Salem','application','active','140ef619ffff1d88fe6df34cd79d7557',NULL,NULL,NULL,2,'2026-12-04 19:42:24','2026-12-04 19:42:24'),
-(9,'PRJ/2026-27/0008',4,13,'b2b','non_subsidy',1,NULL,3.00,1,'SIDCO Industrial Estate, Bengaluru','installation','active','d911561d4effcd1b0fa21eb8d26458d8',NULL,NULL,NULL,2,'2026-12-04 19:42:24','2026-12-04 19:42:25'),
-(10,'PRJ/2026-27/0009',8,14,'b2c','subsidy',1,NULL,3.00,1,'4, Anna Street, Namakkal','dcr','active','b3e01e5776570707015bd2eb741da58c',NULL,NULL,NULL,2,'2026-12-04 19:42:26','2026-12-04 19:42:27');
+(1,'PRJ/2026-27/0001',1,1,'b2c','subsidy',1,'2026-12-05',3.00,1,'12, Gandhi Nagar, Erode','completed','completed','6aa282795bbd2e901e5f6ee68d9cfcc0','2026-12-05 13:56:29','2026-12-05 13:56:14','{\"date\":\"2026-12-05\",\"title\":\"Supply, Erection, Testing and Commissioning of Solar Roof Top Power Plant.\",\"customer_name\":\"Murugan S\",\"address\":\"\",\"district\":\"\",\"state\":\"\",\"pincode\":\"\",\"phone\":\"\",\"capacity\":\"3\",\"eb_no\":\"EB-12345\",\"module_serials\":\"PNL-001\\nPNL-002\\nPNL-003\\nPNL-004\\nPNL-005\\nPNL-006\",\"module_make\":\"Waaree\",\"module_type\":\"Mono PERC\",\"module_watt\":\"545\",\"module_count\":\"6\",\"pcu_make\":\"Growatt\",\"pcu_capacity\":\"3KW\",\"pcu_serial\":\"GW3K-SN-998877\",\"ac_phase\":\"1 Phase\",\"orientation\":\"landscape\"}',2,'2026-12-05 13:56:00','2026-12-05 13:56:52'),
+(2,'PRJ/2026-27/0002',2,2,'b2b','non_subsidy',1,'2026-12-05',5.00,2,'5, MG Road, Bengaluru','completed','completed','5cd8b858924be6c6d85f53f0cdf40946','2026-12-05 13:56:25','2026-12-05 13:56:16',NULL,2,'2026-12-05 13:56:01','2026-12-05 13:56:16'),
+(3,'PRJ/2026-27/0003',1,3,'b2c','non_subsidy',NULL,NULL,1.00,1,'12, Gandhi Nagar, Erode','survey','cancelled',NULL,NULL,NULL,NULL,2,'2026-12-05 13:56:03','2026-12-05 13:56:03'),
+(4,'PRJ/2026-27/0004',1,4,'b2c','non_subsidy',1,NULL,3.00,2,'12, Gandhi Nagar, Erode','survey','cancelled',NULL,NULL,NULL,NULL,2,'2026-12-05 13:56:03','2026-12-05 13:56:03'),
+(6,'PRJ/2026-27/0005',1,10,'b2c','non_subsidy',NULL,NULL,2.00,1,'12, Gandhi Nagar, Erode','dispatch','active','e7ac352b7dad67c30d71f491638de210','2026-12-05 13:56:53',NULL,NULL,2,'2026-12-05 13:56:53','2026-12-05 13:56:54'),
+(7,'PRJ/2026-27/0006',7,11,'b2b','non_subsidy',1,NULL,10.00,NULL,'SIDCO Industrial Estate, Erode','survey','active',NULL,NULL,NULL,NULL,2,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(8,'PRJ/2026-27/0007',3,12,'b2c','subsidy',1,NULL,3.00,1,'4, Anna Street, Salem','application','active','04c8c755a56097296dd7d693b2eb6f1f',NULL,NULL,NULL,2,'2026-12-05 13:57:02','2026-12-05 13:57:02'),
+(9,'PRJ/2026-27/0008',4,13,'b2b','non_subsidy',1,NULL,3.00,1,'SIDCO Industrial Estate, Bengaluru','installation','active','d570be131f846ab7e8384117b83a32d9',NULL,NULL,NULL,2,'2026-12-05 13:57:02','2026-12-05 13:57:03'),
+(10,'PRJ/2026-27/0009',8,14,'b2c','subsidy',1,NULL,3.00,1,'4, Anna Street, Namakkal','dcr','active','c48d4db479e5d6533c7312069aead4b1',NULL,NULL,NULL,2,'2026-12-05 13:57:03','2026-12-05 13:57:05');
 /*!40000 ALTER TABLE `projects` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `purchase_items`;
@@ -1893,7 +1897,7 @@ CREATE TABLE `purchase_orders` (
 LOCK TABLES `purchase_orders` WRITE;
 /*!40000 ALTER TABLE `purchase_orders` DISABLE KEYS */;
 INSERT INTO `purchase_orders` VALUES
-(1,'PO/2026-27/0001',1,'2026-12-04','2026-12-04','intra',481500.00,60750.00,542250.00,'received',NULL,4,'2026-12-04 19:41:15','2026-12-04 19:41:15');
+(1,'PO/2026-27/0001',1,'2026-12-05','2026-12-05','intra',481500.00,60750.00,542250.00,'received',NULL,4,'2026-12-05 13:55:57','2026-12-05 13:55:57');
 /*!40000 ALTER TABLE `purchase_orders` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `purchase_return_items`;
@@ -1947,7 +1951,7 @@ CREATE TABLE `purchase_returns` (
 LOCK TABLES `purchase_returns` WRITE;
 /*!40000 ALTER TABLE `purchase_returns` DISABLE KEYS */;
 INSERT INTO `purchase_returns` VALUES
-(1,'PRN/2026-27/0001',1,1,1,'2026-12-04','intra',18000.00,2160.00,20160.00,'Cracked glass',4,'2026-12-04 19:41:16','2026-12-04 19:41:16');
+(1,'PRN/2026-27/0001',1,1,1,'2026-12-05','intra',18000.00,2160.00,20160.00,'Cracked glass',4,'2026-12-05 13:55:57','2026-12-05 13:55:57');
 /*!40000 ALTER TABLE `purchase_returns` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `purchases`;
@@ -1979,10 +1983,10 @@ CREATE TABLE `purchases` (
 LOCK TABLES `purchases` WRITE;
 /*!40000 ALTER TABLE `purchases` DISABLE KEYS */;
 INSERT INTO `purchases` VALUES
-(1,'PUR/2026-27/0001',1,1,1,'ABC-101','2026-12-04','intra',337500.00,43470.00,380970.00,NULL,4,'2026-12-04 19:41:15','2026-12-04 19:41:15'),
-(2,'PUR/2026-27/0002',1,1,1,'ABC-102','2026-12-04','intra',144000.00,17280.00,161280.00,NULL,4,'2026-12-04 19:41:15','2026-12-04 19:41:15'),
-(3,'PUR/2026-27/0003',2,2,NULL,'BLR-77','2026-12-04','inter',76000.00,9120.00,85120.00,NULL,4,'2026-12-04 19:41:15','2026-12-04 19:41:15'),
-(5,'PUR/2026-27/0004',1,1,NULL,'LOT-1','2026-12-04','intra',500.00,90.00,590.00,NULL,1,'2026-12-04 19:41:58','2026-12-04 19:41:58');
+(1,'PUR/2026-27/0001',1,1,1,'ABC-101','2026-12-05','intra',337500.00,43470.00,380970.00,NULL,4,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(2,'PUR/2026-27/0002',1,1,1,'ABC-102','2026-12-05','intra',144000.00,17280.00,161280.00,NULL,4,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(3,'PUR/2026-27/0003',2,2,NULL,'BLR-77','2026-12-05','inter',76000.00,9120.00,85120.00,NULL,4,'2026-12-05 13:55:57','2026-12-05 13:55:57'),
+(5,'PUR/2026-27/0004',1,1,NULL,'LOT-1','2026-12-05','intra',500.00,90.00,590.00,NULL,1,'2026-12-05 13:56:38','2026-12-05 13:56:38');
 /*!40000 ALTER TABLE `purchases` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `queue_jobs`;
@@ -2127,9 +2131,9 @@ CREATE TABLE `quotations` (
 LOCK TABLES `quotations` WRITE;
 /*!40000 ALTER TABLE `quotations` DISABLE KEYS */;
 INSERT INTO `quotations` VALUES
-(1,'QT/2026-27/0001',NULL,0,NULL,4,5,'Vignesh Kumar','9555500001','vignesh.k@example.com',NULL,'Salem','Tamil Nadu','b2c','2026-12-04','2026-12-04','subsidy',1,3.00,1,'intra','cumulative',170000.00,21000.00,191000.00,78000.00,'customer',5000.00,4.00,6.50,NULL,NULL,'50% advance',NULL,NULL,'accepted','b73504f7e32681b222ddced2735cf9fc',NULL,'2026-12-04 19:41:42','2026-12-04 19:41:42',2,'2026-12-04 19:41:41','2026-12-04 19:41:43'),
-(2,'QT/2026-27/0002',NULL,0,NULL,4,NULL,'Vignesh Kumar','9555500001',NULL,NULL,NULL,'Tamil Nadu','b2c','2026-12-04',NULL,'subsidy',NULL,6.54,NULL,'intra','cumulative',330000.00,39600.00,369600.00,0.00,NULL,NULL,3.27,6.50,'quotations/design-2-1796393521.png',1,NULL,NULL,NULL,'draft','dc490cd9d755ceb87049177835582f21',NULL,NULL,NULL,2,'2026-12-04 19:42:01','2026-12-04 19:42:01'),
-(3,'QT/2026-27/0003',NULL,0,NULL,NULL,NULL,'Quick Test','9000012345',NULL,NULL,NULL,'Tamil Nadu','b2c','2026-12-04','2026-12-19','subsidy',NULL,3.30,NULL,'intra','cumulative',164153.49,13496.51,177650.00,100000.00,NULL,NULL,3.60,3.66,NULL,NULL,NULL,'{\"warnings\":[],\"input\":{\"mode\":\"bill\",\"units\":600,\"bill_amount\":null,\"kw\":null,\"structure\":\"low\",\"floors\":0,\"dc_cable\":\"\",\"ac_cable\":\"\",\"system\":\"ongrid_dcr\",\"tech\":\"bifacial\",\"watt\":550,\"panel_brand\":\"Adani\",\"phase\":1,\"inverter_kw\":\"auto\",\"inverter_brand\":\"Growatt\",\"battery_kwh\":0,\"adjust\":0,\"subsidy\":true},\"size\":{\"target_kw\":2.78,\"panels\":6,\"watt\":550,\"kw\":3.3,\"phase\":1,\"inverter_kw\":3,\"dcr\":true},\"title\":\"3.3kW On-Grid DCR\",\"system_name\":\"On-Grid DCR\",\"structure_name\":\"Ground Mount GI\",\"bom\":[{\"key\":\"panels\",\"item\":\"Module Bifacial DCR\",\"desc\":\"Bifacial 550W\",\"make\":\"Adani\",\"qty\":6,\"uom\":\"Nos\",\"cost\":99000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"inverter\",\"item\":\"On-Grid Inverter\",\"desc\":\"3kW 1Ph\",\"make\":\"Growatt\",\"qty\":1,\"uom\":\"No\",\"cost\":14000,\"item_id\":2,\"item_auto\":true,\"item_name\":\"3 kW On-grid Inverter\",\"unit\":\"Nos\",\"tax\":12,\"hsn\":\"8504\",\"stock\":2},{\"key\":\"structure\",\"item\":\"Module Mounting Structure\",\"desc\":\"Ground Mount GI\",\"make\":\"VRM\\/GreenField\",\"qty\":6,\"uom\":\"Nos\",\"cost\":16500,\"item_id\":4,\"item_auto\":true,\"item_name\":\"GI Structure Set 3 kW\",\"unit\":\"Set\",\"tax\":18,\"hsn\":\"7308\",\"stock\":3},{\"key\":\"dcdb\",\"item\":\"DCDB\",\"desc\":\"1 in 1 out\",\"make\":\"Nordic\\/GreenField\",\"qty\":1,\"uom\":\"No\",\"cost\":2000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"acdb\",\"item\":\"ACDB\",\"desc\":\"1 in 1 out\",\"make\":\"Nordic\\/GreenField\",\"qty\":1,\"uom\":\"No\",\"cost\":2000,\"item_id\":8,\"item_auto\":true,\"item_name\":\"ACDB 3 kW\",\"unit\":\"Nos\",\"tax\":18,\"hsn\":null,\"stock\":0},{\"key\":\"dc_cable\",\"item\":\"DC Cable\",\"desc\":\"4 sq.mm\",\"make\":\"Polycab\\/Orbit\",\"qty\":1,\"uom\":\"As Req\",\"cost\":2000,\"item_id\":5,\"item_auto\":true,\"item_name\":\"DC Cable 4 sq.mm\",\"unit\":\"Mtr\",\"tax\":18,\"hsn\":\"8544\",\"stock\":220},{\"key\":\"ac_cable\",\"item\":\"Copper Cable, PVC Insulated\",\"desc\":\"3C, 4 sq.mm\",\"make\":\"Polycab\\/Orbit\",\"qty\":1,\"uom\":\"As Req\",\"cost\":2000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"conduit\",\"item\":\"Flexible Conduits\",\"desc\":\"PVC\",\"make\":\"Finolex\",\"qty\":1,\"uom\":\"As Req\",\"cost\":0,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"earth_pit\",\"item\":\"Earth Pit\",\"desc\":\"Earth pit & Chambers\",\"make\":\"Customized\",\"qty\":3,\"uom\":\"Nos\",\"cost\":3000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"earth_cable\",\"item\":\"Earth Cable\",\"desc\":\"30m\",\"make\":\"Polycab\",\"qty\":30,\"uom\":\"Mts\",\"cost\":4800,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"la\",\"item\":\"Lightning Arrestor\",\"desc\":\"Spike\",\"make\":\"Branded\",\"qty\":1,\"uom\":\"No\",\"cost\":1000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"misc\",\"item\":\"Miscellaneous Items\",\"desc\":\"plugs, screws, MC4 connectors\",\"make\":\"Multiple\",\"qty\":1,\"uom\":\"Set\",\"cost\":2000,\"item_id\":7,\"item_auto\":true,\"item_name\":\"MC4 Connector\",\"unit\":\"Pair\",\"tax\":18,\"hsn\":null,\"stock\":50},{\"key\":\"transport\",\"item\":\"Transport\",\"desc\":\"Roadways\",\"make\":\"Roadways\",\"qty\":3.3,\"uom\":\"Lot\",\"cost\":3300,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"installation\",\"item\":\"Installation\",\"desc\":\"End to End\",\"make\":\"Sun Power Solutions\",\"qty\":3.3,\"uom\":\"KW\",\"cost\":9900,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null}],\"cost\":{\"lines\":{\"panels\":99000,\"inverter\":14000,\"structure\":16500,\"dcdb\":2000,\"acdb\":2000,\"dc_cable\":2000,\"ac_cable\":2000,\"conduit\":0,\"earth_pit\":3000,\"earth_cable\":4800,\"la\":1000,\"misc\":2000,\"transport\":3300,\"installation\":9900},\"total\":161500,\"margin\":10},\"price\":{\"package\":null,\"list\":177650,\"adjust\":0,\"total\":177650,\"per_kw\":53833},\"gst\":{\"mode\":\"items\",\"blended\":8.2,\"goods_rate\":5,\"service_rate\":18,\"subtotal\":164153.49,\"tax\":13496.51},\"subsidy\":{\"central\":78000,\"state\":22000,\"state_label\":\"TN Govt\",\"total\":100000},\"savings\":{\"units_per_kw_day\":3.6,\"gen_year\":4336,\"gen_bimonthly\":723,\"bimonthly\":2645,\"year\":15870,\"tariff_avg\":3.66},\"assume\":{\"escalation\":5,\"degradation\":0.5,\"years\":25,\"eb_meter\":5000},\"party\":{\"pincode\":null,\"eb_number\":null},\"prepared_by\":\"admin\"}',NULL,'draft','8ed6957cd549ff37a32eda5316f8a868',NULL,NULL,NULL,1,'2026-12-04 19:42:11','2026-12-04 19:42:11');
+(1,'QT/2026-27/0001',NULL,0,NULL,4,5,'Vignesh Kumar','9555500001','vignesh.k@example.com',NULL,'Salem','Tamil Nadu','b2c','2026-12-05','2026-12-05','subsidy',1,3.00,1,'intra','cumulative',170000.00,21000.00,191000.00,78000.00,'customer',5000.00,4.00,6.50,NULL,NULL,'50% advance',NULL,NULL,'accepted','19fe27339b614013ac4048bd2909f369',NULL,'2026-12-05 13:56:24','2026-12-05 13:56:24',2,'2026-12-05 13:56:23','2026-12-05 13:56:25'),
+(2,'QT/2026-27/0002',NULL,0,NULL,4,NULL,'Vignesh Kumar','9555500001',NULL,NULL,NULL,'Tamil Nadu','b2c','2026-12-05',NULL,'subsidy',NULL,6.54,NULL,'intra','cumulative',330000.00,39600.00,369600.00,0.00,NULL,NULL,3.27,6.50,'quotations/design-2-1796459199.png',1,NULL,NULL,NULL,'draft','ecfd4cfc72aa0a7f3d9a15593fd37e43',NULL,NULL,NULL,2,'2026-12-05 13:56:39','2026-12-05 13:56:39'),
+(3,'QT/2026-27/0003',NULL,0,NULL,NULL,NULL,'Quick Test','9000012345',NULL,NULL,NULL,'Tamil Nadu','b2c','2026-12-05','2026-12-20','subsidy',NULL,3.30,NULL,'intra','cumulative',164153.49,13496.51,177650.00,100000.00,NULL,NULL,3.60,3.66,NULL,NULL,NULL,'{\"warnings\":[],\"input\":{\"mode\":\"bill\",\"units\":600,\"bill_amount\":null,\"kw\":null,\"structure\":\"low\",\"floors\":0,\"dc_cable\":\"\",\"ac_cable\":\"\",\"system\":\"ongrid_dcr\",\"tech\":\"bifacial\",\"watt\":550,\"panel_brand\":\"Adani\",\"phase\":1,\"inverter_kw\":\"auto\",\"inverter_brand\":\"Growatt\",\"battery_kwh\":0,\"adjust\":0,\"subsidy\":true},\"size\":{\"target_kw\":2.78,\"panels\":6,\"watt\":550,\"kw\":3.3,\"phase\":1,\"inverter_kw\":3,\"dcr\":true},\"title\":\"3.3kW On-Grid DCR\",\"system_name\":\"On-Grid DCR\",\"structure_name\":\"Ground Mount GI\",\"bom\":[{\"key\":\"panels\",\"item\":\"Module Bifacial DCR\",\"desc\":\"Bifacial 550W\",\"make\":\"Adani\",\"qty\":6,\"uom\":\"Nos\",\"cost\":99000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"inverter\",\"item\":\"On-Grid Inverter\",\"desc\":\"3kW 1Ph\",\"make\":\"Growatt\",\"qty\":1,\"uom\":\"No\",\"cost\":14000,\"item_id\":2,\"item_auto\":true,\"item_name\":\"3 kW On-grid Inverter\",\"unit\":\"Nos\",\"tax\":12,\"hsn\":\"8504\",\"stock\":2},{\"key\":\"structure\",\"item\":\"Module Mounting Structure\",\"desc\":\"Ground Mount GI\",\"make\":\"VRM\\/GreenField\",\"qty\":6,\"uom\":\"Nos\",\"cost\":16500,\"item_id\":4,\"item_auto\":true,\"item_name\":\"GI Structure Set 3 kW\",\"unit\":\"Set\",\"tax\":18,\"hsn\":\"7308\",\"stock\":3},{\"key\":\"dcdb\",\"item\":\"DCDB\",\"desc\":\"1 in 1 out\",\"make\":\"Nordic\\/GreenField\",\"qty\":1,\"uom\":\"No\",\"cost\":2000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"acdb\",\"item\":\"ACDB\",\"desc\":\"1 in 1 out\",\"make\":\"Nordic\\/GreenField\",\"qty\":1,\"uom\":\"No\",\"cost\":2000,\"item_id\":8,\"item_auto\":true,\"item_name\":\"ACDB 3 kW\",\"unit\":\"Nos\",\"tax\":18,\"hsn\":null,\"stock\":0},{\"key\":\"dc_cable\",\"item\":\"DC Cable\",\"desc\":\"4 sq.mm\",\"make\":\"Polycab\\/Orbit\",\"qty\":1,\"uom\":\"As Req\",\"cost\":2000,\"item_id\":5,\"item_auto\":true,\"item_name\":\"DC Cable 4 sq.mm\",\"unit\":\"Mtr\",\"tax\":18,\"hsn\":\"8544\",\"stock\":220},{\"key\":\"ac_cable\",\"item\":\"Copper Cable, PVC Insulated\",\"desc\":\"3C, 4 sq.mm\",\"make\":\"Polycab\\/Orbit\",\"qty\":1,\"uom\":\"As Req\",\"cost\":2000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"conduit\",\"item\":\"Flexible Conduits\",\"desc\":\"PVC\",\"make\":\"Finolex\",\"qty\":1,\"uom\":\"As Req\",\"cost\":0,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"earth_pit\",\"item\":\"Earth Pit\",\"desc\":\"Earth pit & Chambers\",\"make\":\"Customized\",\"qty\":3,\"uom\":\"Nos\",\"cost\":3000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"earth_cable\",\"item\":\"Earth Cable\",\"desc\":\"30m\",\"make\":\"Polycab\",\"qty\":30,\"uom\":\"Mts\",\"cost\":4800,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"la\",\"item\":\"Lightning Arrestor\",\"desc\":\"Spike\",\"make\":\"Branded\",\"qty\":1,\"uom\":\"No\",\"cost\":1000,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"misc\",\"item\":\"Miscellaneous Items\",\"desc\":\"plugs, screws, MC4 connectors\",\"make\":\"Multiple\",\"qty\":1,\"uom\":\"Set\",\"cost\":2000,\"item_id\":7,\"item_auto\":true,\"item_name\":\"MC4 Connector\",\"unit\":\"Pair\",\"tax\":18,\"hsn\":null,\"stock\":50},{\"key\":\"transport\",\"item\":\"Transport\",\"desc\":\"Roadways\",\"make\":\"Roadways\",\"qty\":3.3,\"uom\":\"Lot\",\"cost\":3300,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null},{\"key\":\"installation\",\"item\":\"Installation\",\"desc\":\"End to End\",\"make\":\"Sun Power Solutions\",\"qty\":3.3,\"uom\":\"KW\",\"cost\":9900,\"item_id\":0,\"item_auto\":false,\"item_name\":null,\"unit\":null,\"tax\":null,\"hsn\":null,\"stock\":null}],\"cost\":{\"lines\":{\"panels\":99000,\"inverter\":14000,\"structure\":16500,\"dcdb\":2000,\"acdb\":2000,\"dc_cable\":2000,\"ac_cable\":2000,\"conduit\":0,\"earth_pit\":3000,\"earth_cable\":4800,\"la\":1000,\"misc\":2000,\"transport\":3300,\"installation\":9900},\"total\":161500,\"margin\":10},\"price\":{\"package\":null,\"list\":177650,\"adjust\":0,\"total\":177650,\"per_kw\":53833},\"gst\":{\"mode\":\"items\",\"blended\":8.2,\"goods_rate\":5,\"service_rate\":18,\"subtotal\":164153.49,\"tax\":13496.51},\"subsidy\":{\"central\":78000,\"state\":22000,\"state_label\":\"TN Govt\",\"total\":100000},\"savings\":{\"units_per_kw_day\":3.6,\"gen_year\":4336,\"gen_bimonthly\":723,\"bimonthly\":2645,\"year\":15870,\"tariff_avg\":3.66},\"assume\":{\"escalation\":5,\"degradation\":0.5,\"years\":25,\"eb_meter\":5000},\"party\":{\"pincode\":null,\"eb_number\":null},\"prepared_by\":\"admin\"}',NULL,'draft','31917f9d4820d7cc90532d462cef9162',NULL,NULL,NULL,1,'2026-12-05 13:56:48','2026-12-05 13:56:48');
 /*!40000 ALTER TABLE `quotations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `roof_design_photos`;
@@ -2181,23 +2185,29 @@ CREATE TABLE `roof_designs` (
   `monthly_kwh` text DEFAULT NULL,
   `yield_source` varchar(20) DEFAULT NULL,
   `snapshot_path` varchar(255) DEFAULT NULL,
+  `share_token` varchar(32) DEFAULT NULL,
+  `share_expires_on` date DEFAULT NULL,
+  `share_views` int(10) unsigned DEFAULT 0,
+  `share_viewed_at` datetime DEFAULT NULL,
   `created_by` int(10) unsigned DEFAULT NULL,
   `created_at` datetime DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,
   `deleted_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `design_no` (`design_no`),
+  UNIQUE KEY `roof_designs_share_token` (`share_token`),
   KEY `lead_id` (`lead_id`),
   KEY `customer_id` (`customer_id`),
   KEY `quotation_id` (`quotation_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `roof_designs` WRITE;
 /*!40000 ALTER TABLE `roof_designs` DISABLE KEYS */;
 INSERT INTO `roof_designs` VALUES
-(1,'RD/2026-27/0001',4,5,2,'Vignesh Kumar · roof',11.340000,77.720000,'{\"version\":1,\"roof\":{\"pts\":[[-6,-5],[6,-5],[6,5],[-6,5]],\"h\":6,\"parapet\":0.9},\"obs\":[],\"p\":{\"watt\":545,\"tilt\":10,\"az\":180},\"removed\":[]}',1,545.00,12,6.54,1460.00,2.00,9357.40,'[600,600,600,600,600,600,600,600,600,600,600,600]','estimate','designs/1-1796393522.png',2,'2026-12-04 19:42:00','2026-12-04 19:42:02','2026-12-04 19:42:02'),
-(2,'RD/2026-27/0002',11,NULL,NULL,'Deepa Raghavan · home rooftop',11.341000,77.717000,'{\"version\":1,\"roof\":{\"pts\":[[-6,-5],[6,-5],[6,5],[-6,5]],\"h\":6,\"parapet\":0.9},\"obs\":[{\"id\":1,\"type\":\"tank\",\"x\":-4.6,\"y\":3.6,\"w\":1.2,\"d\":1.2,\"h\":2,\"rot\":0},{\"id\":2,\"type\":\"room\",\"x\":3.9,\"y\":2.9,\"w\":3,\"d\":3,\"h\":2.8,\"rot\":0},{\"id\":3,\"type\":\"tree\",\"x\":8.5,\"y\":0,\"w\":4,\"d\":4,\"h\":9,\"rot\":0}],\"p\":{\"itemId\":1,\"watt\":545,\"len\":2.278,\"wid\":1.134,\"orient\":\"portrait\",\"tilt\":10,\"az\":180,\"front\":0.6,\"setback\":0.6,\"clear\":0.5,\"gapAuto\":true,\"gap\":0.8},\"removed\":[],\"sun\":{\"month\":11,\"hour\":10},\"sim\":{\"perPanel\":{\"4.5,-3.3\":0.23,\"3.4,-3.3\":0.17,\"2.2,-3.3\":0.13,\"1.1,-3.3\":0.15,\"-0.1,-3.3\":0.16,\"-1.2,-3.3\":0.13,\"-2.4,-3.3\":0.1,\"-3.5,-3.3\":0.04,\"-4.7,-3.3\":0.1,\"4.5,-0.7\":2.02,\"3.4,-0.7\":0.89,\"2.2,-0.7\":0.51,\"1.1,-0.7\":0.46,\"-0.1,-0.7\":0.34,\"-1.2,-0.7\":0.31,\"-2.4,-0.7\":0.32,\"-3.5,-0.7\":0.25,\"-4.7,-0.7\":0.27,\"1.1,1.9\":10.66,\"-0.1,1.9\":3.99,\"-1.2,1.9\":2.05,\"-2.4,1.9\":1.33},\"monthlyLoss\":[0.62,0.75,0.89,1.5,1.63,1.64,1.64,1.5,0.87,0.74,0.62,0.84]}}',1,545.00,22,11.99,1460.00,1.11,17311.10,'[1477.5,1332.8,1473.5,1417.2,1462.5,1415.2,1462.4,1464.5,1426.3,1475.8,1429.9,1474.3]','estimate','designs/2-1796393547.png',2,'2026-12-04 19:42:27','2026-12-04 19:42:27',NULL);
+(1,'RD/2026-27/0001',4,5,2,'Vignesh Kumar · roof',11.340000,77.720000,'{\"version\":1,\"roof\":{\"pts\":[[-6,-5],[6,-5],[6,5],[-6,5]],\"h\":6,\"parapet\":0.9},\"obs\":[],\"p\":{\"watt\":545,\"tilt\":10,\"az\":180},\"removed\":[]}',1,545.00,12,6.54,1460.00,2.00,9357.40,'[600,600,600,600,600,600,600,600,600,600,600,600]','estimate','designs/1-1796459200.png',NULL,NULL,0,NULL,2,'2026-12-05 13:56:39','2026-12-05 13:56:40','2026-12-05 13:56:40'),
+(2,'RD/2026-27/0002',4,5,NULL,'Share Lead · roof',11.340000,77.720000,'{\"version\":1,\"roof\":{\"pts\":[[-6,-5],[6,-5],[6,5],[-6,5]],\"h\":6,\"parapet\":0.9},\"obs\":[],\"p\":{\"watt\":545,\"tilt\":10,\"az\":180},\"removed\":[]}',1,545.00,8,4.36,1460.00,2.00,6238.30,'[600,600,600,600,600,600,600,600,600,600,600,600]','estimate','designs/2-1796459210.png','ca9d293357b98be02c965c0938698ceb',NULL,2,'2026-12-05 13:56:50',2,'2026-12-05 13:56:50','2026-12-05 13:56:50',NULL),
+(3,'RD/2026-27/0003',11,NULL,NULL,'Deepa Raghavan · home rooftop',11.341000,77.717000,'{\"version\":1,\"roof\":{\"pts\":[[-6,-5],[6,-5],[6,5],[-6,5]],\"h\":6,\"parapet\":0.9},\"obs\":[{\"id\":1,\"type\":\"tank\",\"x\":-4.6,\"y\":3.6,\"w\":1.2,\"d\":1.2,\"h\":2,\"rot\":0},{\"id\":2,\"type\":\"room\",\"x\":3.9,\"y\":2.9,\"w\":3,\"d\":3,\"h\":2.8,\"rot\":0},{\"id\":3,\"type\":\"tree\",\"x\":8.5,\"y\":0,\"w\":4,\"d\":4,\"h\":9,\"rot\":0}],\"p\":{\"itemId\":1,\"watt\":545,\"len\":2.278,\"wid\":1.134,\"orient\":\"portrait\",\"tilt\":10,\"az\":180,\"front\":0.6,\"setback\":0.6,\"clear\":0.5,\"gapAuto\":true,\"gap\":0.8},\"removed\":[],\"sun\":{\"month\":11,\"hour\":10},\"sim\":{\"perPanel\":{\"4.5,-3.3\":0.23,\"3.4,-3.3\":0.17,\"2.2,-3.3\":0.13,\"1.1,-3.3\":0.15,\"-0.1,-3.3\":0.16,\"-1.2,-3.3\":0.13,\"-2.4,-3.3\":0.1,\"-3.5,-3.3\":0.04,\"-4.7,-3.3\":0.1,\"4.5,-0.7\":2.02,\"3.4,-0.7\":0.89,\"2.2,-0.7\":0.51,\"1.1,-0.7\":0.46,\"-0.1,-0.7\":0.34,\"-1.2,-0.7\":0.31,\"-2.4,-0.7\":0.32,\"-3.5,-0.7\":0.25,\"-4.7,-0.7\":0.27,\"1.1,1.9\":10.66,\"-0.1,1.9\":3.99,\"-1.2,1.9\":2.05,\"-2.4,1.9\":1.33},\"monthlyLoss\":[0.62,0.75,0.89,1.5,1.63,1.64,1.64,1.5,0.87,0.74,0.62,0.84]}}',1,545.00,22,11.99,1460.00,1.11,17311.10,'[1477.5,1332.8,1473.5,1417.2,1462.5,1415.2,1462.4,1464.5,1426.3,1475.8,1429.9,1474.3]','estimate','designs/3-1796459225.png',NULL,NULL,0,NULL,2,'2026-12-05 13:57:05','2026-12-05 13:57:05',NULL);
 /*!40000 ALTER TABLE `roof_designs` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `service_ticket_updates`;
@@ -2213,14 +2223,15 @@ CREATE TABLE `service_ticket_updates` (
   `created_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ticket_id` (`ticket_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `service_ticket_updates` WRITE;
 /*!40000 ALTER TABLE `service_ticket_updates` DISABLE KEYS */;
 INSERT INTO `service_ticket_updates` VALUES
-(7,2,'open','Complaint registered (Customer status page).',NULL,NULL,'2026-12-04 19:41:47'),
-(8,3,'open','Complaint registered (Customer status page).',NULL,NULL,'2026-12-04 19:41:47');
+(7,2,'open','Complaint registered (Customer status page).',NULL,NULL,'2026-12-05 13:56:28'),
+(8,3,'open','Complaint registered (Customer status page).',NULL,NULL,'2026-12-05 13:56:29'),
+(9,4,'open','Complaint registered (Phone call).',NULL,1,'2026-12-05 13:56:50');
 /*!40000 ALTER TABLE `service_ticket_updates` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `service_tickets`;
@@ -2255,14 +2266,15 @@ CREATE TABLE `service_tickets` (
   KEY `project_id` (`project_id`),
   KEY `status` (`status`),
   KEY `assigned_to` (`assigned_to`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `service_tickets` WRITE;
 /*!40000 ALTER TABLE `service_tickets` DISABLE KEYS */;
 INSERT INTO `service_tickets` VALUES
-(2,'SRV/2026-27/0002',1,1,'low_generation','normal','Generation dropped to half this week','status_page',NULL,'open',9,'2026-12-04',1,0,0.00,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:47','2026-12-04 19:41:47'),
-(3,'SRV/2026-27/0003',1,1,'other','normal','Another problem 1','status_page',NULL,'open',9,'2026-12-04',1,0,0.00,NULL,NULL,NULL,NULL,NULL,'2026-12-04 19:41:47','2026-12-04 19:41:47');
+(2,'SRV/2026-27/0002',1,1,'low_generation','normal','Generation dropped to half this week','status_page',NULL,'open',9,'2026-12-05',1,0,0.00,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:28','2026-12-05 13:56:28'),
+(3,'SRV/2026-27/0003',1,1,'other','normal','Another problem 1','status_page',NULL,'open',9,'2026-12-05',1,0,0.00,NULL,NULL,NULL,NULL,NULL,'2026-12-05 13:56:29','2026-12-05 13:56:29'),
+(4,'SRV/2026-27/0004',1,1,'other','normal','Plan test','phone','9876543210','open',9,'2026-12-05',1,0,0.00,NULL,NULL,NULL,NULL,1,'2026-12-05 13:56:49','2026-12-05 13:56:49');
 /*!40000 ALTER TABLE `service_tickets` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `settings`;
@@ -2278,33 +2290,35 @@ CREATE TABLE `settings` (
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `settings` WRITE;
 /*!40000 ALTER TABLE `settings` DISABLE KEYS */;
 INSERT INTO `settings` VALUES
-(4,'Config\\Solar','companyName','Sygma Solar Suite Demo','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(5,'Config\\Solar','companyAddress','12, Perundurai Road, Erode','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(6,'Config\\Solar','companyPhone','9876500000','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(7,'Config\\Solar','companyEmail','info@sygmasolar.com','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(8,'Config\\Solar','companyGstin','33AAAAA0000A1Z5','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(9,'Config\\Solar','companyCity','Erode','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(10,'Config\\Solar','companyPincode','638011','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(11,'Config\\Solar','smtpEnabled','0','boolean',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(12,'Config\\Solar','smtpHost','','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(13,'Config\\Solar','smtpPort','1026','integer',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:02'),
-(14,'Config\\Solar','smtpCrypto','','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:02'),
-(15,'Config\\Solar','mailFromEmail','noreply@sygmasolar.com','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(16,'Config\\Solar','mailFromName','Sygma Solar Suite Demo','string',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(17,'Config\\Solar','amcReminderDays','7','integer',NULL,'2026-12-04 19:41:01','2026-12-04 19:41:01'),
-(18,'Config\\Solar','theme','solar','string',NULL,'2026-12-04 19:41:02','2026-12-04 19:41:02'),
-(19,'Config\\Solar','logoPath','','string',NULL,'2026-12-04 19:41:02','2026-12-04 19:41:02'),
-(20,'Config\\Solar','signaturePath','','string',NULL,'2026-12-04 19:41:02','2026-12-04 19:41:02'),
-(21,'Config\\Solar','smtpUser','','string',NULL,'2026-12-04 19:41:02','2026-12-04 19:41:02'),
-(22,'Config\\Solar','smtpPass','','string',NULL,'2026-12-04 19:41:02','2026-12-04 19:41:02'),
-(36,'Config\\Solar','officeLat','11.2750','string',NULL,'2026-12-04 14:12:27','2026-12-04 14:12:27'),
-(37,'Config\\Solar','officeLng','77.5870','string',NULL,'2026-12-04 14:12:27','2026-12-04 14:12:27');
+(2,'Config\\AuthGroups','knownModules','a:27:{i:0;s:5:\"users\";i:1;s:5:\"roles\";i:2;s:8:\"settings\";i:3;s:7:\"entries\";i:4;s:5:\"leads\";i:5;s:9:\"customers\";i:6;s:9:\"documents\";i:7;s:10:\"quotations\";i:8;s:7:\"designs\";i:9;s:8:\"invoices\";i:10;s:8:\"payments\";i:11;s:8:\"projects\";i:12;s:6:\"survey\";i:13;s:8:\"dispatch\";i:14;s:8:\"delivery\";i:15;s:12:\"installation\";i:16;s:2:\"eb\";i:17;s:7:\"subsidy\";i:18;s:9:\"inventory\";i:19;s:9:\"suppliers\";i:20;s:9:\"purchases\";i:21;s:8:\"accounts\";i:22;s:3:\"amc\";i:23;s:7:\"payroll\";i:24;s:3:\"map\";i:25;s:7:\"reports\";i:26;s:5:\"tally\";}','array',NULL,'2026-12-05 13:55:43','2026-12-05 13:56:54'),
+(6,'Config\\Solar','companyName','Sygma Solar Suite Demo','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(7,'Config\\Solar','companyAddress','12, Perundurai Road, Erode','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(8,'Config\\Solar','companyPhone','9876500000','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(9,'Config\\Solar','companyEmail','info@sygmasolar.com','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(10,'Config\\Solar','companyGstin','33AAAAA0000A1Z5','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(11,'Config\\Solar','companyCity','Erode','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(12,'Config\\Solar','companyPincode','638011','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(13,'Config\\Solar','smtpEnabled','0','boolean',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(14,'Config\\Solar','smtpHost','','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(15,'Config\\Solar','smtpPort','1026','integer',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:46'),
+(16,'Config\\Solar','smtpCrypto','','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:46'),
+(17,'Config\\Solar','mailFromEmail','noreply@sygmasolar.com','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(18,'Config\\Solar','mailFromName','Sygma Solar Suite Demo','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(19,'Config\\Solar','amcReminderDays','7','integer',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(20,'Config\\Solar','theme','solar','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(21,'Config\\Solar','logoPath','','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(22,'Config\\Solar','signaturePath','','string',NULL,'2026-12-05 13:55:45','2026-12-05 13:55:45'),
+(23,'Config\\Solar','smtpUser','','string',NULL,'2026-12-05 13:55:46','2026-12-05 13:55:46'),
+(24,'Config\\Solar','smtpPass','','string',NULL,'2026-12-05 13:55:46','2026-12-05 13:55:46'),
+(38,'Config\\Features','off','a:0:{}','array',NULL,'2026-12-05 13:56:49','2026-12-05 13:56:50'),
+(39,'Config\\Solar','officeLat','11.2750','string',NULL,'2026-12-05 08:27:05','2026-12-05 08:27:05'),
+(40,'Config\\Solar','officeLng','77.5870','string',NULL,'2026-12-05 08:27:05','2026-12-05 08:27:05');
 /*!40000 ALTER TABLE `settings` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `stock_lot_moves`;
@@ -2325,26 +2339,26 @@ CREATE TABLE `stock_lot_moves` (
 LOCK TABLES `stock_lot_moves` WRITE;
 /*!40000 ALTER TABLE `stock_lot_moves` DISABLE KEYS */;
 INSERT INTO `stock_lot_moves` VALUES
-(1,2,8,2.00,'2026-12-04 19:41:16'),
-(2,2,9,6.00,'2026-12-04 19:41:26'),
-(3,3,10,1.00,'2026-12-04 19:41:26'),
-(4,4,11,1.00,'2026-12-04 19:41:26'),
-(5,5,12,30.00,'2026-12-04 19:41:26'),
-(7,2,14,10.00,'2026-12-04 19:41:32'),
-(8,4,15,2.00,'2026-12-04 19:41:32'),
-(9,5,16,50.00,'2026-12-04 19:41:32'),
-(10,7,17,1.00,'2026-12-04 19:41:32'),
-(11,1,18,1.00,'2026-12-04 19:41:36'),
-(13,12,26,3.00,'2026-12-04 19:41:58'),
-(15,2,29,6.00,'2026-12-04 19:42:25'),
-(16,3,30,1.00,'2026-12-04 19:42:25'),
-(17,4,31,1.00,'2026-12-04 19:42:25'),
-(18,5,32,30.00,'2026-12-04 19:42:25'),
-(19,6,33,6.00,'2026-12-04 19:42:26'),
-(20,3,34,1.00,'2026-12-04 19:42:26'),
-(21,4,35,1.00,'2026-12-04 19:42:26'),
-(22,5,36,30.00,'2026-12-04 19:42:26'),
-(23,5,37,20.00,'2026-12-04 19:42:27');
+(1,2,8,2.00,'2026-12-05 13:55:57'),
+(2,2,9,6.00,'2026-12-05 13:56:08'),
+(3,3,10,1.00,'2026-12-05 13:56:08'),
+(4,4,11,1.00,'2026-12-05 13:56:08'),
+(5,5,12,30.00,'2026-12-05 13:56:08'),
+(7,2,14,10.00,'2026-12-05 13:56:15'),
+(8,4,15,2.00,'2026-12-05 13:56:15'),
+(9,5,16,50.00,'2026-12-05 13:56:15'),
+(10,7,17,1.00,'2026-12-05 13:56:15'),
+(11,1,18,1.00,'2026-12-05 13:56:19'),
+(13,12,26,3.00,'2026-12-05 13:56:38'),
+(15,2,29,6.00,'2026-12-05 13:57:03'),
+(16,3,30,1.00,'2026-12-05 13:57:03'),
+(17,4,31,1.00,'2026-12-05 13:57:03'),
+(18,5,32,30.00,'2026-12-05 13:57:03'),
+(19,6,33,6.00,'2026-12-05 13:57:04'),
+(20,3,34,1.00,'2026-12-05 13:57:04'),
+(21,4,35,1.00,'2026-12-05 13:57:04'),
+(22,5,36,30.00,'2026-12-05 13:57:04'),
+(23,5,37,20.00,'2026-12-05 13:57:05');
 /*!40000 ALTER TABLE `stock_lot_moves` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `stock_lots`;
@@ -2378,16 +2392,16 @@ CREATE TABLE `stock_lots` (
 LOCK TABLES `stock_lots` WRITE;
 /*!40000 ALTER TABLE `stock_lots` DISABLE KEYS */;
 INSERT INTO `stock_lots` VALUES
-(1,6,2,1,'opening',NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04',15000.00,10.00,9.00,'2026-12-04 19:41:04'),
-(2,1,1,2,'purchase',1,1,1,'PUR/2026-27/0001','ABC-101','PO/2026-27/0001','2026-12-04',9000.00,24.00,0.00,'2026-12-04 19:41:15'),
-(3,2,1,3,'purchase',1,1,1,'PUR/2026-27/0001','ABC-101','PO/2026-27/0001','2026-12-04',24000.00,3.00,0.00,'2026-12-04 19:41:15'),
-(4,4,1,4,'purchase',1,1,1,'PUR/2026-27/0001','ABC-101','PO/2026-27/0001','2026-12-04',6000.00,6.00,1.00,'2026-12-04 19:41:15'),
-(5,5,1,5,'purchase',1,1,1,'PUR/2026-27/0001','ABC-101','PO/2026-27/0001','2026-12-04',45.00,300.00,140.00,'2026-12-04 19:41:15'),
-(6,1,1,6,'purchase',2,1,1,'PUR/2026-27/0002','ABC-102','PO/2026-27/0001','2026-12-04',9000.00,16.00,10.00,'2026-12-04 19:41:15'),
-(7,3,2,7,'purchase',3,NULL,2,'PUR/2026-27/0003','BLR-77',NULL,'2026-12-04',38000.00,2.00,1.00,'2026-12-04 19:41:16'),
-(8,7,1,19,'opening',NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04',0.00,50.00,50.00,'2026-12-04 19:41:39'),
-(12,6,1,24,'purchase',5,NULL,1,'PUR/2026-27/0004','LOT-1',NULL,'2026-12-04',50.00,10.00,7.00,'2026-12-04 19:41:58'),
-(14,6,1,27,'opening',NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-04',15000.00,1.00,1.00,'2026-12-04 19:42:06');
+(1,6,2,1,'opening',NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05',15000.00,10.00,9.00,'2026-12-05 13:55:47'),
+(2,1,1,2,'purchase',1,1,1,'PUR/2026-27/0001','ABC-101','PO/2026-27/0001','2026-12-05',9000.00,24.00,0.00,'2026-12-05 13:55:57'),
+(3,2,1,3,'purchase',1,1,1,'PUR/2026-27/0001','ABC-101','PO/2026-27/0001','2026-12-05',24000.00,3.00,0.00,'2026-12-05 13:55:57'),
+(4,4,1,4,'purchase',1,1,1,'PUR/2026-27/0001','ABC-101','PO/2026-27/0001','2026-12-05',6000.00,6.00,1.00,'2026-12-05 13:55:57'),
+(5,5,1,5,'purchase',1,1,1,'PUR/2026-27/0001','ABC-101','PO/2026-27/0001','2026-12-05',45.00,300.00,140.00,'2026-12-05 13:55:57'),
+(6,1,1,6,'purchase',2,1,1,'PUR/2026-27/0002','ABC-102','PO/2026-27/0001','2026-12-05',9000.00,16.00,10.00,'2026-12-05 13:55:57'),
+(7,3,2,7,'purchase',3,NULL,2,'PUR/2026-27/0003','BLR-77',NULL,'2026-12-05',38000.00,2.00,1.00,'2026-12-05 13:55:57'),
+(8,7,1,19,'opening',NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05',0.00,50.00,50.00,'2026-12-05 13:56:21'),
+(12,6,1,24,'purchase',5,NULL,1,'PUR/2026-27/0004','LOT-1',NULL,'2026-12-05',50.00,10.00,7.00,'2026-12-05 13:56:38'),
+(14,6,1,27,'opening',NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-05',15000.00,1.00,1.00,'2026-12-05 13:56:43');
 /*!40000 ALTER TABLE `stock_lots` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `stock_movements`;
@@ -2413,36 +2427,36 @@ CREATE TABLE `stock_movements` (
 LOCK TABLES `stock_movements` WRITE;
 /*!40000 ALTER TABLE `stock_movements` DISABLE KEYS */;
 INSERT INTO `stock_movements` VALUES
-(1,6,2,10.00,'opening','adjustment',NULL,'Opening stock (item created)',1,'2026-12-04 19:41:04'),
-(2,1,1,24.00,'purchase','purchase',1,'Bill ABC-101',4,'2026-12-04 19:41:15'),
-(3,2,1,3.00,'purchase','purchase',1,'Bill ABC-101',4,'2026-12-04 19:41:15'),
-(4,4,1,6.00,'purchase','purchase',1,'Bill ABC-101',4,'2026-12-04 19:41:15'),
-(5,5,1,300.00,'purchase','purchase',1,'Bill ABC-101',4,'2026-12-04 19:41:15'),
-(6,1,1,16.00,'purchase','purchase',2,'Bill ABC-102',4,'2026-12-04 19:41:15'),
-(7,3,2,2.00,'purchase','purchase',3,'Bill BLR-77',4,'2026-12-04 19:41:15'),
-(8,1,1,-2.00,'purchase_return','purchase_return',1,'Returned to supplier',4,'2026-12-04 19:41:16'),
-(9,1,1,-6.00,'dispatch','dispatch',2,'To site',4,'2026-12-04 19:41:26'),
-(10,2,1,-1.00,'dispatch','dispatch',2,'To site',4,'2026-12-04 19:41:26'),
-(11,4,1,-1.00,'dispatch','dispatch',2,'To site',4,'2026-12-04 19:41:26'),
-(12,5,1,-30.00,'dispatch','dispatch',2,'To site',4,'2026-12-04 19:41:26'),
-(14,1,1,-10.00,'dispatch','dispatch',3,'To site',11,'2026-12-04 19:41:32'),
-(15,4,1,-2.00,'dispatch','dispatch',3,'To site',11,'2026-12-04 19:41:32'),
-(16,5,1,-50.00,'dispatch','dispatch',3,'To site',11,'2026-12-04 19:41:32'),
-(17,3,2,-1.00,'dispatch','dispatch',4,'To site',11,'2026-12-04 19:41:32'),
-(18,6,2,-1.00,'adjustment','adjustment',NULL,'Physical count',4,'2026-12-04 19:41:36'),
-(19,7,1,50.00,'opening','adjustment',NULL,'Opening stock (bulk upload)',1,'2026-12-04 19:41:39'),
-(24,6,1,10.00,'purchase','purchase',5,'Bill LOT-1',1,'2026-12-04 19:41:58'),
-(26,6,1,-3.00,'adjustment','adjustment',NULL,'Damaged',1,'2026-12-04 19:41:58'),
-(27,6,1,1.00,'opening','adjustment',NULL,'Opening stock',1,'2026-12-04 19:42:06'),
-(29,1,1,-6.00,'dispatch','dispatch',6,'To site',4,'2026-12-04 19:42:25'),
-(30,2,1,-1.00,'dispatch','dispatch',6,'To site',4,'2026-12-04 19:42:25'),
-(31,4,1,-1.00,'dispatch','dispatch',6,'To site',4,'2026-12-04 19:42:25'),
-(32,5,1,-30.00,'dispatch','dispatch',6,'To site',4,'2026-12-04 19:42:25'),
-(33,1,1,-6.00,'dispatch','dispatch',7,'To site',4,'2026-12-04 19:42:26'),
-(34,2,1,-1.00,'dispatch','dispatch',7,'To site',4,'2026-12-04 19:42:26'),
-(35,4,1,-1.00,'dispatch','dispatch',7,'To site',4,'2026-12-04 19:42:26'),
-(36,5,1,-30.00,'dispatch','dispatch',7,'To site',4,'2026-12-04 19:42:26'),
-(37,5,1,-20.00,'sale','invoice',15,'Sale INV/2026-27/0012',2,'2026-12-04 19:42:27');
+(1,6,2,10.00,'opening','adjustment',NULL,'Opening stock (item created)',1,'2026-12-05 13:55:47'),
+(2,1,1,24.00,'purchase','purchase',1,'Bill ABC-101',4,'2026-12-05 13:55:57'),
+(3,2,1,3.00,'purchase','purchase',1,'Bill ABC-101',4,'2026-12-05 13:55:57'),
+(4,4,1,6.00,'purchase','purchase',1,'Bill ABC-101',4,'2026-12-05 13:55:57'),
+(5,5,1,300.00,'purchase','purchase',1,'Bill ABC-101',4,'2026-12-05 13:55:57'),
+(6,1,1,16.00,'purchase','purchase',2,'Bill ABC-102',4,'2026-12-05 13:55:57'),
+(7,3,2,2.00,'purchase','purchase',3,'Bill BLR-77',4,'2026-12-05 13:55:57'),
+(8,1,1,-2.00,'purchase_return','purchase_return',1,'Returned to supplier',4,'2026-12-05 13:55:57'),
+(9,1,1,-6.00,'dispatch','dispatch',2,'To site',4,'2026-12-05 13:56:08'),
+(10,2,1,-1.00,'dispatch','dispatch',2,'To site',4,'2026-12-05 13:56:08'),
+(11,4,1,-1.00,'dispatch','dispatch',2,'To site',4,'2026-12-05 13:56:08'),
+(12,5,1,-30.00,'dispatch','dispatch',2,'To site',4,'2026-12-05 13:56:08'),
+(14,1,1,-10.00,'dispatch','dispatch',3,'To site',11,'2026-12-05 13:56:15'),
+(15,4,1,-2.00,'dispatch','dispatch',3,'To site',11,'2026-12-05 13:56:15'),
+(16,5,1,-50.00,'dispatch','dispatch',3,'To site',11,'2026-12-05 13:56:15'),
+(17,3,2,-1.00,'dispatch','dispatch',4,'To site',11,'2026-12-05 13:56:15'),
+(18,6,2,-1.00,'adjustment','adjustment',NULL,'Physical count',4,'2026-12-05 13:56:19'),
+(19,7,1,50.00,'opening','adjustment',NULL,'Opening stock (bulk upload)',1,'2026-12-05 13:56:21'),
+(24,6,1,10.00,'purchase','purchase',5,'Bill LOT-1',1,'2026-12-05 13:56:38'),
+(26,6,1,-3.00,'adjustment','adjustment',NULL,'Damaged',1,'2026-12-05 13:56:38'),
+(27,6,1,1.00,'opening','adjustment',NULL,'Opening stock',1,'2026-12-05 13:56:43'),
+(29,1,1,-6.00,'dispatch','dispatch',6,'To site',4,'2026-12-05 13:57:03'),
+(30,2,1,-1.00,'dispatch','dispatch',6,'To site',4,'2026-12-05 13:57:03'),
+(31,4,1,-1.00,'dispatch','dispatch',6,'To site',4,'2026-12-05 13:57:03'),
+(32,5,1,-30.00,'dispatch','dispatch',6,'To site',4,'2026-12-05 13:57:03'),
+(33,1,1,-6.00,'dispatch','dispatch',7,'To site',4,'2026-12-05 13:57:04'),
+(34,2,1,-1.00,'dispatch','dispatch',7,'To site',4,'2026-12-05 13:57:04'),
+(35,4,1,-1.00,'dispatch','dispatch',7,'To site',4,'2026-12-05 13:57:04'),
+(36,5,1,-30.00,'dispatch','dispatch',7,'To site',4,'2026-12-05 13:57:04'),
+(37,5,1,-20.00,'sale','invoice',15,'Sale INV/2026-27/0012',2,'2026-12-05 13:57:05');
 /*!40000 ALTER TABLE `stock_movements` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `supplier_payments`;
@@ -2471,8 +2485,8 @@ CREATE TABLE `supplier_payments` (
 LOCK TABLES `supplier_payments` WRITE;
 /*!40000 ALTER TABLE `supplier_payments` DISABLE KEYS */;
 INSERT INTO `supplier_payments` VALUES
-(1,'SPAY/2026-27/0001',1,1,'2026-12-04',300000.00,'bank','UTR9001',NULL,8,'2026-12-04 19:41:16','2026-12-04 19:41:16'),
-(2,'SPAY/2026-27/0002',2,1,'2026-12-04',85120.00,'bank','UTR9002',NULL,8,'2026-12-04 19:41:16','2026-12-04 19:41:16');
+(1,'SPAY/2026-27/0001',1,1,'2026-12-05',300000.00,'bank','UTR9001',NULL,8,'2026-12-05 13:55:58','2026-12-05 13:55:58'),
+(2,'SPAY/2026-27/0002',2,1,'2026-12-05',85120.00,'bank','UTR9002',NULL,8,'2026-12-05 13:55:58','2026-12-05 13:55:58');
 /*!40000 ALTER TABLE `supplier_payments` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `suppliers`;
@@ -2500,9 +2514,9 @@ CREATE TABLE `suppliers` (
 LOCK TABLES `suppliers` WRITE;
 /*!40000 ALTER TABLE `suppliers` DISABLE KEYS */;
 INSERT INTO `suppliers` VALUES
-(1,'ABC Solar Distributors',NULL,'9800000001',NULL,'33ABCDE1234F1Z5','Tamil Nadu',NULL,25000.00,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04',NULL),
-(2,'Bangalore Inverters Pvt Ltd',NULL,'9800000002',NULL,'29BBBBB1111B1Z2','Karnataka',NULL,0.00,1,1,'2026-12-04 19:41:04','2026-12-04 19:41:04',NULL),
-(3,'Kerala Solar Traders',NULL,'9111111111',NULL,NULL,'Kerala',NULL,1000.00,1,1,'2026-12-04 19:41:39','2026-12-04 19:41:39',NULL);
+(1,'ABC Solar Distributors',NULL,'9800000001',NULL,'33ABCDE1234F1Z5','Tamil Nadu',NULL,25000.00,1,1,'2026-12-05 13:55:48','2026-12-05 13:55:48',NULL),
+(2,'Bangalore Inverters Pvt Ltd',NULL,'9800000002',NULL,'29BBBBB1111B1Z2','Karnataka',NULL,0.00,1,1,'2026-12-05 13:55:48','2026-12-05 13:55:48',NULL),
+(3,'Kerala Solar Traders',NULL,'9111111111',NULL,NULL,'Kerala',NULL,1000.00,1,1,'2026-12-05 13:56:22','2026-12-05 13:56:22',NULL);
 /*!40000 ALTER TABLE `suppliers` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `touchpoints`;
@@ -2520,16 +2534,17 @@ CREATE TABLE `touchpoints` (
   KEY `lead_id` (`lead_id`),
   KEY `customer_id` (`customer_id`),
   KEY `kind_ref_id_created_at` (`kind`,`ref_id`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `touchpoints` WRITE;
 /*!40000 ALTER TABLE `touchpoints` DISABLE KEYS */;
 INSERT INTO `touchpoints` VALUES
-(1,4,NULL,'quote_opened',1,'Vignesh Kumar opened quotation QT/2026-27/0001','2026-12-04 19:41:42'),
-(2,NULL,1,'status_opened',1,'Murugan S opened the status page of PRJ/2026-27/0001','2026-12-04 19:41:43'),
-(3,NULL,2,'status_opened',2,'KMC School opened the status page of PRJ/2026-27/0002','2026-12-04 19:41:43'),
-(4,NULL,1,'status_opened',6,'Murugan S opened the status page of PRJ/2026-27/0005','2026-12-04 19:42:15');
+(1,4,NULL,'quote_opened',1,'Vignesh Kumar opened quotation QT/2026-27/0001','2026-12-05 13:56:24'),
+(2,NULL,1,'status_opened',1,'Murugan S opened the status page of PRJ/2026-27/0001','2026-12-05 13:56:25'),
+(3,NULL,2,'status_opened',2,'KMC School opened the status page of PRJ/2026-27/0002','2026-12-05 13:56:25'),
+(4,4,NULL,'design_opened',2,'Share Lead · roof opened the 3D design RD/2026-27/0002','2026-12-05 13:56:50'),
+(5,NULL,1,'status_opened',6,'Murugan S opened the status page of PRJ/2026-27/0005','2026-12-05 13:56:53');
 /*!40000 ALTER TABLE `touchpoints` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `users`;
@@ -2554,17 +2569,17 @@ CREATE TABLE `users` (
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
 INSERT INTO `users` VALUES
-(1,'demo',NULL,NULL,NULL,1,'2026-12-04 19:42:20','2026-12-04 19:40:59','2026-12-04 19:41:00',NULL),
-(2,'ravi',NULL,NULL,NULL,1,'2026-12-04 19:42:27','2026-12-04 19:41:05','2026-12-04 19:41:37',NULL),
-(3,'suresh','9443012345',NULL,NULL,1,'2026-12-04 19:42:26','2026-12-04 19:41:05','2026-12-04 19:41:06',NULL),
-(4,'store1',NULL,NULL,NULL,1,'2026-12-04 19:42:26','2026-12-04 19:41:06','2026-12-04 19:41:07',NULL),
-(5,'driver1',NULL,NULL,NULL,1,'2026-12-04 19:42:27','2026-12-04 19:41:07','2026-12-04 19:41:07',NULL),
-(6,'fitter1',NULL,NULL,NULL,1,'2026-12-04 19:42:27','2026-12-04 19:41:07','2026-12-04 19:41:08',NULL),
-(7,'eb1',NULL,NULL,NULL,1,'2026-12-04 19:42:26','2026-12-04 19:41:08','2026-12-04 19:41:08',NULL),
-(8,'acct1',NULL,NULL,NULL,1,'2026-12-04 19:42:26','2026-12-04 19:41:08','2026-12-04 19:41:09',NULL),
-(9,'service1',NULL,NULL,NULL,1,'2026-12-04 19:42:13','2026-12-04 19:41:09','2026-12-04 19:41:10',NULL),
-(10,'mgr',NULL,NULL,NULL,1,'2026-12-04 19:42:08','2026-12-04 19:41:10','2026-12-04 19:41:10',NULL),
-(11,'kumar',NULL,NULL,NULL,1,'2026-12-04 19:42:08','2026-12-04 19:41:10','2026-12-04 19:41:11',NULL);
+(1,'demo',NULL,NULL,NULL,1,'2026-12-05 13:56:58','2026-12-05 13:55:43','2026-12-05 13:55:44',NULL),
+(2,'ravi',NULL,NULL,NULL,1,'2026-12-05 13:57:05','2026-12-05 13:55:48','2026-12-05 13:56:20',NULL),
+(3,'suresh','9443012345',NULL,NULL,1,'2026-12-05 13:57:04','2026-12-05 13:55:49','2026-12-05 13:55:49',NULL),
+(4,'store1',NULL,NULL,NULL,1,'2026-12-05 13:57:04','2026-12-05 13:55:49','2026-12-05 13:55:50',NULL),
+(5,'driver1',NULL,NULL,NULL,1,'2026-12-05 13:57:04','2026-12-05 13:55:50','2026-12-05 13:55:50',NULL),
+(6,'fitter1',NULL,NULL,NULL,1,'2026-12-05 13:57:05','2026-12-05 13:55:50','2026-12-05 13:55:51',NULL),
+(7,'eb1',NULL,NULL,NULL,1,'2026-12-05 13:57:04','2026-12-05 13:55:51','2026-12-05 13:55:51',NULL),
+(8,'acct1',NULL,NULL,NULL,1,'2026-12-05 13:57:04','2026-12-05 13:55:51','2026-12-05 13:55:52',NULL),
+(9,'service1',NULL,NULL,NULL,1,'2026-12-05 13:56:51','2026-12-05 13:55:52','2026-12-05 13:55:52',NULL),
+(10,'mgr',NULL,NULL,NULL,1,'2026-12-05 13:56:45','2026-12-05 13:55:52','2026-12-05 13:55:53',NULL),
+(11,'kumar',NULL,NULL,NULL,1,'2026-12-05 13:56:45','2026-12-05 13:55:53','2026-12-05 13:55:53',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `voucher_entries`;
@@ -2718,43 +2733,43 @@ CREATE TABLE `vouchers` (
 LOCK TABLES `vouchers` WRITE;
 /*!40000 ALTER TABLE `vouchers` DISABLE KEYS */;
 INSERT INTO `vouchers` VALUES
-(1,'Purchase','PUR/2026-27/0001','2026-12-04','Supplier invoice ABC-101 dt. 04-12-2026','purchase',1,380970.00,4,'2026-12-04 19:41:15'),
-(2,'Purchase','PUR/2026-27/0002','2026-12-04','Supplier invoice ABC-102 dt. 04-12-2026','purchase',2,161280.00,4,'2026-12-04 19:41:15'),
-(3,'Purchase','PUR/2026-27/0003','2026-12-04','Supplier invoice BLR-77 dt. 04-12-2026','purchase',3,85120.00,4,'2026-12-04 19:41:16'),
-(4,'Debit Note','PRN/2026-27/0001','2026-12-04','Purchase return: Cracked glass','purchase_return',1,20160.00,4,'2026-12-04 19:41:16'),
-(5,'Payment','SPAY/2026-27/0001','2026-12-04','BANK UTR9001','supplier_payment',1,300000.00,8,'2026-12-04 19:41:16'),
-(6,'Payment','SPAY/2026-27/0002','2026-12-04','BANK UTR9002','supplier_payment',2,85120.00,8,'2026-12-04 19:41:16'),
-(7,'Sales','INV/2026-27/0001','2026-12-04','Invoice INV/2026-27/0001 – Murugan S – 3 kW','invoice',1,201600.00,2,'2026-12-04 19:41:18'),
-(8,'Sales','INV/2026-27/0002','2026-12-04','Invoice INV/2026-27/0002 – KMC School – 5 kW','invoice',2,198320.00,2,'2026-12-04 19:41:19'),
-(11,'Receipt','RCT/2026-27/0001','2026-12-04','Against INV/2026-27/0001 UPI UPI1001','payment',1,20000.00,8,'2026-12-04 19:41:22'),
-(12,'Receipt','RCT/2026-27/0002','2026-12-04','Against INV/2026-27/0002 LOAN SBI-DISB-1','payment',2,50000.00,8,'2026-12-04 19:41:22'),
-(13,'Receipt','RCT/2026-27/0003','2026-12-04','Against INV/2026-27/0002 LOAN SBI-DISB-2','payment',3,50000.00,8,'2026-12-04 19:41:22'),
-(14,'Receipt','RCT/2026-27/0004','2026-12-04','Against INV/2026-27/0002 LOAN SBI-DISB-3','payment',4,30000.00,8,'2026-12-04 19:41:22'),
-(15,'Receipt','RCT/2026-27/0005','2026-12-04','Against INV/2026-27/0002 LOAN SBI-DISB-4','payment',5,20000.00,8,'2026-12-04 19:41:22'),
-(16,'Receipt','RCT/2026-27/0006','2026-12-04','Against INV/2026-27/0002 CHEQUE CHQ556677','payment',6,48320.00,8,'2026-12-04 19:41:22'),
-(17,'Receipt','RCT/2026-27/0007','2026-12-04','Against INV/2026-27/0001 BANK NEFT77','payment',7,181600.00,8,'2026-12-04 19:41:30'),
-(18,'Payment','EXP/2026-27/0001','2026-12-04','Indian Oil Van diesel','expense',1,1500.00,8,'2026-12-04 19:41:34'),
-(19,'Payment','EXP/2026-27/0002','2026-12-04','Staff Salary','expense',2,45000.00,8,'2026-12-04 19:41:34'),
-(21,'Receipt','INC/2026-27/0001','2026-12-04','Scrap dealer','income',1,2500.00,8,'2026-12-04 19:41:35'),
-(23,'Contra','JV/2026-27/0001','2026-12-04','Cash deposited','manual',NULL,10000.00,8,'2026-12-04 19:41:38'),
-(33,'Purchase','PUR/2026-27/0004','2026-12-04','Supplier invoice LOT-1 dt. 04-12-2026','purchase',5,590.00,1,'2026-12-04 19:41:58'),
-(35,'Payment','ADV/2026-27/0001','2026-11-02','Salary advance to Arun Kumar – Medical','employee_advance',1,5000.00,1,'2026-12-04 19:42:08'),
-(37,'Journal','SAL/2026-27/0001','2026-11-30','Salaries for November 2026','payroll',1,66045.00,1,'2026-12-04 19:42:09'),
-(38,'Payment','SAL/2026-27/0001-PAY','2026-12-01','Salaries paid for November 2026','payroll_payment',1,57981.00,1,'2026-12-04 19:42:09'),
-(39,'Sales','INV/2026-27/0005','2026-12-04','Invoice INV/2026-27/0005 – Murugan S – 4 kW','invoice',7,274660.79,2,'2026-12-04 19:42:10'),
-(40,'Receipt','RCT/2026-27/0008','2026-10-25','Against INV/2026-27/0005 BANK','payment',10,100000.00,8,'2026-12-04 19:42:10'),
-(41,'Receipt','RCT/2026-27/0009','2026-11-24','Against INV/2026-27/0005 BANK','payment',11,65000.00,8,'2026-12-04 19:42:10'),
-(44,'Sales','INV/2026-27/0007','2026-12-04','Invoice INV/2026-27/0007 – Murugan S – 2 kW','invoice',10,112000.00,2,'2026-12-04 19:42:14'),
-(45,'Receipt','RCT/2026-27/0010','2026-12-04','Against INV/2026-27/0007 BANK NEFT-CP','payment',12,112000.00,8,'2026-12-04 19:42:15'),
-(46,'Sales','INV/2026-27/0008','2026-12-04','Invoice INV/2026-27/0008 – Sri Murugan Spinning Mills – 10 kW','invoice',11,582400.00,2,'2026-12-04 19:42:24'),
-(47,'Receipt','RCT/2026-27/0011','2026-12-04','Against INV/2026-27/0008 UPI UPI24850','payment',13,100000.00,8,'2026-12-04 19:42:24'),
-(48,'Sales','INV/2026-27/0009','2026-12-04','Invoice INV/2026-27/0009 – Priya Natarajan – 3 kW','invoice',12,207200.00,2,'2026-12-04 19:42:24'),
-(49,'Receipt','RCT/2026-27/0012','2026-12-04','Against INV/2026-27/0009 UPI UPI936','payment',14,25000.00,8,'2026-12-04 19:42:24'),
-(50,'Sales','INV/2026-27/0010','2026-12-04','Invoice INV/2026-27/0010 – Annai Foods Pvt Ltd – 3 kW','invoice',13,196000.00,2,'2026-12-04 19:42:24'),
-(51,'Receipt','RCT/2026-27/0013','2026-12-04','Against INV/2026-27/0010 UPI UPI18170','payment',15,90000.00,8,'2026-12-04 19:42:25'),
-(52,'Sales','INV/2026-27/0011','2026-12-04','Invoice INV/2026-27/0011 – Karthik Ramasamy – 3 kW','invoice',14,212800.00,2,'2026-12-04 19:42:26'),
-(53,'Receipt','RCT/2026-27/0014','2026-12-04','Against INV/2026-27/0011 UPI UPI9545','payment',16,190000.00,8,'2026-12-04 19:42:26'),
-(54,'Sales','INV/2026-27/0012','2026-12-04','Invoice INV/2026-27/0012 – Sri Murugan Spinning Mills – 0 kW','invoice',15,1463.20,2,'2026-12-04 19:42:27');
+(1,'Purchase','PUR/2026-27/0001','2026-12-05','Supplier invoice ABC-101 dt. 05-12-2026','purchase',1,380970.00,4,'2026-12-05 13:55:57'),
+(2,'Purchase','PUR/2026-27/0002','2026-12-05','Supplier invoice ABC-102 dt. 05-12-2026','purchase',2,161280.00,4,'2026-12-05 13:55:57'),
+(3,'Purchase','PUR/2026-27/0003','2026-12-05','Supplier invoice BLR-77 dt. 05-12-2026','purchase',3,85120.00,4,'2026-12-05 13:55:57'),
+(4,'Debit Note','PRN/2026-27/0001','2026-12-05','Purchase return: Cracked glass','purchase_return',1,20160.00,4,'2026-12-05 13:55:57'),
+(5,'Payment','SPAY/2026-27/0001','2026-12-05','BANK UTR9001','supplier_payment',1,300000.00,8,'2026-12-05 13:55:58'),
+(6,'Payment','SPAY/2026-27/0002','2026-12-05','BANK UTR9002','supplier_payment',2,85120.00,8,'2026-12-05 13:55:58'),
+(7,'Sales','INV/2026-27/0001','2026-12-05','Invoice INV/2026-27/0001 – Murugan S – 3 kW','invoice',1,201600.00,2,'2026-12-05 13:56:00'),
+(8,'Sales','INV/2026-27/0002','2026-12-05','Invoice INV/2026-27/0002 – KMC School – 5 kW','invoice',2,198320.00,2,'2026-12-05 13:56:01'),
+(11,'Receipt','RCT/2026-27/0001','2026-12-05','Against INV/2026-27/0001 UPI UPI1001','payment',1,20000.00,8,'2026-12-05 13:56:03'),
+(12,'Receipt','RCT/2026-27/0002','2026-12-05','Against INV/2026-27/0002 LOAN SBI-DISB-1','payment',2,50000.00,8,'2026-12-05 13:56:04'),
+(13,'Receipt','RCT/2026-27/0003','2026-12-05','Against INV/2026-27/0002 LOAN SBI-DISB-2','payment',3,50000.00,8,'2026-12-05 13:56:04'),
+(14,'Receipt','RCT/2026-27/0004','2026-12-05','Against INV/2026-27/0002 LOAN SBI-DISB-3','payment',4,30000.00,8,'2026-12-05 13:56:04'),
+(15,'Receipt','RCT/2026-27/0005','2026-12-05','Against INV/2026-27/0002 LOAN SBI-DISB-4','payment',5,20000.00,8,'2026-12-05 13:56:04'),
+(16,'Receipt','RCT/2026-27/0006','2026-12-05','Against INV/2026-27/0002 CHEQUE CHQ556677','payment',6,48320.00,8,'2026-12-05 13:56:04'),
+(17,'Receipt','RCT/2026-27/0007','2026-12-05','Against INV/2026-27/0001 BANK NEFT77','payment',7,181600.00,8,'2026-12-05 13:56:13'),
+(18,'Payment','EXP/2026-27/0001','2026-12-05','Indian Oil Van diesel','expense',1,1500.00,8,'2026-12-05 13:56:17'),
+(19,'Payment','EXP/2026-27/0002','2026-12-05','Staff Salary','expense',2,45000.00,8,'2026-12-05 13:56:17'),
+(21,'Receipt','INC/2026-27/0001','2026-12-05','Scrap dealer','income',1,2500.00,8,'2026-12-05 13:56:17'),
+(23,'Contra','JV/2026-27/0001','2026-12-05','Cash deposited','manual',NULL,10000.00,8,'2026-12-05 13:56:20'),
+(33,'Purchase','PUR/2026-27/0004','2026-12-05','Supplier invoice LOT-1 dt. 05-12-2026','purchase',5,590.00,1,'2026-12-05 13:56:38'),
+(35,'Payment','ADV/2026-27/0001','2026-11-02','Salary advance to Arun Kumar – Medical','employee_advance',1,5000.00,1,'2026-12-05 13:56:46'),
+(37,'Journal','SAL/2026-27/0001','2026-11-30','Salaries for November 2026','payroll',1,66045.00,1,'2026-12-05 13:56:47'),
+(38,'Payment','SAL/2026-27/0001-PAY','2026-12-01','Salaries paid for November 2026','payroll_payment',1,57981.00,1,'2026-12-05 13:56:47'),
+(39,'Sales','INV/2026-27/0005','2026-12-05','Invoice INV/2026-27/0005 – Murugan S – 4 kW','invoice',7,274660.79,2,'2026-12-05 13:56:47'),
+(40,'Receipt','RCT/2026-27/0008','2026-10-26','Against INV/2026-27/0005 BANK','payment',10,100000.00,8,'2026-12-05 13:56:48'),
+(41,'Receipt','RCT/2026-27/0009','2026-11-25','Against INV/2026-27/0005 BANK','payment',11,65000.00,8,'2026-12-05 13:56:48'),
+(44,'Sales','INV/2026-27/0007','2026-12-05','Invoice INV/2026-27/0007 – Murugan S – 2 kW','invoice',10,112000.00,2,'2026-12-05 13:56:53'),
+(45,'Receipt','RCT/2026-27/0010','2026-12-05','Against INV/2026-27/0007 BANK NEFT-CP','payment',12,112000.00,8,'2026-12-05 13:56:53'),
+(46,'Sales','INV/2026-27/0008','2026-12-05','Invoice INV/2026-27/0008 – Sri Murugan Spinning Mills – 10 kW','invoice',11,582400.00,2,'2026-12-05 13:57:02'),
+(47,'Receipt','RCT/2026-27/0011','2026-12-05','Against INV/2026-27/0008 UPI UPI12920','payment',13,100000.00,8,'2026-12-05 13:57:02'),
+(48,'Sales','INV/2026-27/0009','2026-12-05','Invoice INV/2026-27/0009 – Priya Natarajan – 3 kW','invoice',12,207200.00,2,'2026-12-05 13:57:02'),
+(49,'Receipt','RCT/2026-27/0012','2026-12-05','Against INV/2026-27/0009 UPI UPI18845','payment',14,25000.00,8,'2026-12-05 13:57:02'),
+(50,'Sales','INV/2026-27/0010','2026-12-05','Invoice INV/2026-27/0010 – Annai Foods Pvt Ltd – 3 kW','invoice',13,196000.00,2,'2026-12-05 13:57:02'),
+(51,'Receipt','RCT/2026-27/0013','2026-12-05','Against INV/2026-27/0010 UPI UPI25236','payment',15,90000.00,8,'2026-12-05 13:57:02'),
+(52,'Sales','INV/2026-27/0011','2026-12-05','Invoice INV/2026-27/0011 – Karthik Ramasamy – 3 kW','invoice',14,212800.00,2,'2026-12-05 13:57:03'),
+(53,'Receipt','RCT/2026-27/0014','2026-12-05','Against INV/2026-27/0011 UPI UPI1589','payment',16,190000.00,8,'2026-12-05 13:57:03'),
+(54,'Sales','INV/2026-27/0012','2026-12-05','Invoice INV/2026-27/0012 – Sri Murugan Spinning Mills – 0 kW','invoice',15,1463.20,2,'2026-12-05 13:57:05');
 /*!40000 ALTER TABLE `vouchers` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `wa_contacts`;

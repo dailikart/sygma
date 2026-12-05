@@ -70,6 +70,10 @@ $routes->get('manifest.webmanifest', 'AppManifest::manifest');
 $routes->get('app-icon/(:segment)', 'AppManifest::icon/$1');
 // Quotation link sent to the customer (no login; long random token).
 $routes->get('quote/(:segment)', 'PublicQuote::show/$1');
+// Customer's 3D roof design link (no login; long random token; ends on its date).
+$routes->get('design/(:segment)', 'PublicDesign::show/$1');
+$routes->get('design/(:segment)/yield', 'PublicDesign::yield/$1');
+$routes->get('design/(:segment)/photo/(:num)', 'PublicDesign::photo/$1/$2');
 // Customer's project status page (no login; long random token).
 $routes->get('track/(:segment)', 'PublicStatus::show/$1');
 $routes->post('track/(:segment)/complaint', 'PublicStatus::complaint/$1');
@@ -172,6 +176,8 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('designs/photos/(:num)/delete', 'RoofDesigns::photoDelete/$1');
     $routes->get('designs/(:num)', 'RoofDesigns::edit/$1');
     $routes->post('designs/(:num)/delete', 'RoofDesigns::delete/$1');
+    $routes->post('designs/(:num)/share', 'RoofDesigns::share/$1');
+    $routes->post('designs/(:num)/unshare', 'RoofDesigns::unshare/$1');
     $routes->get('designs/(:num)/snapshot', 'RoofDesigns::snapshot/$1');
     $routes->get('designs/(:num)/quotation', 'RoofDesigns::quotation/$1');
     $routes->get('quotations/quick', 'QuickQuotes::create');

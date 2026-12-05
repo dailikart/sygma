@@ -1052,6 +1052,34 @@ section "3D full-house view"
 ED=$(curl -s -b "$A" "$B/admin/designs/new"); has "designer has the House & equipment switch" "$ED" 'id="houseOn"'; has "…power flow, labels, LA zone, present" "$ED" 'id="btnPresent"'; has "…house module in the import map" "$ED" '"sygma/house-kit"'
 HK=$(curl -s "$B/assets/js/house-kit.js"); has "house module served" "$HK" "export function buildHouse"; has "…with material cards" "$HK" "Net meter (bi-directional)"
 
+section "3D design: customer link with an end date"
+dpost "$M" admin/designs/save "$(djson 'Share Lead · roof' "$DL" 8 "$PNG")" >/dev/null
+DSH=$(q "select max(id) from roof_designs")
+has "design page offers Share link" "$(curl -s -b "$M" "$B/admin/designs/$DSH")" 'data-bs-target="#shareModal"'
+eq "share link made for 7 days" "$(post "$M" "admin/designs/$DSH" "admin/designs/$DSH/share" -F days=7 | cut -c1-3)" "303"
+TKN=$(q "select share_token from roof_designs where id=$DSH")
+eq "…random 32-character token, ends in 7 days" "$(q "select concat(length(share_token),'|',share_expires_on=date_add(curdate(), interval 7 day)) from roof_designs where id=$DSH")" "32|1"
+PUB=$(curl -s "$B/design/$TKN")
+has "customer opens the link without login" "$PUB" "Solar design for"
+has "…view only (no Save button, viewer mode)" "$PUB" '"viewer":true'
+hasnt "…no Save button" "$PUB" 'id="btnSave"'
+has "…shows the end date" "$PUB" "link valid until"
+eq "…customer opening is counted" "$(q "select share_views from roof_designs where id=$DSH")" "1"
+eq "…and shows on the lead's timeline" "$(q "select count(*) from touchpoints where kind='design_opened' and ref_id=$DSH")" "1"
+curl -s -b "$M" -o /dev/null "$B/design/$TKN"
+eq "…staff checking the link are not counted" "$(q "select share_views from roof_designs where id=$DSH")" "1"
+eq "solar data for the customer's page" "$(curl -s "$B/design/$TKN/yield" | php -r '$y=json_decode(stream_get_contents(STDIN),true); echo count($y["monthly"]??[]);')" "12"
+eq "wrong token: not found" "$(curl -s -o /dev/null -w '%{http_code}' "$B/design/0123456789abcdef0123456789abcdef")" "404"
+post "$M" "admin/designs/$DSH" "admin/designs/$DSH/unshare" >/dev/null
+eq "stop sharing: the link shows 'expired'" "$(curl -s -o /dev/null -w '%{http_code}' "$B/design/$TKN")" "410"
+has "…with the date it ended" "$(curl -s "$B/design/$TKN")" "was valid until"
+eq "…its solar data is closed too" "$(curl -s -o /dev/null -w '%{http_code}' "$B/design/$TKN/yield")" "404"
+post "$M" "admin/designs/$DSH" "admin/designs/$DSH/share" -F days=0 >/dev/null
+eq "share again with no end date: same link works" "$(q "select concat(share_token='$TKN','|',ifnull(share_expires_on,'none')) from roof_designs where id=$DSH")|$(curl -s -o /dev/null -w '%{http_code}' "$B/design/$TKN")" "1|none|200"
+JS=$(curl -s "$B/assets/js/roof-designer.js")
+has "system size places only the panels needed (rounded)" "$JS" "Math.round((kw * 1000) / w)"
+has "free spots can be clicked to move panels" "$JS" "Free spot: click to put a panel here"
+
 section "Map, day route and GPS check-in"
 eq "map opens for the admin" "$(code "$A" admin/map)" "200"
 eq "…and for marketing" "$(code "$M" admin/map)" "200"

@@ -43,12 +43,12 @@ class Features extends BaseConfig
         ],
         'business' => [
             'title' => 'Business', 'users' => 10,
-            'description' => 'Basic plus lead ads, bank loans, e-invoice, status link, completion certificate, full purchase and accounts, Tally, AMC & service, payroll, map.',
-            'off' => ['design', 'automation', 'whatsapp'],
+            'description' => 'Basic plus lead ads, bank loans, status link, completion certificate, purchase orders / returns / supplier payments, AMC & service, map.',
+            'off' => ['design', 'automation', 'whatsapp', 'accounts.full', 'tally', 'payroll', 'invoices.einvoice'],
         ],
         'pro' => [
             'title' => 'Pro', 'users' => null,
-            'description' => 'Everything: automatic messages, WhatsApp inbox and auto-replies, hot-lead alerts, 3D roof design.',
+            'description' => 'Everything: full accounts and Tally, payroll, GST e-invoice, automatic messages, WhatsApp inbox and auto-replies, hot-lead alerts, 3D roof design.',
             'off' => [],
         ],
     ];

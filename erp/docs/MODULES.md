@@ -26,11 +26,11 @@ In the owner panel, **Plan** on a company sets its switches and user limit in on
 | Inventory, purchase bills | ✓ | ✓ | ✓ |
 | Income & expenses | ✓ | ✓ | ✓ |
 | IndiaMART / Facebook / Google lead import | | ✓ | ✓ |
-| Bank-loan tracking, GST e-invoice | | ✓ | ✓ |
+| Bank-loan tracking | | ✓ | ✓ |
 | Customer status link, completion certificate | | ✓ | ✓ |
 | Purchase orders, returns, supplier payments | | ✓ | ✓ |
-| Full accounts (journal, day book, ledgers, trial balance, P&L), Tally | | ✓ | ✓ |
-| AMC & service, payroll, map & routes | | ✓ | ✓ |
+| AMC & service, map & routes | | ✓ | ✓ |
+| Full accounts (journal, day book, ledgers, trial balance, P&L), Tally, payroll, GST e-invoice | | | ✓ |
 | Automatic messages (stage updates, reminders), hot-lead alerts | | | ✓ |
 | WhatsApp inbox and auto-replies, 3D roof design | | | ✓ |
 

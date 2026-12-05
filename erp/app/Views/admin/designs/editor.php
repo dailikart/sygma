@@ -120,8 +120,8 @@ $init = [
 
         <div class="card mb-3"><div class="card-header bg-white fw-semibold py-2"><i class="bi bi-grid-3x3"></i> Panels</div><div class="card-body py-2">
             <div class="row g-2 mb-2">
-                <div class="col-6"><label class="form-label small mb-0 fw-semibold" title="Total system size the customer is taking, e.g. 3 or 5.5. Leave empty to fill the whole roof.">System size kW</label><input id="pTarget" type="number" step="0.1" min="0.3" max="500" placeholder="Fill roof" class="form-control form-control-sm"></div>
-                <div class="col-6 d-flex align-items-end"><div class="small text-muted" id="pTargetNote">Empty = fill the roof</div></div>
+                <div class="col-12"><label class="form-label small mb-0 fw-semibold" for="pTarget" title="Total system size the customer is taking, e.g. 3 or 5.5. Leave empty to fill the whole roof.">System size kW</label><input id="pTarget" type="number" step="0.1" min="0.3" max="500" placeholder="Empty = fill the roof" class="form-control form-control-sm"></div>
+                <div class="col-12"><div class="small text-muted" id="pTargetNote">Empty = fill the roof</div></div>
             </div>
             <label class="form-label small mb-0">Panel</label>
             <select id="pSel" class="form-select form-select-sm mb-2"></select>

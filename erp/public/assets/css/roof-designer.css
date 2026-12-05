@@ -31,7 +31,10 @@
 .rd-month-chart text { font: 9px Inter, system-ui, sans-serif; fill: #64748b; }
 .rd-month-chart rect { fill: #f59e0b; }
 .rd-side .form-label { color: #475569; }
-#obsList .obs-row { display: grid; grid-template-columns: 1fr repeat(3, 52px) 26px; gap: 4px; align-items: center; padding: 4px 0; border-bottom: 1px solid #f1f5f9; }
+#obsList .obs-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 24px; gap: 4px; align-items: center; padding: 4px 0; border-bottom: 1px solid #f1f5f9; }
+#obsList .obs-row > :first-child { grid-column: 1 / -1; font-weight: 500; }          /* name on its own line: fits narrow columns */
+#obsList .obs-row.text-muted > :first-child { display: none; }
+#obsList .obs-row > * { min-width: 0; }
 #obsList .obs-row.sel { background: #eff6ff; }
 #obsList input { padding: 1px 4px; font-size: .78rem; }
 .rd-plan .bg-photo { pointer-events: none; }

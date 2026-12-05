@@ -732,7 +732,7 @@ function drawSunPath() {
     if (R.sunPath) { R.scene.remove(R.sunPath); R.sunPath.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); R.sunPath = null; }
     const chk = $('sunPathChk');
     if (chk && !chk.checked) return;
-    const g = new THREE.Group(), rad = Math.max(10, new THREE.Box3().setFromObject(R.model).getSize(new THREE.Vector3()).length() * 0.6);
+    const g = new THREE.Group(), rad = sunRadius();
     [[5, 0xf97316, 'Jun 21'], [2, 0xfacc15, 'Mar / Sep 21'], [11, 0x3b82f6, 'Dec 21']].forEach(([mo, col]) => {
         const pts = [];
         for (let h = 4; h <= 20; h += 0.25) { const sp = sunPos(mo, h); if (sp.alt > 0) pts.push(R.target.clone().addScaledVector(sunVec3(sp.alt, sp.az), rad)); }
@@ -747,7 +747,8 @@ function drawSunPath() {
     });
     R.sunPath = g; R.scene.add(g);
 }
-function sunRadius() { return Math.max(10, new THREE.Box3().setFromObject(R.model).getSize(new THREE.Vector3()).length() * 0.6); }
+/** Sun path size: just outside the building (not the whole scene with the pole and the hidden lightning zone), so house, shadow and sun fit in one view. */
+function sunRadius() { return Math.max(9, (R.ext || 10) * 1.35); }
 function glowTexture() {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
     const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -767,7 +768,7 @@ function placeSun(sp) {
     const rad = sunRadius(), o = R.sunObj;
     o.visible = sp.alt > -2;
     o.position.copy(R.target).addScaledVector(sunVec3(sp.alt, sp.az), rad);
-    o.scale.setScalar(rad * 0.035);
+    o.scale.setScalar(rad * 0.05);
     const low = Math.max(0, Math.min(1, sp.alt / 25));                    // 0 at sunrise/sunset, 1 by mid-morning
     o.userData.disc.material.color.setRGB(1, 0.72 + 0.26 * low, 0.45 + 0.4 * low);
     o.userData.glow.material.color.setRGB(1, 0.75 + 0.25 * low, 0.55 + 0.45 * low);

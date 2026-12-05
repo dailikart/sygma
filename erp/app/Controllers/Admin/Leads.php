@@ -41,7 +41,8 @@ class Leads extends AdminController
         }
 
         return $this->render('leads/index', [
-            'rows'     => $b->orderBy('next_followup_date IS NULL', '', false)->orderBy('next_followup_date')->orderBy('id', 'DESC')->get()->getResultArray(),
+            // newest first; the follow-ups-due list by follow-up date (oldest due first)
+            'rows'     => ($this->request->getGet('due') ? $b->orderBy('next_followup_date')->orderBy('id', 'DESC') : $b->orderBy('created_at', 'DESC')->orderBy('id', 'DESC'))->get()->getResultArray(),
             'statuses' => config('Workflow')->leadStatuses,
             'staff'    => staff_can('leads.view'),
         ]);

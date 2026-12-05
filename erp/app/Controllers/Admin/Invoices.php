@@ -40,7 +40,7 @@ class Invoices extends AdminController
         [$from, $to] = fy_range();
         $b->where('i.invoice_date >=', $from)->where('i.invoice_date <=', $to);
 
-        $rows = $b->orderBy('i.id', 'DESC')->get()->getResultArray();
+        $rows = $b->orderBy('i.invoice_date', 'DESC')->orderBy('i.id', 'DESC')->get()->getResultArray();
 
         // EB status per invoice, from its project's EB / Net Meter stage.
         $eb = [];

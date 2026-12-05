@@ -16,11 +16,12 @@
 </div>
 <div class="card"><div class="table-responsive">
 <table class="table table-hover table-sm table-bordered table-grid mb-0 align-middle small">
-    <thead><tr><th>Invoice #</th><th>Date</th><th>Customer</th><th class="text-center lh-sm">EB<br>Payment</th><th class="text-center lh-sm">EB<br>Submission</th><th>Type / kW</th><th class="text-end">Amount</th><th class="text-end lh-sm">Meter<br>charges</th><th class="text-end">Paid</th><th class="text-end">Due</th><th>Status</th></tr></thead>
+    <thead><tr><th class="text-muted">S.No</th><th>Invoice #</th><th>Date</th><th>Customer</th><th class="text-center lh-sm">EB<br>Payment</th><th class="text-center lh-sm">EB<br>Submission</th><th>Type / kW</th><th class="text-end">Amount</th><th class="text-end lh-sm">Meter<br>charges</th><th class="text-end">Paid</th><th class="text-end">Due</th><th>Status</th></tr></thead>
     <tbody>
     <?php $yn = static fn ($e, $k) => $e === null ? '<span class="text-muted">—</span>' : ($e[$k] ? '<span class="badge text-bg-success">Yes</span>' : '<span class="badge text-bg-light border">No</span>');
-    $sum = 0; $meter = 0; $paid = 0; $due = 0; foreach ($rows as $r): if ($r['status'] !== 'cancelled') { $sum += $r['total']; $meter += eb_charges_extra($r); $paid += $r['amount_paid']; $due += $r['total'] - $r['amount_paid']; } $e = $eb[$r['id']] ?? null; ?>
+    $sum = 0; $meter = 0; $paid = 0; $due = 0; foreach ($rows as $sn => $r): if ($r['status'] !== 'cancelled') { $sum += $r['total']; $meter += eb_charges_extra($r); $paid += $r['amount_paid']; $due += $r['total'] - $r['amount_paid']; } $e = $eb[$r['id']] ?? null; ?>
         <tr>
+            <td class="text-muted small"><?= $sn + 1 ?></td>
             <td class="text-nowrap"><a href="<?= site_url('admin/invoices/' . $r['id']) ?>"><?= esc($r['invoice_no']) ?></a><div class="small text-muted">by <?= esc(user_name($r['created_by'])) ?></div></td>
             <td class="text-nowrap"><?= fdate($r['invoice_date']) ?></td>
             <td><?= esc($r['customer']) ?></td>
@@ -34,9 +35,9 @@
             <td><?= status_badge($r['status']) ?></td>
         </tr>
     <?php endforeach ?>
-    <?php if (! $rows): ?><tr><td colspan="11" class="text-center text-muted py-4">No invoices in this period.</td></tr><?php endif ?>
+    <?php if (! $rows): ?><tr><td colspan="12" class="text-center text-muted py-4">No invoices in this period.</td></tr><?php endif ?>
     </tbody>
-    <tfoot><tr class="fw-semibold"><td colspan="6" class="text-end">Total (excluding cancelled)</td><td class="text-end"><?= money($sum) ?><?php if ($meter > 0): ?><div class="fw-normal text-muted">Total <?= money($sum + $meter) ?></div><?php endif ?></td><td class="text-end"><?= money($meter) ?></td><td class="text-end"><?= money($paid) ?></td><td class="text-end"><?= money($due) ?></td><td></td></tr></tfoot>
+    <tfoot><tr class="fw-semibold"><td colspan="7" class="text-end">Total (excluding cancelled)</td><td class="text-end"><?= money($sum) ?><?php if ($meter > 0): ?><div class="fw-normal text-muted">Total <?= money($sum + $meter) ?></div><?php endif ?></td><td class="text-end"><?= money($meter) ?></td><td class="text-end"><?= money($paid) ?></td><td class="text-end"><?= money($due) ?></td><td></td></tr></tfoot>
 </table>
 </div></div>
 <?= $this->endSection() ?>

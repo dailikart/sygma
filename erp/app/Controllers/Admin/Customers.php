@@ -18,7 +18,7 @@ class Customers extends AdminController
             $b->groupStart()->like('c.name', $q)->orLike('c.phone', $q)->orLike('c.company', $q)->orLike('c.city', $q)->groupEnd();
         }
 
-        return $this->render('customers/index', ['rows' => $b->orderBy('c.id', 'DESC')->get()->getResultArray()]);
+        return $this->render('customers/index', ['rows' => $b->orderBy('c.created_at', 'DESC')->orderBy('c.id', 'DESC')->get()->getResultArray()]);
     }
 
     public function form($id = null)

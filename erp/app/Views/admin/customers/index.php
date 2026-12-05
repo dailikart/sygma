@@ -11,14 +11,14 @@
 </div>
 <div class="card"><div class="table-responsive">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Name</th><th>Type</th><th>Phone</th><th>City</th><th>GSTIN</th><th>Projects</th><th class="text-end">Balance due</th></tr></thead>
+    <thead><tr><th class="text-muted">S.No</th><th>Name</th><th>Type</th><th>Phone</th><th>City</th><th>GSTIN</th><th>Projects</th><th class="text-end">Balance due</th></tr></thead>
     <tbody>
-    <?php foreach ($rows as $r): ?>
-        <tr><td><a href="<?= site_url('admin/customers/' . $r['id']) ?>"><?= esc($r['name']) ?></a><?= $r['company'] ? '<br><small class="text-muted">' . esc($r['company']) . '</small>' : '' ?></td>
+    <?php foreach ($rows as $sn => $r): ?>
+        <tr><td class="text-muted small"><?= $sn + 1 ?></td><td><a href="<?= site_url('admin/customers/' . $r['id']) ?>"><?= esc($r['name']) ?></a><?= $r['company'] ? '<br><small class="text-muted">' . esc($r['company']) . '</small>' : '' ?></td>
             <td><?= status_badge($r['type']) ?></td><td><?= esc($r['phone'] ?? '') ?></td><td><?= esc($r['city'] ?? '') ?></td><td><?= esc($r['gstin'] ?? '') ?></td>
             <td><?= (int) $r['projects'] ?></td><td class="text-end <?= $r['due'] > 0 ? 'text-danger' : '' ?>"><?= money($r['due']) ?></td></tr>
     <?php endforeach ?>
-    <?php if (! $rows): ?><tr><td colspan="7" class="text-center text-muted py-4">No customers yet.</td></tr><?php endif ?>
+    <?php if (! $rows): ?><tr><td colspan="8" class="text-center text-muted py-4">No customers yet.</td></tr><?php endif ?>
     </tbody>
 </table>
 </div></div>

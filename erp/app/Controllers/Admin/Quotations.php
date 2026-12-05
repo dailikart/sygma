@@ -34,7 +34,7 @@ class Quotations extends AdminController
             $b->groupStart()->like('q.quote_no', $term)->orLike('q.party_name', $term)->orLike('q.party_phone', $term)->groupEnd();
         }
 
-        return $this->render('quotations/index', ['rows' => $b->orderBy('q.id', 'DESC')->get()->getResultArray(), 'from' => $from, 'to' => $to]);
+        return $this->render('quotations/index', ['rows' => $b->orderBy('q.quote_date', 'DESC')->orderBy('q.id', 'DESC')->get()->getResultArray(), 'from' => $from, 'to' => $to]);
     }
 
     public function create()

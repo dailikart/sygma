@@ -207,6 +207,8 @@ post "$M" admin/leads/1 admin/leads/1/followup -F note="Explained PM Surya Ghar 
 post "$M" admin/leads/3 admin/leads/3/followup -F note="Not interested, budget issue" -F status=lost -F next_followup_date= >/dev/null
 eq "follow-ups recorded; lost lead" "$(q "select concat((select count(*) from lead_followups),'/',(select status from leads where id=3))")" "2/lost"
 has "dashboard shows follow-ups due" "$(curl -s -b "$M" "$B/admin/leads?due=1")" "Murugan S"
+LA=$(curl -s -b "$M" "$B/admin/leads?all=1")
+eq "leads list: newest first, numbered" "$(echo "$LA" | grep -o 'Ramesh K\|KMC School\|Murugan S' | tr '\n' ',')|$(echo "$LA" | grep -c '<th class="text-muted">S.No</th>')" "Ramesh K,KMC School,Murugan S,|1"
 # assign leads to any user whose role has lead access, not only the Marketing role
 NF=$(curl -s -b "$M" "$B/admin/leads/new")
 eq "assign list: everyone with lead access (admin, mgr, ravi), not store" "$(for u in admin mgr ravi store1; do echo "$NF" | grep -c ">$u</option>"; done | tr -d '\n')" "1110"
@@ -246,6 +248,8 @@ post "$M" admin/invoices/new admin/invoices -F customer_id=2 -F invoice_date="$D
 has "invoice 2 emailed with PDF" "$(flash "$M" admin/invoices/2)" "Email sent to accounts@kmc.test"
 sleep 1; has "…PDF attachment received" "$(grep -a -o 'name="INV[^"]*"' "$W/smtp.log")" ".pdf"
 # 110000+46000+20000=176000; tax 13200+5520+3600=22320; total 198320
+eq "invoice list: newest first, numbered" "$(curl -s -b "$M" "$B/admin/invoices?from=2000-01-01&to=$D" | grep -o 'admin/invoices/[12]"' | head -2 | tr -d '"\n')" "admin/invoices/2admin/invoices/1"
+eq "customer list numbered" "$(curl -s -b "$M" "$B/admin/customers" | grep -c '<th class="text-muted">S.No</th>')" "1"
 eq "invoice 2 (inter-state, IGST)" "$(q "select concat(gst_type,' ',subtotal+0,' ',tax_total+0,' ',total+0) from invoices where id=2")" "inter 176000 22320 198320"
 has "IGST output ledger posted" "$(q "select group_concat(l.name) from voucher_entries e join ledgers l on l.id=e.ledger_id join vouchers v on v.id=e.voucher_id where v.ref_type='invoice' and v.ref_id=2")" "Output IGST @ 18%"
 eq "loan invoice: 3 disbursements of 50,000 created" "$(q "select concat(finance_mode,'/',loan_bank,'/',(select group_concat(amount order by seq) from loan_tranches where invoice_id=2)) from invoices where id=2")" "loan/SBI Solar Loan/50000,50000,50000"

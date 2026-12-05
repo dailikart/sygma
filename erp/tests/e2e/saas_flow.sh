@@ -139,12 +139,12 @@ BASIC=(); for k in leads quotations invoices projects projects.payment projects.
 r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID" -F name="Moon B Solar" -F domain=moonb.test -F status=trial -F max_users=1 -F plan=Basic "${BASIC[@]}")
 eq "plan saved" "$(q "select plan from saas_companies where id=$BID")" "Basic"
 eq "Basic: income & expenses open, full accounts locked" "$(code "$W/b" "$SB/admin/incomes")|$(c "$W/b" -o /dev/null -w '%{http_code}' "$SB/admin/accounts/day-book")" "200|302"
-has "…note names the plan that has it" "$(get "$W/b" "$SB/admin")" "Full accounts is not in your plan – it comes with the Business plan"
+has "…note names the plan that has it" "$(get "$W/b" "$SB/admin")" "Full accounts is not in your plan – it comes with the Pro plan"
 eq "Basic: purchase bills open, purchase orders locked" "$(code "$W/b" "$SB/admin/purchases")|$(c "$W/b" -o /dev/null -w '%{http_code}' "$SB/admin/purchase-orders")" "200|302"
 BM=$(get "$W/b" "$SB/admin")
 has "admin sees locked items with a lock" "$BM" "admin/plan?f=accounts.full"; has "…also whole modules (payroll)" "$BM" "admin/plan?f=payroll"
 PL=$(get "$W/b" "$SB/admin/plan?f=payroll")
-has "Your Plan page: current plan" "$PL" "Your plan</span>"; has "…the locked feature and its plan" "$PL" "comes with the <strong>Business</strong> plan"
+has "Your Plan page: current plan" "$PL" "Your plan</span>"; has "…the locked feature and its plan" "$PL" "comes with the <strong>Pro</strong> plan"
 has "B2B off: customer type hidden on the lead form" "$(get "$W/b" "$SB/admin/leads/new")" "d-none\"><label class=\"form-label\">Customer type"
 r=$(post "$W/b" "$SB/admin/leads/new" "$SB/admin/leads/save" -F name="Factory Lead" -F phone=9000011122 -F customer_type=b2b -F required_kw=10)
 eq "…a B2B lead posted anyway is saved as B2C" "$(q "select customer_type from t_moonb_leads where phone='9000011122'")" "b2c"

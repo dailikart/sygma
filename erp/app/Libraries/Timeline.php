@@ -71,7 +71,7 @@ class Timeline
                 $t->orWhere('customer_id', $customerId);
             }
             foreach ($t->groupEnd()->orderBy('id', 'DESC')->limit(100)->get()->getResultArray() as $r) {
-                $add($r['created_at'], 'bi-eye', 'opened', (string) $r['detail'], '', $r['kind'] === 'quote_opened' ? 'admin/quotations/' . $r['ref_id'] : 'admin/projects/' . $r['ref_id']);
+                $add($r['created_at'], 'bi-eye', 'opened', (string) $r['detail'], '', $r['kind'] === 'quote_opened' ? 'admin/quotations/' . $r['ref_id'] : ($r['kind'] === 'design_opened' ? 'admin/designs/' . $r['ref_id'] : 'admin/projects/' . $r['ref_id']));
             }
         }
         if (($leadIds || $customerId) && $db->tableExists('checkins')) {

@@ -7,6 +7,7 @@
     <li><strong>On the roof</strong>: add the <em>water tank</em>, <em>staircase room</em> and nearby <em>trees / poles</em> (trees are measured from the ground). Drag them to the right place on the plan and type their size and height.</li>
     <li><strong>Panels</strong>: pick the panel (items with a wattage in their name, e.g. "545W", appear here), orientation, tilt, facing and structure height. The roof is filled automatically, keeping the edge setback and a gap around obstacles. <em>Auto row gap</em> keeps rows from shading each other from 9 AM to 3 PM on the shortest day. Click any panel to remove it (click again to bring it back); <span class="btnname">Re-fill roof</span> starts again.</li>
     <li><strong>System size kW</strong>: type the size the customer is taking (e.g. 3 or 5.5; from a lead it is filled with the lead's required kW). Sygma places only the panels needed: <em>size × 1000 ÷ panel watt</em>, rounded to the nearest panel. With 620 W panels: 3 kW → 4.84 → 5 panels (3.10 kW), 3.6 kW → 6, 5 kW → 8, 5.5 kW → 9. Leave it empty to fill the whole roof. <em>Watt / panel</em> is always the rating of one panel (545, 620, 630…), never the system size.</li>
+    <li><strong>Moving panels</strong>: free spots on the roof show as dashed boxes. Click a panel to take it away and click a free spot to put one there. With a system size the panels go on the sunniest spots first (away from the shadows of the tank, staircase room and trees).</li>
     <li><strong>Units per day / month</strong> under the results = generation per year ÷ 365 and ÷ 12. With a location set it uses real solar data (PVGIS) for that place; without it, the <em>units per kW per day</em> from Settings → Quotation (e.g. 5 units/kW/day → a 5 kW system ≈ 25 units a day ≈ 9,125 a year).</li>
     <li>Open <span class="btnname">3D view</span>: turn and zoom with the mouse or fingers. Choose a month and move the time slider (or <span class="btnname">Play day</span>) to see the shadows move.</li>
     <li>Click <span class="btnname">Run shading analysis</span>. The whole year is checked hour by hour; <em>Shading colours</em> shows each panel from green (no loss) to red (heavy loss).</li>
@@ -64,3 +65,11 @@
     <li>Who can design is set in <span class="path">Administration → Roles &amp; Access</span> (<em>3D roof designs: view / create</em>). Sales and surveyors have it by default.</li>
     <li>The designer works on a phone, so a surveyor can draw the roof on site.</li>
 </ul>
+
+<h4>Send the design to the customer (link with an end date)</h4>
+<ol>
+    <li>Save the design, then click <span class="btnname">Share link</span> at the top.</li>
+    <li>Choose how long the link works (3 to 90 days, or no end date) and click <span class="btnname">Create link</span>.</li>
+    <li><span class="btnname">Copy</span> the link or click <span class="btnname">Send on WhatsApp</span> (it opens WhatsApp with the lead's number and a ready message).</li>
+</ol>
+<p>The customer opens it on the phone without logging in: the 3D house with the panels, <em>Play day</em> with the sun and shadows, the system size and the expected units per day, month and year. They can look but not change anything. The box shows how many times the customer opened it, and the opening appears on the lead's timeline. After the end date the page says the link has expired, with your phone and WhatsApp buttons. <span class="btnname">Set new end date</span> keeps the same link working; <span class="btnname">Stop sharing now</span> ends it at once.</p>

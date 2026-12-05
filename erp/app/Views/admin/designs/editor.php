@@ -1,5 +1,6 @@
-<?= $this->extend('admin/layout') ?>
-<?= $this->section('title') ?><?= $design['id'] ? '3D Design ' . esc($design['design_no']) : 'New 3D roof design' ?><?= $this->endSection() ?>
+<?php $viewer = ! empty($viewer); /* true: the customer's link (view only, no login) */ ?>
+<?= $this->extend($viewer ? 'public/design_layout' : 'admin/layout') ?>
+<?= $this->section('title') ?><?= $viewer ? 'Your solar design ' . esc($design['design_no']) : ($design['id'] ? '3D Design ' . esc($design['design_no']) : 'New 3D roof design') ?><?= $this->endSection() ?>
 <?= $this->section('content') ?>
 <?php
 $init = [
@@ -12,9 +13,14 @@ $init = [
     'data'      => $design['data'] ? json_decode((string) $design['data'], true) : null,
     'panels'    => $panels,
     'canEdit'   => $canEdit,
+    'viewer'    => $viewer,
     'photos'    => $photos,
     'mapsKey'   => $mapsKey,
-    'urls'      => [
+    'urls'      => $viewer ? [
+        'photoUpload' => '', 'save' => '', 'quotation' => null, 'designs' => '',
+        'photoBase'   => site_url('design/' . $token . '/photo/'),
+        'yield'       => site_url('design/' . $token . '/yield'),
+    ] : [
         'photoUpload' => site_url('admin/designs/photos'),
         'photoBase'   => site_url('admin/designs/photos/'),
         'save'      => site_url('admin/designs/save' . ($design['id'] ? '/' . $design['id'] : '')),
@@ -26,7 +32,16 @@ $init = [
 ];
 ?>
 <link rel="stylesheet" href="<?= asset('assets/css/roof-designer.css') ?>">
-<div class="rd-top card card-body py-2 mb-3">
+<?php if ($viewer): ?>
+<div class="card card-body py-2 mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div><div class="fw-semibold fs-5"><i class="bi bi-sun text-warning"></i> Solar design for <?= esc($lead['name'] ?? $design['name']) ?></div>
+            <div class="small text-muted"><?= esc($design['design_no']) ?><?= ! empty($lead['city']) ? ' · ' . esc($lead['city']) : '' ?><?= $design['share_expires_on'] ? ' · link valid until ' . date('d M Y', strtotime($design['share_expires_on'])) : '' ?></div></div>
+        <div class="ms-auto small text-muted">Turn the house with your finger or mouse · press <b>Play day</b> to watch the sun and shadows</div>
+    </div>
+</div>
+<?php endif ?>
+<div class="rd-top card card-body py-2 mb-3<?= $viewer ? ' d-none' : '' ?>">
     <div class="row g-2 align-items-end">
         <div class="col-md-3"><label class="form-label small mb-0">Design name</label>
             <input id="dName" class="form-control form-control-sm" maxlength="150" placeholder="Customer · site" value="<?= esc((string) $design['name']) ?>"></div>
@@ -49,13 +64,14 @@ $init = [
         <span class="ms-auto"></span>
         <?php if ($quotation): ?><a class="btn btn-sm btn-outline-success" href="<?= site_url('admin/quotations/' . $quotation['id']) ?>"><i class="bi bi-file-earmark-text"></i> <?= esc($quotation['quote_no']) ?></a><?php endif ?>
         <?php if (can('quotations.manage') && \App\Libraries\Features::on('quotations')): ?><button type="button" id="btnQuote" class="btn btn-sm btn-success" <?= $design['id'] ? '' : 'disabled title="Save the design first"' ?>><i class="bi bi-file-earmark-plus"></i> Create quotation from design</button><?php endif ?>
+        <?php if (! $viewer && $design['id'] && $canEdit): ?><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#shareModal"><i class="bi bi-share"></i> Share link<?= ! empty($design['share_token']) && (! $design['share_expires_on'] || $design['share_expires_on'] >= date('Y-m-d')) ? ' <span class="badge text-bg-success">on</span>' : '' ?></button><?php endif ?>
         <?php if ($design['id'] && $canEdit): ?><form method="post" action="<?= site_url('admin/designs/' . $design['id'] . '/delete') ?>" class="d-inline"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger" data-confirm="Delete this design?"><i class="bi bi-trash"></i></button></form><?php endif ?>
     </div>
 </div>
 
-<div class="row g-3">
+<div class="row g-3<?= $viewer ? ' rd-viewer' : '' ?>">
     <!-- ===================== settings ===================== -->
-    <div class="col-lg-3 rd-side">
+    <div class="col-lg-3 rd-side<?= $viewer ? ' d-none' : '' ?>">
         <div class="card mb-3"><div class="card-header bg-white fw-semibold py-2"><i class="bi bi-house"></i> Roof</div><div class="card-body py-2">
             <div class="row g-2">
                 <div class="col-6"><label class="form-label small mb-0">Building height (m)</label><input id="rH" type="number" step="0.1" min="2" max="60" class="form-control form-control-sm"></div>
@@ -140,12 +156,12 @@ $init = [
                 <div class="col-6"><label class="form-label small mb-0">Row gap m</label><input id="pGap" type="number" step="0.05" min="0" class="form-control form-control-sm"></div>
                 <div class="col-6 d-flex align-items-end"><button id="btnRefill" class="btn btn-sm btn-outline-primary w-100" type="button"><i class="bi bi-magic"></i> Re-fill roof</button></div>
             </div>
-            <div class="form-text">Click a panel on the plan to remove or restore it. With a system size, only that many panels are placed: panels = size × 1000 ÷ watt, rounded to the nearest (e.g. 3 kW ÷ 620 W = 4.8 → 5 panels).</div>
+            <div class="form-text">Click a panel on the plan to take it away; click a free (dashed) spot to put a panel there – that is how you move panels. With a system size, only that many panels are placed, on the sunniest spots: panels = size × 1000 ÷ watt, rounded to the nearest (e.g. 3 kW ÷ 620 W = 4.8 → 5 panels).</div>
         </div></div>
     </div>
 
     <!-- ===================== plan / 3D ===================== -->
-    <div class="col-lg-6">
+    <div class="col-lg-6 rd-view-col">
         <div class="card">
             <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
                 <ul class="nav nav-pills nav-sm">
@@ -180,14 +196,13 @@ $init = [
                     <span class="small text-muted"><span style="color:#f97316">━</span> 21 Jun <span style="color:#eab308">━</span> 21 Mar/Sep <span style="color:#3b82f6">━</span> 21 Dec</span>
                 </div>
                 <div class="small text-muted mt-1" id="facingCompare"></div>
-                </div>
             </div>
         </div>
     </div>
 
     <!-- ===================== results ===================== -->
-    <div class="col-lg-3">
-        <div class="card mb-3"><div class="card-header bg-white fw-semibold py-2"><i class="bi bi-lightning-charge"></i> Results</div><div class="card-body py-2">
+    <div class="col-lg-3 rd-res-col">
+        <div class="card mb-3"><div class="card-header bg-white fw-semibold py-2"><i class="bi bi-lightning-charge"></i> <?= $viewer ? 'Your system' : 'Results' ?></div><div class="card-body py-2">
             <div class="rd-kpis">
                 <div><small>Panels</small><b id="resPanels">0</b></div>
                 <div><small>System size</small><b id="resKw">0 kW</b></div>
@@ -197,11 +212,22 @@ $init = [
             <div class="small mt-1" id="resPerDay"></div>
             <div class="small text-muted mt-2" id="resYield"></div>
             <div id="resMonthly" class="mt-2"></div>
-            <button id="btnSimulate" type="button" class="btn btn-sm btn-outline-warning w-100 mt-2"><i class="bi bi-brightness-high"></i> Run shading analysis</button>
+            <button id="btnSimulate" type="button" class="btn btn-sm btn-outline-warning w-100 mt-2<?= $viewer ? ' d-none' : '' ?>"><i class="bi bi-brightness-high"></i> Run shading analysis</button>
             <div class="progress mt-2" style="height:6px" hidden id="simProgWrap"><div class="progress-bar bg-warning" id="simProg" style="width:0%"></div></div>
             <div class="form-text" id="simNote">Year-round sun path: shadows from tanks, rooms, trees, the parapet and other rows.</div>
         </div></div>
+        <?php if ($viewer): ?>
         <div class="card"><div class="card-body py-2 small text-muted">
+            <b class="text-body">What you see</b>
+            <ul class="ps-3 mb-0">
+                <li>Your roof with the solar panels, the inverter and the meter on the wall, the earthing and the lightning arrester.</li>
+                <li>Click any part to read what it does.</li>
+                <li>Change the month and the time, or press <b>Play day</b>: the sun moves and the shadows follow.</li>
+                <li>Generation is an estimate from solar data for your location.</li>
+            </ul>
+        </div></div>
+        <?php endif ?>
+        <div class="card<?= $viewer ? ' d-none' : '' ?>"><div class="card-body py-2 small text-muted">
             <b class="text-body">How to use</b>
             <ol class="ps-3 mb-0">
                 <li>Set the site location (or tap <i class="bi bi-geo-alt"></i> on the roof).</li>
@@ -225,6 +251,48 @@ $init = [
     <div class="modal-footer py-2"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button><button type="button" id="mapUse" class="btn btn-primary btn-sm"><i class="bi bi-check2"></i> Use this spot</button></div>
 </div></div></div>
 
+<?php if (! $viewer && $design['id'] && $canEdit):
+    $shareUrl = ! empty($design['share_token']) ? site_url('design/' . $design['share_token']) : '';
+    $shareOn  = $shareUrl && (! $design['share_expires_on'] || $design['share_expires_on'] >= date('Y-m-d'));
+    $waPhone  = preg_replace('/\D/', '', (string) ($lead['phone'] ?? '')); $waPhone = strlen($waPhone) === 10 ? '91' . $waPhone : $waPhone;
+    $waText   = 'Dear ' . ($lead['name'] ?? 'Sir/Madam') . ', here is the 3D design of your solar system from ' . setting('Solar.companyName') . ': ' . $shareUrl
+        . ($design['share_expires_on'] ? ' (valid until ' . date('d M Y', strtotime($design['share_expires_on'])) . ')' : '');
+?>
+<div class="modal fade" id="shareModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header py-2"><h5 class="modal-title h6"><i class="bi bi-share"></i> Share the 3D design with the customer</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+        <?php if ($shareUrl): ?>
+            <div class="alert <?= $shareOn ? 'alert-success' : 'alert-warning' ?> py-2 small">
+                <?= $shareOn ? 'Link is on' : 'Link expired' ?><?= $design['share_expires_on'] ? ($shareOn ? ' – works until ' : ' on ') . '<b>' . date('d M Y', strtotime($design['share_expires_on'])) . '</b>' : ' – no end date' ?>.
+                Opened <?= (int) $design['share_views'] ?> time(s)<?= $design['share_viewed_at'] ? ', last ' . date('d M Y H:i', strtotime($design['share_viewed_at'])) : '' ?>.
+            </div>
+            <?php if ($shareOn): ?>
+            <div class="input-group input-group-sm mb-2">
+                <input class="form-control font-monospace" id="shareUrl" readonly value="<?= esc($shareUrl) ?>" onclick="this.select()">
+                <button class="btn btn-outline-secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('shareUrl').value);this.textContent='Copied'">Copy</button>
+                <a class="btn btn-outline-secondary" href="<?= esc($shareUrl) ?>" target="_blank" rel="noopener" title="Open as the customer sees it"><i class="bi bi-box-arrow-up-right"></i></a>
+            </div>
+            <a class="btn btn-success btn-sm mb-3" target="_blank" rel="noopener" href="https://wa.me/<?= esc($waPhone) ?>?text=<?= rawurlencode($waText) ?>"><i class="bi bi-whatsapp"></i> Send on WhatsApp<?= $waPhone ? ' to ' . esc($lead['name'] ?? '') : '' ?></a>
+            <?php endif ?>
+        <?php else: ?>
+            <p class="small text-muted">Make a link the customer can open on the phone without logging in: the 3D house with the panels, the sun moving over the day and the expected generation. They can look but not change anything. The link stops working after the date you choose.</p>
+        <?php endif ?>
+        <form method="post" action="<?= site_url('admin/designs/' . $design['id'] . '/share') ?>" class="d-flex flex-wrap gap-2 align-items-end">
+            <?= csrf_field() ?>
+            <div><label class="form-label small mb-0">Link works for</label>
+                <select name="days" class="form-select form-select-sm">
+                    <?php foreach ([3 => '3 days', 7 => '7 days', 15 => '15 days', 30 => '30 days', 60 => '60 days', 90 => '90 days', 0 => 'No end date'] as $v => $t): ?><option value="<?= $v ?>" <?= $v === 15 ? 'selected' : '' ?>><?= $t ?></option><?php endforeach ?>
+                </select></div>
+            <button class="btn btn-primary btn-sm"><i class="bi bi-link-45deg"></i> <?= $shareUrl ? 'Set new end date' : 'Create link' ?></button>
+        </form>
+        <?php if ($shareOn): ?>
+        <form method="post" action="<?= site_url('admin/designs/' . $design['id'] . '/unshare') ?>" class="mt-2"><?= csrf_field() ?>
+            <button class="btn btn-link btn-sm text-danger p-0" data-confirm="Stop the link? The customer will see 'link expired'."><i class="bi bi-x-circle"></i> Stop sharing now</button></form>
+        <?php endif ?>
+        <div class="form-text">Save the design first: the customer sees the last saved version.</div>
+    </div>
+</div></div></div>
+<?php endif ?>
 <script type="application/json" id="rd-init"><?= json_encode($init, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
 <script type="importmap">{"imports": {"three": "<?= base_url('assets/vendor/three/three.module.min.js') ?>", "three/addons/OrbitControls.js": "<?= base_url('assets/vendor/three/OrbitControls.js') ?>", "sygma/house-kit": "<?= asset('assets/js/house-kit.js') ?>"}}</script>
 <script type="module" src="<?= asset('assets/js/roof-designer.js') ?>"></script>

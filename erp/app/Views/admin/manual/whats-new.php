@@ -1,7 +1,9 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
-<h4><i class="bi bi-house"></i> 3D roof design: real-looking house and a moving sun</h4>
+<h4><i class="bi bi-house"></i> 3D roof design: customer link, moving panels, real-looking house and a moving sun</h4>
 <ul>
+    <li><span class="btnname">Share link</span> on a design: a link for the customer with an end date (3–90 days); they see the 3D house and Play day on the phone, view only. You see how often they opened it. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+    <li>Move panels: click a panel to take it away, click a dashed free spot to put one there.</li>
     <li><strong>System size kW</strong> in the designer: type 3, 5.5… and only the needed panels are placed (size × 1000 ÷ panel watt, rounded: 3 kW with 620 W = 5 panels). Results also show units per day and per month.</li>
     <li>The 3D house now has painted walls, window frames with sunshades, a plinth with entrance steps, a front path, shrubs and a grass lawn.</li>
     <li>The sun is drawn in the sky on its path and moves when you drag the time or press <span class="btnname">Play day</span>; the sky turns orange at sunrise and sunset and the shadows move with it. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>

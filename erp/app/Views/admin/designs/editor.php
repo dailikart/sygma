@@ -6,6 +6,7 @@ $init = [
     'id'        => $design['id'],
     'name'      => $design['name'] ?? '',
     'lead_id'   => $design['lead_id'] ?? null,
+    'lead_kw'   => $lead && (float) ($lead['required_kw'] ?? 0) > 0 ? (float) $lead['required_kw'] : null,
     'latitude'  => $design['latitude'] !== null ? (float) $design['latitude'] : null,
     'longitude' => $design['longitude'] !== null ? (float) $design['longitude'] : null,
     'data'      => $design['data'] ? json_decode((string) $design['data'], true) : null,
@@ -118,10 +119,14 @@ $init = [
         </div></div>
 
         <div class="card mb-3"><div class="card-header bg-white fw-semibold py-2"><i class="bi bi-grid-3x3"></i> Panels</div><div class="card-body py-2">
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small mb-0 fw-semibold" title="Total system size the customer is taking, e.g. 3 or 5.5. Leave empty to fill the whole roof.">System size kW</label><input id="pTarget" type="number" step="0.1" min="0.3" max="500" placeholder="Fill roof" class="form-control form-control-sm"></div>
+                <div class="col-6 d-flex align-items-end"><div class="small text-muted" id="pTargetNote">Empty = fill the roof</div></div>
+            </div>
             <label class="form-label small mb-0">Panel</label>
             <select id="pSel" class="form-select form-select-sm mb-2"></select>
             <div class="row g-2">
-                <div class="col-4"><label class="form-label small mb-0">Watt</label><input id="pWatt" type="number" min="50" max="1000" class="form-control form-control-sm"></div>
+                <div class="col-4"><label class="form-label small mb-0" title="Rating of ONE panel in watts, e.g. 545 or 630 – not the system size">Watt / panel</label><input id="pWatt" type="number" min="50" max="1000" placeholder="e.g. 630" class="form-control form-control-sm"></div>
                 <div class="col-4"><label class="form-label small mb-0">Length m</label><input id="pLen" type="number" step="0.001" class="form-control form-control-sm"></div>
                 <div class="col-4"><label class="form-label small mb-0">Width m</label><input id="pWid" type="number" step="0.001" class="form-control form-control-sm"></div>
                 <div class="col-6"><label class="form-label small mb-0">Orientation</label><select id="pOrient" class="form-select form-select-sm"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
@@ -135,7 +140,7 @@ $init = [
                 <div class="col-6"><label class="form-label small mb-0">Row gap m</label><input id="pGap" type="number" step="0.05" min="0" class="form-control form-control-sm"></div>
                 <div class="col-6 d-flex align-items-end"><button id="btnRefill" class="btn btn-sm btn-outline-primary w-100" type="button"><i class="bi bi-magic"></i> Re-fill roof</button></div>
             </div>
-            <div class="form-text">Click a panel on the plan to remove or restore it.</div>
+            <div class="form-text">Click a panel on the plan to remove or restore it. With a system size, only that many panels are placed: panels = size × 1000 ÷ watt, rounded to the nearest (e.g. 3 kW ÷ 620 W = 4.8 → 5 panels).</div>
         </div></div>
     </div>
 
@@ -189,6 +194,7 @@ $init = [
                 <div><small>Shading loss</small><b id="resLoss">—</b></div>
                 <div><small>Generation / year</small><b id="resKwh">—</b></div>
             </div>
+            <div class="small mt-1" id="resPerDay"></div>
             <div class="small text-muted mt-2" id="resYield"></div>
             <div id="resMonthly" class="mt-2"></div>
             <button id="btnSimulate" type="button" class="btn btn-sm btn-outline-warning w-100 mt-2"><i class="bi bi-brightness-high"></i> Run shading analysis</button>

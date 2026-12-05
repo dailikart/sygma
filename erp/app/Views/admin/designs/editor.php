@@ -121,7 +121,7 @@ $init = [
             <label class="form-label small mb-0">Panel</label>
             <select id="pSel" class="form-select form-select-sm mb-2"></select>
             <div class="row g-2">
-                <div class="col-4"><label class="form-label small mb-0">Watt</label><input id="pWatt" type="number" min="50" max="1000" class="form-control form-control-sm"></div>
+                <div class="col-4"><label class="form-label small mb-0" title="Rating of ONE panel in watts, e.g. 545 or 630 – not the system size">Watt / panel</label><input id="pWatt" type="number" min="50" max="1000" placeholder="e.g. 630" class="form-control form-control-sm"></div>
                 <div class="col-4"><label class="form-label small mb-0">Length m</label><input id="pLen" type="number" step="0.001" class="form-control form-control-sm"></div>
                 <div class="col-4"><label class="form-label small mb-0">Width m</label><input id="pWid" type="number" step="0.001" class="form-control form-control-sm"></div>
                 <div class="col-6"><label class="form-label small mb-0">Orientation</label><select id="pOrient" class="form-select form-select-sm"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>

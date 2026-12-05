@@ -406,10 +406,16 @@ sel.addEventListener('change', () => {
     if (o && o.dataset.watt) { S.p.watt = +o.dataset.watt; [S.p.len, S.p.wid] = dimsForWatt(S.p.watt); $('pWatt').value = S.p.watt; $('pLen').value = S.p.len; $('pWid').value = S.p.wid; }
     changed({ geometry: true });
 });
-const num = (id, fn) => $(id).addEventListener('change', () => { const v = parseFloat($(id).value); if (Number.isFinite(v)) { fn(v); changed({ geometry: true }); } });
+const num = (id, fn) => $(id).addEventListener('change', () => { const v = parseFloat($(id).value); if (Number.isFinite(v) && fn(v) !== false) changed({ geometry: true }); });
 num('rH', (v) => { S.roof.h = Math.max(2, v); });
 num('rPar', (v) => { S.roof.parapet = Math.max(0, v); });
-num('pWatt', (v) => { S.p.watt = v; });
+num('pWatt', (v) => {
+    if (v < 50 || v > 1000) { // someone typed the system size (e.g. 5 for 5 kW) instead of one panel's watts
+        alert('Watt is the rating of ONE panel, for example 545 or 630 – not the system size.\n\nThe system size is worked out for you: panels × watt ÷ 1000 (e.g. 30 × 630 W = 18.9 kW). To make a smaller system, remove panels on the plan or draw a smaller area.');
+        $('pWatt').value = S.p.watt; return false;
+    }
+    S.p.watt = v;
+});
 num('pLen', (v) => { S.p.len = Math.max(0.5, v); });
 num('pWid', (v) => { S.p.wid = Math.max(0.5, v); });
 num('pTilt', (v) => { S.p.tilt = Math.max(0, Math.min(60, v)); fetchYield(); facingCompare(); });

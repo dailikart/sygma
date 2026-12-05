@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import { buildHouse, cards as houseCards } from 'sygma/house-kit';
+import { buildHouse, cards as houseCards, grassTexture, plasterTexture, concreteTexture, skyTexture } from 'sygma/house-kit';
 
 const INIT = JSON.parse(document.getElementById('rd-init').textContent);
 const $ = (id) => document.getElementById(id);
@@ -457,11 +457,11 @@ let playTimer = null;
 $('btnPlay').addEventListener('click', () => {
     if (playTimer) { clearInterval(playTimer); playTimer = null; $('btnPlay').innerHTML = '<i class="bi bi-play-fill"></i> Play day'; return; }
     $('btnPlay').innerHTML = '<i class="bi bi-pause-fill"></i> Pause';
-    S.sun.hour = 6;
-    playTimer = setInterval(() => {
-        S.sun.hour = +S.sun.hour + 0.25; if (S.sun.hour > 18) S.sun.hour = 6;
-        $('sunHour').value = S.sun.hour; sunLabel(); renderPlan(); updateSun();
-    }, 120);
+    if (+S.sun.hour >= 18.4) S.sun.hour = 5.6;
+    playTimer = setInterval(() => {                       // smooth: sunrise to sunset in about 15 seconds
+        S.sun.hour = +S.sun.hour + 0.05; if (S.sun.hour > 18.6) S.sun.hour = 5.6;
+        $('sunHour').value = S.sun.hour; sunLabel(); if (!$('view3d') || $('view3d').hidden) renderPlan(); updateSun();
+    }, 60);
 });
 
 // ------------------------------------------------------------------ change handling
@@ -527,20 +527,23 @@ function init3d() {
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     box.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdbeafe);
+    scene.background = skyTexture();
+    scene.fog = new THREE.Fog(0xe3edf5, 140, 520);
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 2000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = false; controls.maxPolarAngle = Math.PI * 0.49;
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7b, 1.1));
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x8a8468, 1.15); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, 2.4);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
     scene.add(sun); scene.add(sun.target);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0xb7c4a1, roughness: 1 }));
+    const grass = grassTexture(); grass.repeat.set(300, 300);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
     const model = new THREE.Group(); scene.add(model);
-    R = { renderer, scene, camera, controls, sun, model, casters: [], panelMeshes: new Map(), target: new THREE.Vector3(), box };
+    R = { renderer, scene, camera, controls, sun, hemi, model, casters: [], panelMeshes: new Map(), target: new THREE.Vector3(), box };
     controls.addEventListener('change', render3d);
     new ResizeObserver(resize3d).observe(box);
     pickSetup();
@@ -553,11 +556,15 @@ function resize3d() {
     R.renderer.setSize(w, h, false); R.camera.aspect = w / h; R.camera.updateProjectionMatrix(); render3d();
 }
 function render3d() { if (R) R.renderer.render(R.scene, R.camera); }
+/** Wall and roof UVs are in metres: repeat 0.5 = one texture tile every 2 m. */
+function rep(t, r) { const c = t.clone(); c.repeat.set(r, r); c.needsUpdate = true; return c; }
 const MAT = {
-    wall: new THREE.MeshStandardMaterial({ color: 0xe7e2d6, roughness: 0.95 }),
-    top: new THREE.MeshStandardMaterial({ color: 0xd9d3c4, roughness: 0.95 }),
-    parapet: new THREE.MeshStandardMaterial({ color: 0xdcd5c7, roughness: 0.9 }),
-    room: new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.9 }),
+    wall: new THREE.MeshStandardMaterial({ map: rep(plasterTexture(), 0.5), roughness: 0.92 }),
+    top: new THREE.MeshStandardMaterial({ map: rep(concreteTexture(), 0.35), roughness: 0.95 }),
+    parapet: new THREE.MeshStandardMaterial({ color: 0xf3ecdd, roughness: 0.9 }),
+    room: new THREE.MeshStandardMaterial({ map: rep(plasterTexture(), 0.5), roughness: 0.92 }),
+    plinth: new THREE.MeshStandardMaterial({ color: 0x8b8378, roughness: 0.95 }),
+    coping: new THREE.MeshStandardMaterial({ color: 0xd8cfbd, roughness: 0.85 }),
     tank: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }),
     trunk: new THREE.MeshStandardMaterial({ color: 0x7c5a3a, roughness: 1 }),
     leaf: new THREE.MeshStandardMaterial({ color: 0x3f7d3a, roughness: 1 }),
@@ -609,8 +616,19 @@ function build3d() {
             m.position.copy(v3((q[0] + n[0]) / 2 + (out[0] * thk) / 2, (q[1] + n[1]) / 2 + (out[1] * thk) / 2, H + par / 2));
             m.rotation.y = Math.atan2(dy, dx);
             m.castShadow = true; m.receiveShadow = true; model.add(m); R.casters.push(m);
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(L + thk + 0.1, 0.06, thk + 0.1), MAT.coping); // coping on top
+            cap.position.copy(m.position); cap.position.y = H + par + 0.03; cap.rotation.y = m.rotation.y; cap.castShadow = true; model.add(cap);
         });
     }
+    // plinth: darker base band round the building
+    ccw.forEach((q, i) => {
+        const n = ccw[(i + 1) % ccw.length], dx = n[0] - q[0], dy = n[1] - q[1], L = Math.hypot(dx, dy);
+        if (L < 0.05) return;
+        const out = [dy / L, -dx / L];
+        const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 0.45, 0.05), MAT.plinth);
+        m.position.copy(v3((q[0] + n[0]) / 2 + out[0] * 0.025, (q[1] + n[1]) / 2 + out[1] * 0.025, 0.225));
+        m.rotation.y = Math.atan2(dy, dx); m.receiveShadow = true; model.add(m);
+    });
     // obstacles
     S.obs.forEach((o) => {
         let m;
@@ -686,8 +704,6 @@ function drawSunPath() {
         if (pts.length > 1) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: col, linewidth: 2 })));
         for (let h = 6; h <= 18; h += 3) { const sp = sunPos(mo, h); if (sp.alt > 0) { const d = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.012, 10, 8), new THREE.MeshBasicMaterial({ color: col })); d.position.copy(R.target).addScaledVector(sunVec3(sp.alt, sp.az), rad); g.add(d); } }
     });
-    const sp = sunPos(+S.sun.month, +S.sun.hour);
-    if (sp.alt > 0) { const m = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.03, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd34d })); m.position.copy(R.target).addScaledVector(sunVec3(sp.alt, sp.az), rad); g.add(m); }
     // N/E/S/W letters on the ground
     [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, az]) => {
         const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = t === 'N' ? '#dc2626' : '#334155'; x.font = 'bold 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 32, 34);
@@ -695,6 +711,42 @@ function drawSunPath() {
         s.position.copy(R.target).addScaledVector(sunVec3(0, az), rad + 2); s.position.y = 0.6; g.add(s);
     });
     R.sunPath = g; R.scene.add(g);
+}
+function sunRadius() { return Math.max(10, new THREE.Box3().setFromObject(R.model).getSize(new THREE.Vector3()).length() * 0.6); }
+function glowTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,240,1)'); gr.addColorStop(0.18, 'rgba(255,240,170,0.95)'); gr.addColorStop(0.4, 'rgba(255,200,90,0.35)'); gr.addColorStop(1, 'rgba(255,170,60,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+/** The sun itself: a bright disc with a soft glow, on its path in the sky for the chosen month and time. */
+function placeSun(sp) {
+    if (!R.sunObj) {
+        const g = new THREE.Group();
+        const disc = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff6d5, fog: false, toneMapped: false }));
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, transparent: true }));
+        glow.scale.set(9, 9, 1); g.add(glow); g.add(disc); g.userData.glow = glow; g.userData.disc = disc;
+        R.sunObj = g; R.scene.add(g);
+    }
+    const rad = sunRadius(), o = R.sunObj;
+    o.visible = sp.alt > -2;
+    o.position.copy(R.target).addScaledVector(sunVec3(sp.alt, sp.az), rad);
+    o.scale.setScalar(rad * 0.035);
+    const low = Math.max(0, Math.min(1, sp.alt / 25));                    // 0 at sunrise/sunset, 1 by mid-morning
+    o.userData.disc.material.color.setRGB(1, 0.72 + 0.26 * low, 0.45 + 0.4 * low);
+    o.userData.glow.material.color.setRGB(1, 0.75 + 0.25 * low, 0.55 + 0.45 * low);
+}
+/** Sky and light colour follow the sun: warm at sunrise and sunset, blue at midday, dusk below the horizon. */
+const SKY = { day: [[0.36, 0.61, 0.88], [0.66, 0.80, 0.94], [0.91, 0.95, 0.97]], dawn: [[0.33, 0.45, 0.72], [0.93, 0.66, 0.48], [1.0, 0.82, 0.58]], night: [[0.06, 0.09, 0.2], [0.16, 0.2, 0.34], [0.3, 0.3, 0.4]] };
+function skyFor(alt) {
+    const mix = (a, b, t) => a.map((c, i) => c.map((v, j) => v + (b[i][j] - v) * t));
+    const cols = alt <= 0 ? mix(SKY.dawn, SKY.night, Math.min(1, -alt / 8)) : mix(SKY.dawn, SKY.day, Math.min(1, alt / 20));
+    if (!R.skyCanvas) { R.skyCanvas = document.createElement('canvas'); R.skyCanvas.width = 4; R.skyCanvas.height = 256; R.skyTex = new THREE.CanvasTexture(R.skyCanvas); R.skyTex.colorSpace = THREE.SRGBColorSpace; R.scene.background = R.skyTex; }
+    const x = R.skyCanvas.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256), css = (c) => `rgb(${c.map((v) => Math.round(v * 255)).join(',')})`;
+    gr.addColorStop(0, css(cols[0])); gr.addColorStop(0.55, css(cols[1])); gr.addColorStop(1, css(cols[2]));
+    x.fillStyle = gr; x.fillRect(0, 0, 4, 256); R.skyTex.needsUpdate = true;
+    R.scene.fog.color.setRGB(cols[2][0], cols[2][1], cols[2][2], THREE.SRGBColorSpace);
 }
 /** Relative yearly sunlight on the panels for each facing at the chosen tilt (simple clear-sky model, 100% = best). */
 function facingCompare() {
@@ -714,7 +766,11 @@ function updateSun() {
     const dir = sunVec3(Math.max(sp.alt, 0.5), sp.az);
     R.sun.position.copy(R.target).addScaledVector(dir, 150);
     R.sun.target.position.copy(R.target);
-    R.sun.intensity = sp.alt > 0 ? 2.4 : 0.05;
+    const low = Math.max(0, Math.min(1, sp.alt / 25));
+    R.sun.intensity = sp.alt > 0 ? 1.2 + 1.2 * low : 0.05;
+    R.sun.color.setRGB(1, 0.78 + 0.18 * low, 0.6 + 0.28 * low);
+    if (R.hemi) R.hemi.intensity = sp.alt > 0 ? 0.85 + 0.3 * low : 0.4;
+    placeSun(sp); skyFor(sp.alt);
     flowInfo();
     render3d();
 }

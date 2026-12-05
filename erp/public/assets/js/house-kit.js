@@ -12,13 +12,92 @@ import * as THREE from 'three';
 
 const v3 = (x, y, h) => new THREE.Vector3(x, h, -y);
 
+/* ---------- procedural textures (drawn once on a canvas, no image files) ---------- */
+const TEX = {};
+function canvasTex(key, size, draw, repeat) {
+    if (TEX[key]) return TEX[key];
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    draw(c.getContext('2d'), size);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    if (repeat) t.repeat.set(repeat, repeat);
+    return (TEX[key] = t);
+}
+function speckle(x, n, size, cols, rMin, rMax) {
+    for (let i = 0; i < n; i++) {
+        x.fillStyle = cols[(Math.random() * cols.length) | 0];
+        const r = rMin + Math.random() * (rMax - rMin);
+        x.fillRect(Math.random() * size, Math.random() * size, r, r);
+    }
+}
+/** Lawn: base green with thousands of short blades in lighter and darker greens. */
+export function grassTexture() {
+    return canvasTex('grass', 512, (x, n) => {
+        x.fillStyle = '#5f8a3a'; x.fillRect(0, 0, n, n);
+        for (let i = 0; i < 60; i++) { // soft patches
+            x.fillStyle = Math.random() < 0.5 ? 'rgba(80,120,45,0.18)' : 'rgba(120,150,60,0.16)';
+            const cx = Math.random() * n, cy = Math.random() * n, r = 20 + Math.random() * 60;
+            for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { x.beginPath(); x.arc(cx + ox, cy + oy, r, 0, 7); x.fill(); } // wraps: tiles seamlessly
+        }
+        const cols = ['#4f7a2e', '#6e9b42', '#83ad4f', '#3f6a25', '#76a046', '#93b85a'];
+        x.lineWidth = 1.2;
+        for (let i = 0; i < 9000; i++) {
+            const px = Math.random() * n, py = Math.random() * n, h = 3 + Math.random() * 6, lean = (Math.random() - 0.5) * 3;
+            x.strokeStyle = cols[(Math.random() * cols.length) | 0];
+            x.beginPath(); x.moveTo(px, py); x.lineTo(px + lean, py - h); x.stroke();
+        }
+    });
+}
+/** Painted cement plaster: light warm paint with fine grain. */
+export function plasterTexture() {
+    return canvasTex('plaster', 256, (x, n) => {
+        x.fillStyle = '#efe6d2'; x.fillRect(0, 0, n, n);
+        speckle(x, 5000, n, ['rgba(0,0,0,0.035)', 'rgba(255,255,255,0.08)', 'rgba(120,100,70,0.04)'], 1, 2.5);
+    });
+}
+/** Roof terrace: concrete / weathering-tile grey with grain. */
+export function concreteTexture() {
+    return canvasTex('concrete', 256, (x, n) => {
+        x.fillStyle = '#c9c4ba'; x.fillRect(0, 0, n, n);
+        speckle(x, 6000, n, ['rgba(0,0,0,0.06)', 'rgba(255,255,255,0.08)', 'rgba(90,80,60,0.05)'], 1, 3);
+    });
+}
+/** Paving stones for the apron around the house and the front path. */
+export function paverTexture() {
+    return canvasTex('paver', 256, (x, n) => {
+        x.fillStyle = '#b9b2a6'; x.fillRect(0, 0, n, n);
+        const t = n / 4;
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+            const v = 175 + ((Math.random() * 22) | 0);
+            x.fillStyle = `rgb(${v},${v - 6},${v - 16})`; x.fillRect(i * t + 2, j * t + 2, t - 4, t - 4);
+        }
+        speckle(x, 2500, n, ['rgba(0,0,0,0.06)', 'rgba(255,255,255,0.06)'], 1, 2);
+    });
+}
+/** Sky: deep blue at the top fading to a hazy horizon. */
+export function skyTexture() {
+    const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+    const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#5b9be0'); g.addColorStop(0.55, '#a9cdf0'); g.addColorStop(1, '#e8f1f8');
+    x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 const M = {
+    frame: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 }),
+    chajja: new THREE.MeshStandardMaterial({ color: 0xe3dccb, roughness: 0.9 }),
+    step: new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 }),
+    bush: new THREE.MeshStandardMaterial({ color: 0x3d7a33, roughness: 1 }),
+    bush2: new THREE.MeshStandardMaterial({ color: 0x4f8f3c, roughness: 1 }),
+    flower: new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.8 }),
+    flower2: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.8 }),
+    pot: new THREE.MeshStandardMaterial({ color: 0xb4532a, roughness: 0.9 }),
     box: new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.5, metalness: 0.1 }),
     inverter: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, metalness: 0.15 }),
     screen: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, emissive: 0x0ea5e9, emissiveIntensity: 0.25 }),
     meter: new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.5 }),
-    door: new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.8 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.15, metalness: 0.4 }),
+    door: new THREE.MeshStandardMaterial({ color: 0x6b3a1e, roughness: 0.55 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x3b5470, roughness: 0.08, metalness: 0.6, envMapIntensity: 1 }),
     sill: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.8 }),
     band: new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: 0.9 }),
     dc: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 }),        // DC conduit
@@ -93,6 +172,8 @@ export function buildHouse(o) {
     // --- doors, windows, floor bands on every wall
     const floors = Math.max(1, Math.round(H / 3.1)), fh = H / floors;
     const front = pickWall(pts, (o.az + 180) % 360, null);       // wall facing the panels' side: main door
+    const PLINTH = 0.45;
+    let doorAt = null;
     for (let i = 0; i < n; i++) {
         const q = pts[i], r = pts[(i + 1) % n], dx = r[0] - q[0], dy = r[1] - q[1], len = Math.hypot(dx, dy);
         if (len < 1.2) continue;
@@ -109,14 +190,32 @@ export function buildHouse(o) {
                 const s = (len / count) * (k + 0.5);
                 if (s > busyFrom - 0.8 && s < busyTo + 0.8) continue;
                 if (f === 0 && i === front && k === Math.floor(count / 2)) {
+                    const df = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.3, 0.07), M.frame);
+                    df.position.copy(at(s, 0.035, PLINTH + 1.15)); df.rotation.y = ry; add(df);
                     const d = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.1, 0.06), M.door);
-                    d.position.copy(at(s, 0.03, 1.05)); d.rotation.y = ry; add(d);
+                    d.position.copy(at(s, 0.06, PLINTH + 1.05)); d.rotation.y = ry; d.castShadow = true; add(d);
+                    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), M.la);
+                    knob.position.copy(at(s + 0.38, 0.11, PLINTH + 1.0)); add(knob);
+                    const sun = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.7), M.chajja);
+                    sun.position.copy(at(s, 0.35, PLINTH + 2.45)); sun.rotation.y = ry; sun.castShadow = true; add(sun);
+                    [0.15, 0.3, 0.45].forEach((hgt, j) => { // steps up to the plinth
+                        const st = new THREE.Mesh(new THREE.BoxGeometry(1.6, hgt, 0.32 * (3 - j)), M.step);
+                        st.position.copy(at(s, 0.16 * (3 - j), hgt / 2)); st.rotation.y = ry; st.receiveShadow = true; add(st);
+                    });
+                    doorAt = { at: at(s, 0, 0), out: v3(ot[0], ot[1], 0).normalize(), ry, base: [q[0] + e[0] * s, q[1] + e[1] * s], dir: ot };
                     continue;
                 }
+                const wy = f * fh + 1.5;
+                const fr = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.36, 0.05), M.frame);
+                fr.position.copy(at(s, 0.025, wy)); fr.rotation.y = ry; add(fr);
                 const w = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.05), M.glass);
-                w.position.copy(at(s, 0.03, f * fh + 1.5)); w.rotation.y = ry; add(w);
-                const sill = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.06, 0.12), M.sill);
-                sill.position.copy(at(s, 0.06, f * fh + 0.87)); sill.rotation.y = ry; add(sill);
+                w.position.copy(at(s, 0.04, wy)); w.rotation.y = ry; add(w);
+                const mull = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.2, 0.06), M.frame);
+                mull.position.copy(at(s, 0.045, wy)); mull.rotation.y = ry; add(mull);
+                const sill = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.14), M.sill);
+                sill.position.copy(at(s, 0.07, wy - 0.7)); sill.rotation.y = ry; add(sill);
+                const sun = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.07, 0.55), M.chajja); // RCC sunshade (chajja)
+                sun.position.copy(at(s, 0.275, wy + 0.85)); sun.rotation.y = ry; sun.castShadow = true; add(sun);
             }
         }
     }
@@ -238,7 +337,56 @@ export function buildHouse(o) {
     const wire = tube(wirePts, M.wire, 0.015); add(item('pole', wire.mesh));
     flows.grid = wire;
 
+    // --- garden: paved apron round the house, front path, shrubs and flower pots
+    if (!o.bare) addGarden(g, pts, doorAt, wall, L);
+
     return { group: g, pick, flows, wall, lengths, labels, zone, zoneR: zr, wallMid: P(L / 2, 0, 1.6), outDir: v3(out[0], out[1], 0).normalize(), laTop: v3(laBase[0], laBase[1], laBase[2] + mastH + 0.8) };
+}
+
+/** Apron, front path and planting. Shrubs keep clear of the equipment wall's middle and its pits. */
+function addGarden(g, pts, door, wall, L) {
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); // same planting on every redraw
+    const n = pts.length, pav = paverTexture().clone(); pav.needsUpdate = true; pav.repeat.set(1, 1);
+    const pavMat = new THREE.MeshStandardMaterial({ map: pav, roughness: 0.95 }); pavMat.userData.own = true;
+    const apron = 0.9;
+    for (let i = 0; i < n; i++) {
+        const q = pts[i], r = pts[(i + 1) % n], dx = r[0] - q[0], dy = r[1] - q[1], len = Math.hypot(dx, dy);
+        if (len < 0.05) continue;
+        const e = [dx / len, dy / len], ot = [e[1], -e[0]];
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(len + apron * 2, 0.05, apron), pavMat);
+        slab.position.copy(v3(q[0] + e[0] * len / 2 + ot[0] * apron / 2, q[1] + e[1] * len / 2 + ot[1] * apron / 2, 0.025));
+        slab.rotation.y = Math.atan2(dy, dx); slab.receiveShadow = true; g.add(slab);
+        // shrubs along the wall, beyond the apron
+        const busy = i === wall ? [L / 2 - 3.5, L / 2 + 3.5] : null;
+        const count = Math.floor(len / 1.6);
+        for (let k = 0; k < count; k++) {
+            const s = (len / count) * (k + 0.5);
+            if (busy && s > busy[0] && s < busy[1]) continue;
+            if (i === wall && (s < 1.2 || s > L - 1.0)) continue;   // DC and LA earthing runs
+            if (door && Math.hypot(q[0] + e[0] * s - door.base[0], q[1] + e[1] * s - door.base[1]) < 1.6) continue;
+            const off = apron + 0.45, rr = 0.35 + rnd() * 0.2;
+            const b = new THREE.Mesh(new THREE.SphereGeometry(rr, 12, 9), rnd() < 0.5 ? M.bush : M.bush2);
+            b.scale.y = 0.8; b.position.copy(v3(q[0] + e[0] * s + ot[0] * off, q[1] + e[1] * s + ot[1] * off, rr * 0.7));
+            b.castShadow = true; b.receiveShadow = true; g.add(b);
+            if (rnd() < 0.45) for (let f = 0; f < 5; f++) {
+                const fl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), rnd() < 0.5 ? M.flower : M.flower2);
+                const a = rnd() * Math.PI * 2, h = rnd() * 0.6;
+                fl.position.copy(b.position).add(new THREE.Vector3(Math.cos(a) * rr * 0.9, rr * 0.3 + h * rr * 0.4, Math.sin(a) * rr * 0.9)); g.add(fl);
+            }
+        }
+    }
+    if (door) {
+        const plen = 6;
+        const path = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, plen), pavMat);
+        path.position.copy(v3(door.base[0] + door.dir[0] * (apron + plen / 2), door.base[1] + door.dir[1] * (apron + plen / 2), 0.03));
+        path.rotation.y = door.ry; path.receiveShadow = true; g.add(path);
+        [-1, 1].forEach((sd) => { // two flower pots by the steps
+            const e = [-door.dir[1], door.dir[0]];
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.4, 14), M.pot);
+            pot.position.copy(v3(door.base[0] + e[0] * sd * 1.1 + door.dir[0] * 1.2, door.base[1] + e[1] * sd * 1.1 + door.dir[1] * 1.2, 0.2)); pot.castShadow = true; g.add(pot);
+            const pl = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 9), M.bush2); pl.position.copy(pot.position).add(new THREE.Vector3(0, 0.38, 0)); pl.castShadow = true; g.add(pl);
+        });
+    }
 }
 
 /** Material cards: what each part is, its size for this system and why it matters. */

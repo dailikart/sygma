@@ -1,5 +1,11 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-house"></i> 3D roof design: real-looking house and a moving sun</h4>
+<ul>
+    <li>The 3D house now has painted walls, window frames with sunshades, a plinth with entrance steps, a front path, shrubs and a grass lawn.</li>
+    <li>The sun is drawn in the sky on its path and moves when you drag the time or press <span class="btnname">Play day</span>; the sky turns orange at sunrise and sunset and the shadows move with it. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-layers"></i> Plans, B2C-only companies</h4>
 <ul>
     <li><span class="path">Administration → Your Plan</span> (online version): your plan, users used and what each plan includes. Features not in your plan show with a <i class="bi bi-lock-fill"></i> lock in the menu.</li>

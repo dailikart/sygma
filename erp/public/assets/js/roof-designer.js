@@ -25,6 +25,7 @@ const S = {
     p: Object.assign({ itemId: INIT.panels[0] ? INIT.panels[0].id : null, watt: INIT.panels[0] ? INIT.panels[0].watt : 545,
         len: 2.278, wid: 1.134, orient: 'portrait', tilt: 10, az: 180, front: 0.6, setback: 0.6, clear: 0.5, gapAuto: true, gap: 0.8 }, saved.p || {}),
     removed: new Set(saved.removed || []),
+    target: saved.target !== undefined ? saved.target : (INIT.lead_kw || null), // system size kW asked for; null = fill the roof
     sun: Object.assign({ month: 11, hour: 10 }, saved.sun || {}),
     panels: [],
     sim: saved.sim ? Object.assign(saved.sim, { stale: false }) : null,
@@ -181,7 +182,27 @@ function layout() {
             if (list.length > best.length) best = list;
         }
     }
+    S.fits = best.length;
+    const want = targetPanels();
+    if (want && best.length > want) {
+        // keep complete rows from the front (south) edge, each row left to right
+        best = best.slice().sort((p, q) => p.front - q.front || dot(p.c, r) - dot(q.c, r)).slice(0, want);
+    }
     S.panels = best;
+}
+/** Panels needed for the system size: kW × 1000 ÷ watt, rounded to the nearest whole panel (at least 1). */
+function targetPanels() {
+    const kw = +S.target, w = +S.p.watt;
+    return kw > 0 && w > 0 ? Math.max(1, Math.round((kw * 1000) / w)) : 0;
+}
+function targetNote() {
+    const el = $('pTargetNote'); if (!el) return;
+    const n = targetPanels();
+    if (!n) { el.innerHTML = 'Empty = fill the roof'; el.className = 'small text-muted'; return; }
+    const exact = (+S.target * 1000) / +S.p.watt, short = S.fits != null && S.fits < n;
+    el.innerHTML = `${(+S.target * 1000).toLocaleString('en-IN')} ÷ ${S.p.watt} W = ${exact.toFixed(2)} → <b>${n} panels</b> = ${((n * S.p.watt) / 1000).toFixed(2)} kW`
+        + (short ? `<br><span class="text-danger">Roof fits only ${S.fits}</span>` : '');
+    el.className = 'small';
 }
 const activePanels = () => S.panels.filter((p) => !S.removed.has(p.key));
 
@@ -394,6 +415,7 @@ function loadForm(first = false) {
     if (first) { $('dLat').value = INIT.latitude ?? ''; $('dLng').value = INIT.longitude ?? ''; }
     $('rH').value = S.roof.h; $('rPar').value = S.roof.parapet;
     sel.value = S.p.itemId ? String(S.p.itemId) : '';
+    $('pTarget').value = S.target || '';
     $('pWatt').value = S.p.watt; $('pLen').value = S.p.len; $('pWid').value = S.p.wid; $('pOrient').value = S.p.orient;
     $('pTilt').value = S.p.tilt; $('pFront').value = S.p.front; $('pSetback').value = S.p.setback; $('pClear').value = S.p.clear;
     $('pGapAuto').checked = !!S.p.gapAuto; $('pGap').value = (+rowGap()).toFixed(2); $('pGap').disabled = !!S.p.gapAuto;
@@ -407,6 +429,11 @@ sel.addEventListener('change', () => {
     changed({ geometry: true });
 });
 const num = (id, fn) => $(id).addEventListener('change', () => { const v = parseFloat($(id).value); if (Number.isFinite(v) && fn(v) !== false) changed({ geometry: true }); });
+$('pTarget').addEventListener('change', () => {
+    let v = parseFloat($('pTarget').value);
+    if ($('pTarget').value !== '' && v > 100 && v <= 500000) { $('pTarget').value = v = v / 1000; } // typed watts (3000) → 3 kW
+    S.target = Number.isFinite(v) && v > 0 ? v : null; S.removed.clear(); changed({ geometry: true });
+});
 num('rH', (v) => { S.roof.h = Math.max(2, v); });
 num('rPar', (v) => { S.roof.parapet = Math.max(0, v); });
 num('pWatt', (v) => {
@@ -512,6 +539,8 @@ function results() {
     $('resKw').textContent = e.kw.toFixed(2) + ' kW';
     $('resLoss').textContent = e.loss == null ? '—' : e.loss.toFixed(1) + '%';
     $('resKwh').textContent = e.kwh == null ? '—' : Math.round(e.kwh).toLocaleString('en-IN') + ' kWh';
+    $('resPerDay').innerHTML = e.kwh == null || !e.kwh ? '' : `≈ <b>${(e.kwh / 365).toFixed(1)}</b> units a day · <b>${Math.round(e.kwh / 12).toLocaleString('en-IN')}</b> units a month (1 unit = 1 kWh)`;
+    targetNote();
     const y = S.yield;
     $('resYield').innerHTML = y ? `${Math.round(y.kwh_per_kwp).toLocaleString('en-IN')} kWh per kW per year · ${y.source === 'pvgis' ? 'PVGIS solar data for this location' : 'estimate from Settings (set the location for real solar data)'}` : 'Loading solar data…';
     $('simNote').textContent = S.sim && !S.sim.stale ? 'Shading analysis is up to date.' : S.sim ? 'The layout changed: run the shading analysis again (Save also runs it).' : 'Year-round sun path: shadows from tanks, rooms, trees, the parapet and other rows.';
@@ -986,7 +1015,7 @@ async function save() {
         const body = {
             name, lead_id: $('dLead').value || null,
             latitude: $('dLat').value || null, longitude: $('dLng').value || null,
-            data: { version: 1, roof: S.roof, obs: S.obs, p: S.p, removed: [...S.removed], sun: S.sun, sim: S.sim ? { perPanel: S.sim.perPanel, monthlyLoss: S.sim.monthlyLoss } : null,
+            data: { version: 1, roof: S.roof, obs: S.obs, p: S.p, removed: [...S.removed], target: S.target, sun: S.sun, sim: S.sim ? { perPanel: S.sim.perPanel, monthlyLoss: S.sim.monthlyLoss } : null,
                 bg: S.bg ? Object.fromEntries(Object.entries(S.bg).filter(([k]) => k !== 'url')) : null, google: S.google, house: S.house },
             photo_ids: S.photos.map((p) => p.id),
             panel_item_id: S.p.itemId, panel_watt: S.p.watt, panel_count: e.n,

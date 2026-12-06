@@ -47,6 +47,9 @@ class Settings extends AdminController
             'officeLng'      => 'Office longitude',
             'checkinRadiusM' => ['Check-in counts as "at the site" within (metres)', 'number'],
         ],
+        'Website form leads' => [
+            'websiteEnabled' => ['Import leads from our website form', 'bool'],
+        ],
         'Google Ads leads' => [
             'googleEnabled' => ['Import Google Ads lead-form leads', 'bool'],
         ],

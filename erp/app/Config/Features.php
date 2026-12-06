@@ -65,6 +65,8 @@ class Features extends BaseConfig
                     'routes' => ['webhooks/meta'], 'settings' => ['Meta (Facebook / Instagram) leads']],
                 'google'    => ['title' => 'Google Ads lead forms', 'description' => 'Leads from Google Ads lead-form webhooks.',
                     'routes' => ['webhooks/google'], 'settings' => ['Google Ads leads']],
+                'website'   => ['title' => 'Website form leads', 'description' => 'Leads from the company website / landing page form (webhook with an API key).',
+                    'routes' => ['webhooks/website'], 'settings' => ['Website form leads']],
                 'b2b'       => ['title' => 'B2B customers', 'description' => 'Business customers with GSTIN, B2B quotations, item-wise invoices and product sales. Off = B2C (home owners) only.'],
             ],
         ],

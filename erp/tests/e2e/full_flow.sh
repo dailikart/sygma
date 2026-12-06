@@ -732,6 +732,31 @@ eq "Google 'send test data' shows as a test lead" "$(q "select name from leads w
 eq "marketing notified about Meta and Google leads" "$(q "select count(distinct title) from notifications where title like 'New Facebook%' or title like 'New Google Ads%'")" "4"
 has "lead form offers Google Ads as a source" "$(curl -s -b "$M" "$B/admin/leads/new")" "Google Ads"
 
+section "Website form leads (webhook with an API key, every field free text)"
+WP='{"name":"Ravi Kumar","phone":"+919812300456","eb_bill":"₹3,000 - ₹5,000","install_timeline":"Not sure yet, maybe after Pongal","city":"Erode","email":null,"otp_verified":true,"utm_source":"google","utm_medium":"cpc","utm_campaign":"rooftop-dec","utm_content":"","utm_term":"solar erode","page_url":"https://example.com/solar?x=1","roof_type":"Sheet roof"}'
+eq "website form refused while switched off" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'X-Api-Key: x' --data-binary "$WP" "$B/webhooks/website")" "403"
+post "$A" admin/settings admin/settings -F websiteEnabled=1 >/dev/null
+SETW=$(curl -s -b "$A" "$B/admin/settings"); has "settings show the website URL, header and key" "$SETW" "webhooks/website"; has "…header name" "$SETW" "X-Api-Key"
+WK=$(q "select value from settings where \`key\`='websiteKey'")
+eq "…key made automatically (32 characters)" "${#WK}" "32"
+eq "wrong API key refused" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'X-Api-Key: wrong' --data-binary "$WP" "$B/webhooks/website")" "401"
+WR=$(curl -s -H 'Content-Type: application/json' -H "X-Api-Key: $WK" --data-binary "$WP" "$B/webhooks/website")
+wres() { php -r '$r=json_decode(stream_get_contents(STDIN),true); echo $r["result"]??"none";'; }
+eq "website lead accepted with the client's exact fields" "$(wres <<<"$WR")" "added"
+WID=$(php -r 'echo json_decode($argv[1],true)["lead_id"]??0;' "$WR")
+eq "…lead: name, 10-digit phone, city, source Website, UTM campaign, bill = middle of the range" "$(q "select concat(name,'/',phone,'/',city,'/',source,'/',campaign,'/',monthly_bill+0,'/',ifnull(email,'-')) from leads where id=$WID")" "Ravi Kumar/9812300456/Erode/Website/rooftop-dec/4000/-"
+WN=$(q "select notes from leads where id=$WID")
+has "…free-text timeline kept as typed" "$WN" "Planned install timeline: Not sure yet, maybe after Pongal"
+has "…EB bill kept as typed" "$(mysql --default-character-set=utf8mb4 -N -B -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "select notes from leads where id=$WID" 2>/dev/null)" "Monthly EB bill: ₹3,000 - ₹5,000"
+has "…OTP verified Yes" "$WN" "OTP verified: Yes"
+has "…UTM and page kept" "$WN" "UTM term: solar erode"
+has "…a new, unknown field is kept, not refused" "$WN" "Roof type: Sheet roof"
+eq "same form sent again is not duplicated" "$(curl -s -H 'Content-Type: application/json' -H "X-Api-Key: $WK" --data-binary "$WP" "$B/webhooks/website" | wres)" "skipped"
+eq "same phone with a new form becomes a follow-up" "$(curl -s -H 'Content-Type: application/json' -H "Authorization: Bearer $WK" --data-binary "${WP/Pongal/January}" "$B/webhooks/website" | wres)" "merged"
+eq "normal HTML form post works too (any text in every field)" "$(curl -s -H "X-Api-Key: $WK" --data-urlencode 'name=Meena S' --data-urlencode 'phone=98 4000 7788' --data-urlencode 'eb_bill=above 10k' --data-urlencode 'otp_verified=false' --data-urlencode 'install_timeline=???' "$B/webhooks/website" | wres)|$(q "select concat(monthly_bill+0,'|',notes like '%OTP verified: No%') from leads where phone='9840007788'")" "added|10000|1"
+eq "empty form refused with a reason" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H "X-Api-Key: $WK" --data-binary '{"utm_source":"x"}' "$B/webhooks/website")" "422"
+has "settings show the last result" "$(curl -s -b "$A" "$B/admin/settings")" "new lead added: Meena S"
+
 # ── project profit ─────────────────────────────────────────────────────────
 section "GST e-invoice: upload file for einvoice1.gst.gov.in"
 EI=$(curl -s -b "$A" "$B/admin/einvoice")

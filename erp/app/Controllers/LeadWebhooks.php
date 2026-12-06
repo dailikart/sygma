@@ -11,6 +11,8 @@ use App\Libraries\LeadInbox;
  *         POST webhooks/meta  – "leadgen" events; each lead's answers are then read from the
  *                                Graph API with the Page access token. Signed with the app secret.
  * Google: POST webhooks/google – the lead's answers in the body; "google_key" must match.
+ * Website: POST webhooks/website – the company's own website form (JSON or form fields),
+ *          header X-Api-Key (or Authorization: Bearer) must match. Every field is free text.
  */
 class LeadWebhooks extends BaseController
 {
@@ -111,6 +113,110 @@ class LeadWebhooks extends BaseController
         setting('Solar.googleLastResult', date('d-m-Y h:i A') . ' – ' . ['added' => 'new lead added', 'merged' => 'added to an existing lead', 'skipped' => 'already imported'][$result] . (! empty($json['is_test']) ? ' (test)' : '') . '.');
 
         return $this->response->setJSON(new \stdClass());
+    }
+
+    /** Labels for the website fields that go into the lead's notes. */
+    private const WEBSITE_NOTES = [
+        'eb_bill' => 'Monthly EB bill', 'install_timeline' => 'Planned install timeline', 'required_kw' => 'Required kW',
+        'message' => 'Message', 'address' => 'Address', 'otp_verified' => 'OTP verified', 'page_url' => 'Page',
+        'utm_source' => 'UTM source', 'utm_medium' => 'UTM medium', 'utm_campaign' => 'UTM campaign', 'utm_content' => 'UTM content', 'utm_term' => 'UTM term',
+    ];
+
+    /**
+     * The company's website form. Accepts JSON or form-encoded fields; nothing is
+     * restricted to fixed choices: unknown answers and new fields are kept in the notes.
+     */
+    public function website()
+    {
+        helper('app');
+        if (! setting('Solar.websiteEnabled')) {
+            return $this->response->setStatusCode(403)->setJSON(['ok' => false, 'error' => 'Website form import is switched off in Settings → Lead integrations']);
+        }
+        $key = trim((string) $this->request->getHeaderLine('X-Api-Key'));
+        if ($key === '' && preg_match('/^Bearer\s+(\S+)/i', (string) $this->request->getHeaderLine('Authorization'), $m)) {
+            $key = $m[1];
+        }
+        if ($key === '' || ! hash_equals(LeadInbox::secret('websiteKey'), $key)) {
+            return $this->response->setStatusCode(401)->setJSON(['ok' => false, 'error' => 'Invalid API key']);
+        }
+        $raw = (string) $this->request->getBody();
+        $in  = json_decode($raw, true);
+        if (! is_array($in)) {
+            $in = (array) $this->request->getPost();
+        }
+        $in = isset($in['data']) && is_array($in['data']) && ! isset($in['name']) && ! isset($in['phone']) ? $in['data'] : $in; // {"data": {...}} wrappers
+        $txt = static function ($v): string {
+            if (is_bool($v)) {
+                return $v ? 'Yes' : 'No';
+            }
+            if (is_array($v)) {
+                return implode(', ', array_map(static fn ($x) => is_scalar($x) ? (string) $x : json_encode($x), $v));
+            }
+
+            return trim((string) $v);
+        };
+        $low = [];
+        foreach ($in as $k => $v) {
+            $low[strtolower(trim((string) $k))] = $v;
+        }
+        $get = static function (string ...$keys) use ($low, $txt): string {
+            foreach ($keys as $k) {
+                if (isset($low[$k]) && $txt($low[$k]) !== '') {
+                    return $txt($low[$k]);
+                }
+            }
+
+            return '';
+        };
+        $f = [
+            'name'  => $get('name', 'full_name', 'fullname'),
+            'phone' => $get('phone', 'mobile', 'whatsapp', 'phone_number'),
+            'email' => $get('email'),
+            'city'  => $get('city', 'location'),
+            'address' => $get('address'),
+            'campaign' => $get('utm_campaign'),
+        ];
+        if ($f['name'] === '' && $f['phone'] === '' && $f['email'] === '') {
+            return $this->response->setStatusCode(422)->setJSON(['ok' => false, 'error' => 'Send at least a name, phone or email']);
+        }
+        $lines = [];
+        foreach (self::WEBSITE_NOTES as $k => $label) {
+            if (array_key_exists($k, $low)) {
+                $v = $k === 'otp_verified' ? (filter_var($low[$k], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === null ? $txt($low[$k]) : (filter_var($low[$k], FILTER_VALIDATE_BOOLEAN) ? 'Yes' : 'No')) : $txt($low[$k]);
+                if ($v !== '') {
+                    $lines[] = $label . ': ' . $v;
+                }
+            }
+        }
+        if ($f['email'] !== '' && ! filter_var($f['email'], FILTER_VALIDATE_EMAIL)) {
+            $lines[] = 'Email (as typed): ' . $f['email'];
+        }
+        $known = array_merge(array_keys(self::WEBSITE_NOTES), ['name', 'full_name', 'fullname', 'phone', 'mobile', 'whatsapp', 'phone_number', 'email', 'city', 'location', 'lead_id', 'id', 'submission_id', 'api_key', 'key']);
+        foreach ($low as $k => $v) { // future fields: kept, never refused
+            if (! in_array($k, $known, true) && $txt($v) !== '') {
+                $lines[] = ucfirst(str_replace('_', ' ', $k)) . ': ' . mb_substr($txt($v), 0, 300);
+            }
+        }
+        $f['note'] = 'Website form' . "\n" . implode("\n", $lines);
+        // EB bill "3000", "₹3,000 - 5,000", "Above 5000": the first amount (or the middle of a range) as the monthly bill
+        $bill = str_replace(',', '', $get('eb_bill', 'monthly_bill'));
+        if (preg_match_all('/(\d+(?:\.\d+)?)\s*(k\b)?/i', $bill, $nums) && $nums[0]) { // "10k" = 10000
+            $n = [];
+            foreach (array_slice(array_keys($nums[1]), 0, 2) as $i) {
+                $n[] = (float) $nums[1][$i] * ($nums[2][$i] !== '' ? 1000 : 1);
+            }
+            $f['monthly_bill'] = count($n) === 2 && $n[1] > $n[0] ? ($n[0] + $n[1]) / 2 : $n[0];
+        }
+        if (is_numeric(str_replace(',', '', $get('required_kw')))) {
+            $f['kw'] = (float) str_replace(',', '', $get('required_kw'));
+        }
+        $id  = $get('lead_id', 'submission_id', 'id');
+        $ref = 'WEB-' . ($id !== '' ? mb_substr(preg_replace('/\s+/', '', $id), 0, 60) : substr(sha1($raw !== '' ? $raw : json_encode($in)), 0, 20));
+        $result = LeadInbox::add('Website', $ref, $f);
+        LeadInbox::notify();
+        setting('Solar.websiteLastResult', date('d-m-Y h:i A') . ' – ' . ['added' => 'new lead added', 'merged' => 'added to an existing lead (same phone)', 'skipped' => 'same form already received'][$result] . ': ' . ($f['name'] ?: $f['phone']) . '.');
+
+        return $this->response->setJSON(['ok' => true, 'result' => $result, 'lead_id' => $result === 'skipped' ? null : LeadInbox::$lastId]);
     }
 
     /** A Meta lead's answers from the Graph API; if that fails the lead is still saved with the reason. */

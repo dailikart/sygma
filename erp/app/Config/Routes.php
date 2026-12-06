@@ -83,6 +83,7 @@ $routes->post('indiamart/push/(:segment)', 'IndiaMartPush::receive/$1');
 $routes->get('webhooks/meta', 'LeadWebhooks::metaVerify');
 $routes->post('webhooks/meta', 'LeadWebhooks::meta');
 $routes->post('webhooks/google', 'LeadWebhooks::google');
+$routes->post('webhooks/website', 'LeadWebhooks::website');
 
 // Admin area: every route here requires login. Module permissions are checked
 // inside each controller (see AdminController::requirePermission).

@@ -1,5 +1,10 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-globe"></i> Leads from your website form</h4>
+<ul>
+    <li>Your website's enquiry form can send each lead straight into Sygma (webhook with an API key). Every field is free text; new fields are kept in the notes. Set it up in <span class="path">Settings → Lead integrations → Website form leads</span>. More: <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>
+</ul>
+
 <h4><i class="bi bi-house"></i> 3D roof design: customer link, moving panels, real-looking house and a moving sun</h4>
 <ul>
     <li><span class="btnname">Share link</span> on a design: a link for the customer with an end date (3–90 days); they see the 3D house and Play day on the phone, view only. You see how often they opened it. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>

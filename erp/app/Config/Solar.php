@@ -146,6 +146,12 @@ class Solar extends BaseConfig
     public string $googleKey = '';
     public string $googleLastResult = '';
 
+    // ── Website form (the company's own website / landing page) ──
+    public bool $websiteEnabled = false;
+    /** API key the website sends in the X-Api-Key header (made automatically). */
+    public string $websiteKey = '';
+    public string $websiteLastResult = '';
+
     // ── Tally ledger names (must match the ledgers in your Tally company) ──
     public string $tallySalesLedger    = 'Sales';
     public string $tallyPurchaseLedger = 'Purchase';

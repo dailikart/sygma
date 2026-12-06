@@ -11,7 +11,7 @@ $tabOf = static fn (string $g): string => match (true) {
     in_array($g, ['Company', 'Appearance'], true) => 'general',
     in_array($g, ['Numbering', 'Quotation', 'Invoice', 'Payment reminders'], true) => 'documents',
     str_starts_with($g, 'Email') || str_starts_with($g, 'WhatsApp') => 'messaging',
-    in_array($g, ['IndiaMART leads', 'Meta (Facebook / Instagram) leads', 'Google Ads leads'], true) => 'leads',
+    in_array($g, ['IndiaMART leads', 'Meta (Facebook / Instagram) leads', 'Google Ads leads', 'Website form leads'], true) => 'leads',
     default => 'more',
 };
 $used = array_unique(array_map($tabOf, array_keys($fields)));
@@ -110,6 +110,21 @@ $used = array_unique(array_map($tabOf, array_keys($fields)));
                 </div>
                 <button type="submit" form="waConnectForm" class="btn btn-sm btn-success mt-2"><i class="bi bi-whatsapp"></i> Connect WhatsApp</button>
             <?php endif ?>
+            </div>
+        <?php elseif ($group === 'Website form leads'): ?>
+            <div class="col-12 border-top pt-3">
+    <p class="small mb-2">Your website (or the agency that made it) sends each form as it is filled. Give them these three things:</p>
+    <div class="small">Webhook URL (POST, JSON or normal form)</div><?= $copy('wUrl', site_url('webhooks/website')) ?>
+    <div class="small mt-1">Header name</div><?= $copy('wHdr', 'X-Api-Key') ?>
+    <div class="small mt-1">API key (header value)</div><?= $copy('wKey', \App\Libraries\LeadInbox::secret('websiteKey')) ?>
+    <details class="small mt-2"><summary>Fields and an example</summary>
+        <p class="mb-1 mt-1">Every field is plain text and optional; any answer is accepted (no fixed choices). Known fields: <code>name</code>, <code>phone</code>, <code>email</code>, <code>city</code>, <code>eb_bill</code> (monthly EB bill), <code>install_timeline</code>, <code>required_kw</code>, <code>message</code>, <code>otp_verified</code> (true/false), <code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_content</code>, <code>utm_term</code>, <code>page_url</code>, <code>lead_id</code> (their own id, stops duplicates). Any other field is kept in the lead's notes.</p>
+<pre class="bg-light border rounded p-2 mb-1" style="white-space:pre-wrap">curl -X POST <?= esc(site_url('webhooks/website')) ?> \
+  -H "Content-Type: application/json" -H "X-Api-Key: <?= esc(\App\Libraries\LeadInbox::secret('websiteKey')) ?>" \
+  -d '{"name":"Ravi Kumar","phone":"+919876543210","eb_bill":"3000-5000","install_timeline":"Within 1 month","city":"Erode","email":"","otp_verified":true,"utm_source":"google","utm_campaign":"rooftop"}'</pre>
+        <p class="mb-0">Answer: <code>{"ok":true,"result":"added","lead_id":123}</code> (<code>merged</code> = the phone is already a lead: added as a follow-up note; <code>skipped</code> = same form sent again). Wrong key: 401. Switched off: 403.</p>
+    </details>
+    <div class="small text-muted mt-1">Last result: <?= esc((string) setting('Solar.websiteLastResult') ?: 'nothing received yet') ?></div>
             </div>
         <?php elseif ($group === 'Google Ads leads'): ?>
             <div class="col-12 border-top pt-3">

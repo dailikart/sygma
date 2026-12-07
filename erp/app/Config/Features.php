@@ -36,13 +36,13 @@ class Features extends BaseConfig
      */
     public array $plans = [
         'basic' => [
-            'title' => 'Basic', 'users' => 3,
+            'title' => 'Basic', 'users' => 10,
             'description' => 'Leads, quotations, invoices and receipts, project workflow, inventory with purchase bills, income and expenses.',
             'off' => ['leads.indiamart', 'leads.meta', 'leads.google', 'design', 'invoices.loan', 'invoices.einvoice', 'projects.status_page', 'projects.completion',
                 'purchase.orders', 'purchase.returns', 'purchase.payments', 'accounts.full', 'tally', 'payroll', 'amc', 'automation', 'whatsapp', 'map'],
         ],
         'business' => [
-            'title' => 'Business', 'users' => 10,
+            'title' => 'Business', 'users' => 25,
             'description' => 'Basic plus lead ads, bank loans, status link, completion certificate, purchase orders / returns / supplier payments, AMC & service, map.',
             'off' => ['design', 'automation', 'whatsapp', 'accounts.full', 'tally', 'payroll', 'invoices.einvoice'],
         ],

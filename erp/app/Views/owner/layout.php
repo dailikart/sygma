@@ -32,6 +32,7 @@
                 <li class="nav-item"><a class="nav-link <?= str_starts_with($u, 'owner/leads') ? 'active' : '' ?>" href="<?= site_url('owner/leads') ?>">Leads<?php $due = \App\Libraries\OwnerLeads::counts()['due'] ?? 0; if ($due): ?> <span class="badge text-bg-danger"><?= $due ?></span><?php endif ?></a></li>
                 <li class="nav-item"><a class="nav-link <?= str_starts_with($u, 'owner/quotes') ? 'active' : '' ?>" href="<?= site_url('owner/quotes') ?>">Quotations</a></li>
                 <li class="nav-item"><a class="nav-link <?= $u === 'owner/renewals' ? 'active' : '' ?>" href="<?= site_url('owner/renewals') ?>">Renewals<?php $rd = count(\App\Libraries\OwnerBilling::due(15)); if ($rd): ?> <span class="badge text-bg-warning"><?= $rd ?></span><?php endif ?></a></li>
+                <li class="nav-item"><a class="nav-link <?= str_starts_with($u, 'owner/trial') ? 'active' : '' ?>" href="<?= site_url('owner/trial/settings') ?>">Free trial</a></li>
                 <li class="nav-item"><a class="nav-link <?= $u === 'owner/log' ? 'active' : '' ?>" href="<?= site_url('owner/log') ?>">Activity</a></li>
                 <li class="nav-item"><a class="nav-link <?= $u === 'owner/account' ? 'active' : '' ?>" href="<?= site_url('owner/account') ?>">Owner logins</a></li>
                 <li class="nav-item"><a class="nav-link <?= $u === 'owner/business' ? 'active' : '' ?>" href="<?= site_url('owner/business') ?>">Business details</a></li>

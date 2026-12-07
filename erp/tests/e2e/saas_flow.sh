@@ -134,7 +134,7 @@ r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID" -F name="Moon
 eq "owner switches designs on for B" "$(code "$W/b" "$SB/admin/designs")" "200"
 
 section "Plans: Basic / Business / Pro, locked items, B2C-only"
-has "owner form offers the plans" "$(get "$OJ" "$O/owner/companies/$BID")" "Basic – 3 users"
+has "owner form offers the plans" "$(get "$OJ" "$O/owner/companies/$BID")" "Basic – 10 users"
 BASIC=(); for k in leads quotations invoices projects projects.payment projects.eb projects.subsidy inventory purchase accounts; do BASIC+=(-F "on[$k]=1"); done
 r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID" -F name="Moon B Solar" -F domain=moonb.test -F status=trial -F max_users=1 -F plan=Basic "${BASIC[@]}")
 eq "plan saved" "$(q "select plan from saas_companies where id=$BID")" "Basic"
@@ -487,6 +487,46 @@ T=$(tok "$W/fa" "$SA/admin/whatsapp?c=$MC"); c "$W/fa" -o /dev/null --data-urlen
 eq "staff reply goes out through the Page" "$(q "select concat(status,'|',user_id is not null,'|',wa_message_id like 'm_OUT%') from t_suna_wa_messages where body like 'Hi Kavin, 3 kW%'")" "sent|1|1"
 LK=$(q "select id from t_suna_leads where external_ref='DM-messenger-9001001'")
 has "lead timeline shows the Messenger chat" "$(get "$W/fa" "$SA/admin/leads/$LK")" "Messenger from customer"
+
+section "Free trial sign-up"
+TP="$O/owner/trial"
+eq "trial page is public" "$(code "$W/tr" "$TP")" "200"
+has "…offers the free trial" "$(get "$W/tr" "$TP")" "Start your free trial"
+r=$(post "$W/tr" "$TP" "$TP" -F name="Ravi Kumar" -F company="Ravi Green Power" -F phone=9876501234 -F email=ravi@greenpower.test -F city=Madurai -F agree=1)
+has "approve mode: request accepted" "$(cat "$W/last.html")" "We have your request"
+eq "…becomes a lead: Free trial signup" "$(q "select concat(name,'|',company_name,'|',source,'|',stage) from saas_leads where email='ravi@greenpower.test'")" "Ravi Kumar|Ravi Green Power|trial|new"
+eq "…no company yet" "$(q "select count(*) from saas_companies where email='ravi@greenpower.test'")" "0"
+r=$(post "$W/tr" "$TP" "$TP" -F name="X" -F company="Y" -F phone=12345 -F email=bad -F agree=1)
+has "bad mobile is refused" "$(cat "$W/last.html")" "valid 10-digit mobile"
+r=$(post "$W/tr" "$TP" "$TP" -F name="Bot" -F company="Spam" -F phone=9876500000 -F email=bot@spam.test -F agree=1 -F website=http://spam)
+eq "spam trap: nothing saved" "$(q "select count(*) from saas_leads where email='bot@spam.test'")" "0"
+TL=$(q "select id from saas_leads where email='ravi@greenpower.test'")
+F=$(get "$OJ" "$O/owner/companies/new?lead=$TL")
+has "create company from the trial lead: status Trial" "$F" 'value="trial" selected'
+has "…plan Pro" "$F" 'value="Pro" selected'
+has "…trial users" "$F" 'name="max_users" class="form-control" value="5"'
+has "…end date in 14 days" "$F" "$(date -d '+14 days' +%F)"
+has "owner settings page" "$(get "$OJ" "$O/owner/trial/settings")" "How a sign-up is handled"
+r=$(post "$OJ" "$O/owner/trial/settings" "$O/owner/trial/settings" -F trialMode=instant -F trialDays=7 -F trialPlan=pro -F trialUsers=4)
+eq "instant mode saved" "$(q "select v from saas_settings where k='trialMode'")" "instant"
+has "instant mode asks for the address" "$(get "$W/tr2" "$TP")" ".test</span>"
+r=$(post "$W/tr2" "$TP" "$TP" -F name="Meena S" -F company="Meena Solar" -F phone=9876505678 -F email=meena@meenasolar.test -F code=meena -F password='Meena#Trial1' -F state="Kerala" -F agree=1)
+has "instant: trial is ready" "$(cat "$W/last.html")" "Your free trial is ready"
+eq "…company created: trial, Pro, 4 users, ends in 7 days" "$(q "select concat(status,'|',plan,'|',max_users,'|',expires_on,'|',domain) from saas_companies where code='meena'")" "trial|Pro|4|$(date -d '+7 days' +%F)|meena.test"
+eq "…lead linked and follow-up in 2 days" "$(q "select concat(company_id is not null,'|',stage,'|',next_followup) from saas_leads where email='meena@meenasolar.test'")" "1|demo_given|$(date -d '+2 days' +%F)"
+RES+=(--resolve "meena.test:$PORT:127.0.0.1"); MT="http://meena.test:$PORT"
+eq "…they can sign in with their own password" "$(login "$W/mt" "$MT" meena@meenasolar.test 'Meena#Trial1')" "303"
+D=$(get "$W/mt" "$MT/admin"); has "…trial banner with days left" "$D" "Free trial</b>: 7 days left"
+eq "…Pro features on (3D design)" "$(code "$W/mt" "$MT/admin/designs")" "200"
+r=$(post "$W/tr2" "$TP" "$TP" -F name="Meena S" -F company="Meena Solar 2" -F phone=9876505678 -F email=other@meenasolar.test -F code=meena2 -F password='Meena#Trial1' -F agree=1)
+has "same mobile again is refused" "$(cat "$W/last.html")" "already have a Sygma Solar Suite account"
+r=$(post "$W/tr2" "$TP" "$TP" -F name="Arun" -F company="Arun" -F phone=9876509999 -F email=arun@arun.test -F code=meena -F password='Arun#Trial12' -F agree=1)
+has "address already taken is refused" "$(cat "$W/last.html")" "is taken"
+q "update saas_companies set expires_on='$(date -d '-1 day' +%F)' where code='meena'"
+has "after the end date: Free trial ended" "$(get "$W/mt" "$MT/admin")" "Your free trial ended"
+has "owner trial list shows it" "$(get "$OJ" "$O/owner/trial/settings")" "Meena Solar"
+q "update saas_settings set v='off' where k='trialMode'"
+hasnt "mode off: no form" "$(get "$W/tr3" "$TP")" "Start my free trial"
 
 section "Owner logins and activity"
 r=$(post "$OJ" "$O/owner/account" "$O/owner/account" -F action=add -F name=Partner -F email=partner@sygma.test -F password='Partner#Pw2026')

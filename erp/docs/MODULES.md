@@ -17,7 +17,7 @@ Core modules (Leads & Customers, Invoices & Payments) are always on; their optio
 In the owner panel, **Plan** on a company sets its switches and user limit in one go
 (`app/Config/Features.php` → `$plans`). Single switches can still be changed afterwards.
 
-| | Basic (3 users) | Business (10 users) | Pro (unlimited) |
+| | Basic (10 users) | Business (25 users) | Pro (unlimited) |
 |---|---|---|---|
 | Leads (typed in), follow-ups, assignment | ✓ | ✓ | ✓ |
 | Quotations / proposals, quick quote | ✓ | ✓ | ✓ |

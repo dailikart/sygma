@@ -732,7 +732,7 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
 .plan-price span { color: var(--muted); font-size: 14px; margin-left: 6px; }
 .plan-day { color: var(--text); font-size: 14.5px; margin: 6px 0 0; }
 .plan-day strong { color: var(--green); }
-.plan .checks { margin: 22px 0 28px; flex: 1; }
+.plan .checks { margin: 22px 0 28px; flex: 1; align-content: start; }
 .plan .checks li { font-size: 15px; }
 .plan.featured { border: 2px solid var(--orange); box-shadow: var(--shadow-lg); margin: -8px 0 8px; }
 .plan-badge { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: var(--grad); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 6px 14px; border-radius: 999px; white-space: nowrap; }

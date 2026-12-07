@@ -41,6 +41,7 @@
 <ol class="steps">
     <li><span class="path">Settings</span> shows the <strong>Callback URL</strong> and <strong>Verify token</strong>. In Meta for Developers, create a Business app, add Webhooks → Page → subscribe to <em>leadgen</em> with these.</li>
     <li>Generate a long-lived <strong>Page access token</strong> (permissions <code>leads_retrieval</code>, <code>pages_manage_metadata</code>) and copy the <strong>App secret</strong>; paste both in <span class="path">Settings → Meta leads</span>, tick Import, Save.</li>
+    <li><strong>Publish the app</strong> in Meta for Developers (left menu → Publish). While the app is in <em>Development</em> mode Meta sends only test leads: real people's leads stay in Meta's Leads Center and never reach Sygma.</li>
     <li>Test with Meta's Lead Ads Testing Tool; the lead appears with source "Facebook / Instagram". If the token is wrong the lead is still saved with a note saying so.</li>
 </ol>
 <h4>Google Ads lead forms</h4>

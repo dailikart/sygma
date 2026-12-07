@@ -181,7 +181,7 @@ class MetaConnect
 
     public static function all(): array
     {
-        return Saas::db()->table(self::T_PAGES . ' p')->select('p.*, c.name company')->join(Saas::T_COMPANIES . ' c', 'c.id = p.company_id', 'left')->orderBy('p.id')->get()->getResultArray();
+        return Saas::db()->table(self::T_PAGES . ' p')->select('p.*, c.name company, c.is_demo')->join(Saas::T_COMPANIES . ' c', 'c.id = p.company_id', 'left')->orderBy('p.id')->get()->getResultArray();
     }
 
     public static function token(array $row): string

@@ -36,10 +36,16 @@
     <?php foreach ($pages as $pg): ?>
     <div class="d-flex align-items-center gap-2 border-bottom py-1"><div class="flex-grow-1"><b><?= esc((string) $pg['page_name']) ?></b> <span class="text-muted"><?= esc($pg['page_id']) ?></span>
         <div class="text-muted">→ <?= $pg['company_id'] ? esc((string) $pg['company']) : 'Your Leads' ?> · <?= (int) $pg['leads'] ?> leads<?= $pg['last_lead_at'] ? ', last ' . date('d M H:i', strtotime($pg['last_lead_at'])) : '' ?></div>
-        <?php if ($pg['last_error']): ?><div class="text-danger"><?= esc($pg['last_error']) ?></div><?php endif ?></div>
+        <?php if ($pg['last_error']): ?><div class="text-danger"><?= esc($pg['last_error']) ?></div><?php endif ?>
+        <?php if (! empty($pg['is_demo'])): ?><div class="text-danger"><i class="bi bi-exclamation-triangle"></i> <?= esc((string) $pg['company']) ?> is a demo company: its data is reset every night, so these leads would be lost. Disconnect, then subscribe the Page again for your own Leads (step 6 below) or connect it from the right company.</div><?php endif ?></div>
         <form method="post" action="<?= site_url('owner/meta/' . $pg['id'] . '/disconnect') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-link text-danger p-0" data-confirm="Disconnect <?= esc((string) $pg['page_name']) ?>?">Disconnect</button></form></div>
     <?php endforeach ?>
     <?php if (! $pages): ?><p class="text-muted mb-0">None yet. <?= $ready ? 'Client companies connect theirs in their ERP: Settings → Facebook / Instagram Lead Ads → Connect Facebook.' : 'Enter the App ID and App secret to switch on "Connect Facebook" for you and your clients.' ?></p><?php endif ?>
+</div></div>
+<div class="card mb-3"><div class="card-body small">
+    <h2 class="h6">Last calls from Meta</h2>
+    <?php foreach ($hookLog as $h): ?><div class="border-bottom py-1"><span class="text-muted"><?= date('d M H:i', strtotime((string) $h['at'])) ?></span> <?= esc((string) $h['what']) ?></div><?php endforeach ?>
+    <?php if (! $hookLog): ?><p class="text-muted mb-0"><i class="bi bi-exclamation-circle"></i> Meta has not called Sygma yet. If you have leads in Meta but none here: check the app is <b>Published</b> (Live), the Page is subscribed (step 6 below) and the webhook field <b>leadgen</b> is on. Then send a test lead (step 7).</p><?php endif ?>
 </div></div>
 <div class="card mb-3"><div class="card-body small">
     <h2 class="h6">Connected WhatsApp numbers</h2>
@@ -51,10 +57,13 @@
     <ol class="ps-3 mb-3">
         <li>developers.facebook.com → your app (Business type) → add <b>Webhooks</b>.</li>
         <li>Choose <b>Page</b> → <b>Subscribe to this object</b>: paste the Callback URL and Verify token above → <b>Verify and save</b>. Then subscribe to the field <b>leadgen</b>.</li>
-        <li>App → Settings → Basic: copy the <b>App secret</b> here.</li>
+        <li>App → Settings → Basic: copy the <b>App secret</b> here. Fill in the Privacy policy URL, User data deletion URL, app icon and category there too.</li>
+        <li><b>Publish the app</b> (left menu → Publish, so it shows <b>Published</b>). While it is in Development mode Meta sends only test leads, never leads from real people.</li>
         <li>Graph API Explorer: get a <b>Page access token</b> for your Sygma page with <i>leads_retrieval, pages_manage_metadata, pages_show_list</i>, make it long-lived and paste it here.</li>
-        <li>Subscribe the page to the app (Explorer: <code>POST /{page-id}/subscribed_apps?subscribed_fields=leadgen</code>).</li>
-        <li>Test with Meta's <b>Lead Ads Testing Tool</b>: the lead appears in Leads within seconds.</li>
+        <li>Subscribe the page to the app (Explorer: <code>POST /{page-id}/subscribed_apps?subscribed_fields=leadgen</code>). The Page must not be listed above under a client or demo company, or its leads go there.</li>
+        <li>Test with Meta's <b>Lead Ads Testing Tool</b>: the lead appears in Leads within seconds and under "Last calls from Meta".</li>
+    </ol>
+    <p class="text-muted">If someone customised <b>Leads access</b> (Business settings → Integrations → Leads access), assign this app as a CRM for the Page there, or Meta will not give it the leads.</p>
     </ol>
     <h2 class="h6">Website demo form</h2>
     <p class="mb-0">"Book a demo" and "Call me back" on the website are added here by themselves (and still emailed to you).</p>

@@ -263,6 +263,7 @@ eq "company created from the lead → lead Won and linked" "$(q "select concat(s
 has "lead page links the company" "$(get "$OJ" "$O/owner/leads/$LID")" "Company: Ravi Solar Works"
 # Meta Lead Ads webhook
 VT=$(get "$OJ" "$O/owner/leads/settings" | grep -o 'font-monospace" readonly value="[0-9a-f]*' | tail -1 | sed 's/.*value="//')
+has "setup page: Meta has not called yet, with what to check" "$(get "$OJ" "$O/owner/leads/settings")" "Meta has not called Sygma yet"
 eq "Meta verify: right token → challenge" "$(curl -s "$O/owner/webhooks/meta?hub.mode=subscribe&hub.verify_token=$VT&hub.challenge=4242")" "4242"
 eq "Meta verify: wrong token refused" "$(curl -s -o /dev/null -w '%{http_code}' "$O/owner/webhooks/meta?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=1")" "403"
 r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppSecret=test-app-secret -F metaGraphUrl=http://127.0.0.1:9/v19.0)
@@ -277,6 +278,13 @@ has "live alert: the new ad lead is reported to the open owner panel" "$(get "$O
 has "…owner panel pages carry the live alert" "$(get "$OJ" "$O/owner/leads")" "Turn on new-lead alerts"
 eq "Meta lead saved once (repeat ignored), source Meta" "$(q "select concat(count(*),'|',min(source),'|',min(stage)) from saas_leads where external_ref='meta:777001'")" "1|meta|new"
 eq "Meta webhook only on the owner address" "$(curl -s "${RES[@]}" -o /dev/null -w '%{http_code}' "$SA/owner/webhooks/meta?hub.mode=subscribe")" "404"
+P=$(get "$OJ" "$O/owner/leads/settings")
+has "last calls from Meta: the lead and where it went" "$P" "Lead from page 1 → your Leads (added)"
+has "…the repeat" "$P" "your Leads (skipped)"
+has "…the refused bad signature" "$P" "signature does not match the saved App secret"
+has "…the webhook verification" "$P" "Verify token: OK"
+has "…and the wrong verify token" "$P" "Verify token did not match"
+has "setup steps say to publish the app" "$P" "Publish the app"
 # Website demo form (book-demo.php) → owner leads
 WOUT=$(cd .. && php -r '$_SERVER["REQUEST_METHOD"]="POST"; $_SERVER["REMOTE_ADDR"]="10.9.9.".rand(1,250); $_POST=["kind"=>"demo","name"=>"Web Visitor","company"=>"Web Solar","phone"=>"9000012345","email"=>"web@websolar.test","type"=>"EPC","volume"=>"10"]; include "book-demo.php";' 2>/dev/null)
 has "website demo form answers ok" "$WOUT" '"ok":true'
@@ -380,6 +388,10 @@ curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256
 eq "lead from company A's Page lands in company A's Leads with the form answers" "$(q "select concat(name,'|',phone,'|',city,'|',source) from t_suna_leads where external_ref='FB-424200111'")" "Meta Customer 424200111|9840000111|Erode|Facebook / Instagram"
 eq "…not in the owner's leads" "$(q "select count(*) from saas_leads where external_ref='meta:424200111'")" "0"
 eq "…Page lead counter" "$(q "select leads from saas_meta_pages where page_id='555001'")" "1"
+has "last calls from Meta: company Page lead → that company" "$(get "$OJ" "$O/owner/leads/settings")" "Lead from Sun A Solar Page → Sun A Energy (added)"
+q "update saas_companies set is_demo=1 where id=$AID" >/dev/null
+has "Page connected to a demo company → warning on the setup page" "$(get "$OJ" "$O/owner/leads/settings")" "is a demo company: its data is reset every night"
+q "update saas_companies set is_demo=0 where id=$AID" >/dev/null
 BODY2='{"object":"page","entry":[{"id":"100684679463366","time":1,"changes":[{"field":"leadgen","value":{"leadgen_id":"424200222","page_id":"100684679463366"}}]}]}'
 SIG2="sha256=$(printf '%s' "$BODY2" | openssl dgst -sha256 -hmac test-app-secret | sed 's/.* //')"
 curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG2" --data "$BODY2" "$O/owner/webhooks/meta"

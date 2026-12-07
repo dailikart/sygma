@@ -266,6 +266,7 @@ class OwnerLeads extends Owner
             'configId' => L::get('metaConfigId'),
             'redirect' => MetaConnect::callbackUrl(),
             'pages'    => MetaConnect::all(),
+            'hookLog'  => json_decode(L::get('metaHookLog', '[]'), true) ?: [],
             'ready'    => MetaConnect::ready(),
             'msg'      => $this->request->getGet('meta_connected') ? 'Connected: ' . $this->request->getGet('meta_connected') : null,
             'err'      => $this->request->getGet('meta_error'),
@@ -282,7 +283,13 @@ class OwnerLeads extends Owner
         $token = (string) ($g['hub_verify_token'] ?? $g['hub.verify_token'] ?? '');
         $want  = L::get('metaVerifyToken');
         if ($mode === 'subscribe' && $want !== '' && hash_equals($want, $token)) {
+            $this->hookNote(['Meta checked the Callback URL and Verify token: OK']);
+
             return $this->response->setContentType('text/plain')->setBody((string) ($g['hub_challenge'] ?? $g['hub.challenge'] ?? ''));
+        }
+
+        if ($mode === 'subscribe') {
+            $this->hookNote(['Meta checked the Callback URL, but the Verify token did not match: copy it again from this page']);
         }
 
         return $this->response->setStatusCode(403)->setBody('Forbidden');
@@ -295,15 +302,19 @@ class OwnerLeads extends Owner
         $secret = L::get('metaAppSecret');
         $sig    = (string) $this->request->getHeaderLine('X-Hub-Signature-256');
         if ($secret === '' || ! hash_equals('sha256=' . hash_hmac('sha256', $raw, $secret), $sig)) {
+            $this->hookNote([$secret === '' ? 'Rejected: the App secret is not saved here' : 'Rejected: the signature does not match the saved App secret (copy it again from App settings → Basic)']);
+
             return $this->response->setStatusCode(403)->setBody('Bad signature');
         }
         $data  = json_decode($raw, true);
         $added = 0;
+        $notes = [];
         foreach ((array) ($data['entry'] ?? []) as $entry) {
             // Messenger (object "page", entry id = Page) / Instagram (object "instagram", entry id = IG account)
             if (! empty($entry['messaging'])) {
                 $ig   = ($data['object'] ?? '') === 'instagram';
                 $page = $ig ? MetaConnect::byIg((string) ($entry['id'] ?? '')) : MetaConnect::byPage((string) ($entry['id'] ?? ''));
+                $notes[] = ($ig ? 'Instagram' : 'Messenger') . ' message → ' . ($page && $page['company_id'] && Saas::find((int) $page['company_id']) ? (string) Saas::find((int) $page['company_id'])['name'] : 'ignored (page ' . ($entry['id'] ?? '?') . ' is not connected to a company)');
                 if ($page && $page['company_id'] && ($company = Saas::find((int) $page['company_id']))) {
                     $tok = MetaConnect::token($page);
                     foreach ((array) $entry['messaging'] as $ev) {
@@ -319,6 +330,7 @@ class OwnerLeads extends Owner
                 if (($ch['field'] ?? '') === 'messages') {
                     // WhatsApp Cloud API → the company that owns the number
                     $num = \App\Libraries\WaCloud::byPhoneId((string) ($ch['value']['metadata']['phone_number_id'] ?? ''));
+                    $notes[] = 'WhatsApp → ' . ($num && $num['company_id'] && Saas::find((int) $num['company_id']) ? (string) Saas::find((int) $num['company_id'])['name'] : 'ignored (number not connected)');
                     if ($num && $num['company_id'] && ($company = Saas::find((int) $num['company_id']))) {
                         try {
                             Saas::within($company, static fn () => \App\Libraries\WaInbox::handle((array) $ch['value'], $num));
@@ -330,6 +342,8 @@ class OwnerLeads extends Owner
                     continue;
                 }
                 if (($ch['field'] ?? '') !== 'leadgen' || empty($ch['value']['leadgen_id'])) {
+                    $notes[] = 'Field "' . ($ch['field'] ?? '?') . '" ignored';
+
                     continue;
                 }
                 $lid  = (string) $ch['value']['leadgen_id'];
@@ -339,14 +353,18 @@ class OwnerLeads extends Owner
                     $tok = MetaConnect::token($page);
                     $f   = LeadInbox::metaLead($lid, $tok, MetaConnect::graph());
                     try {
-                        Saas::within($company, static function () use ($lid, $f): void {
-                            LeadInbox::add('Facebook / Instagram', 'FB-' . $lid, $f);
+                        $how = '';
+                        Saas::within($company, static function () use ($lid, $f, &$how): void {
+                            $how = LeadInbox::add('Facebook / Instagram', 'FB-' . $lid, $f);
                             LeadInbox::notify();
                         });
-                        MetaConnect::noteLead($page, str_starts_with((string) ($f['note'] ?? ''), 'Details could not be read') ? $f['note'] : null);
+                        $bad = str_starts_with((string) ($f['note'] ?? ''), 'Details could not be read') ? $f['note'] : null;
+                        MetaConnect::noteLead($page, $bad);
+                        $notes[] = 'Lead from ' . $page['page_name'] . ' → ' . $company['name'] . ' (' . $how . ')' . ($bad ? ': ' . $bad : '');
                     } catch (\Throwable $e) {
                         log_message('error', 'Meta lead for ' . $company['code'] . ': ' . $e->getMessage());
                         MetaConnect::noteLead($page, $e->getMessage());
+                        $notes[] = 'Lead from ' . $page['page_name'] . ' → ' . $company['name'] . ' failed: ' . $e->getMessage();
                     }
 
                     continue;
@@ -354,6 +372,9 @@ class OwnerLeads extends Owner
                 $f = $page ? L::metaLead($lid, MetaConnect::token($page)) : L::metaLead($lid);
                 [$how] = L::add('meta', 'meta:' . $lid, $f);
                 $added += $how === 'added' ? 1 : 0;
+                $nt  = (string) ($f['note'] ?? '');
+                $bad = str_contains($nt, 'could not read the answers') || str_contains($nt, 'add the Page access token') ? ': ' . $nt : '';
+                $notes[] = 'Lead from ' . ($page ? $page['page_name'] : 'page ' . ($ch['value']['page_id'] ?? '?')) . ' → your Leads (' . $how . ')' . $bad;
                 if ($page) {
                     MetaConnect::noteLead($page, null);
                 }
@@ -362,8 +383,21 @@ class OwnerLeads extends Owner
         if ($added) {
             Saas::log('leads_meta', null, $added . ' lead(s) from Meta ads');
         }
+        $this->hookNote($notes ?: ['Nothing to do (' . (($data['object'] ?? '') ?: 'empty message') . ')']);
 
         return $this->response->setJSON(['ok' => true, 'added' => $added]);
+    }
+
+    /** Keeps the last 10 calls from Meta for the setup page, so "0 leads" has a reason next to it. */
+    private function hookNote(array $lines): void
+    {
+        try {
+            $old = json_decode(L::get('metaHookLog', '[]'), true) ?: [];
+            array_unshift($old, ['at' => date('Y-m-d H:i:s'), 'what' => mb_substr(implode('; ', $lines), 0, 400)]);
+            L::set('metaHookLog', json_encode(array_slice($old, 0, 10)));
+        } catch (\Throwable $e) {
+            log_message('error', 'Meta hook note: ' . $e->getMessage());
+        }
     }
 
     private function hookReady(): void

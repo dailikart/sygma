@@ -236,6 +236,7 @@ class OwnerLeads
             $out[$r['stage']] = (int) $r['n'];
         }
         $out['due'] = $db->table(self::T_LEADS)->whereNotIn('stage', ['won', 'lost'])->where('next_followup <=', date('Y-m-d'))->countAllResults();
+        $out['today'] = $db->table(self::T_LEADS)->where('created_at >=', date('Y-m-d 00:00:00'))->countAllResults();
 
         return $out;
     }

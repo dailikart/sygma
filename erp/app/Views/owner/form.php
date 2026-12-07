@@ -53,7 +53,7 @@ $state = \App\Controllers\Owner::class;
     <h2 class="h6 mb-3">Plan</h2>
     <div class="row g-2">
         <div class="col-md-4"><label class="form-label small">Status</label><select name="status" class="form-select">
-            <?php foreach (['active' => 'Active', 'trial' => 'Trial'] + ($new ? [] : ['suspended' => 'Suspended (on hold)']) as $k => $l): ?><option value="<?= $k ?>" <?= old('status', $c['status'] ?? 'active') === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach ?></select></div>
+            <?php foreach (['active' => 'Active', 'trial' => 'Trial'] + ($new ? [] : ['suspended' => 'Suspended (on hold)']) as $k => $l): ?><option value="<?= $k ?>" <?= old('status', $c['status'] ?? $pre['status'] ?? 'active') === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach ?></select></div>
         <?php $plans = \App\Libraries\Features::plans(); $curPlan = (string) old('plan', $c['plan'] ?? $pre['plan'] ?? ''); $planOpts = ['' => 'Custom (set modules below)'];
             foreach ($plans as $pk => $pp) { $planOpts[$pp['title']] = $pp['title'] . ' – ' . ($pp['users'] ? $pp['users'] . ' users' : 'unlimited users'); }
             if ($curPlan !== '' && ! isset($planOpts[$curPlan])) { $planOpts[$curPlan] = $curPlan . ' (old name)'; }
@@ -210,17 +210,20 @@ code.addEventListener('input', () => { code.value = code.value.toLowerCase().rep
 (() => {
     const plans = <?= json_encode($planJs) ?>, sel = document.getElementById('planSel');
     if (!sel) return;
+    const modules = p => document.querySelectorAll('input[name^="on["]').forEach(cb => {
+        const key = cb.name.slice(3, -1);
+        if (key.endsWith('.b2b')) return; // B2B / B2C only is a company choice, not a plan
+        cb.checked = !p.off.includes(key);
+    });
     sel.addEventListener('change', () => {
         const p = plans[sel.value];
         if (!p) return;
-        document.querySelectorAll('input[name^="on["]').forEach(cb => {
-            const key = cb.name.slice(3, -1);
-            if (key.endsWith('.b2b')) return; // B2B / B2C only is a company choice, not a plan
-            cb.checked = !p.off.includes(key);
-        });
+        modules(p);
         const mu = document.querySelector('input[name="max_users"]');
         if (mu) mu.value = p.users ?? '';
     });
+    // New company from a lead with a plan (quotation / free trial): set its modules, keep the users filled in.
+    if (<?= $new && $pre && old('on') === null ? 'true' : 'false' ?> && plans[sel.value]) modules(plans[sel.value]);
     if (<?= $new ? 'true' : 'false' ?>) sel.dispatchEvent(new Event('change')); // new company from a quotation: start from its plan
 })();
 </script>

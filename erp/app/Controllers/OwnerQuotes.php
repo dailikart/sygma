@@ -31,13 +31,13 @@ class OwnerQuotes extends Owner
         }
         $b = B::biz();
         $q = ['id' => null, 'lead_id' => null, 'to_name' => '', 'to_company' => '', 'to_phone' => '', 'to_email' => '', 'to_address' => '', 'to_gstin' => '', 'to_state' => '',
-            'plan' => 'Business', 'users' => 10, 'setup_fee' => '', 'yearly_fee' => '', 'items' => null, 'gst_rate' => $b['gstRate'],
+            'plan' => 'Business', 'users' => 25, 'setup_fee' => '', 'yearly_fee' => '', 'items' => null, 'gst_rate' => $b['gstRate'],
             'valid_until' => date('Y-m-d', strtotime('+' . (int) $b['quoteValidDays'] . ' days')), 'modules' => 'Leads & follow-ups, Quick Quote, quotations, 3D roof design, projects (survey to subsidy), inventory & purchase, GST invoices & e-invoice file, payments, accounts, Tally export, AMC & service, payroll, customer status link, mobile app',
             'terms' => $b['quoteTerms']];
         if (($lid = (int) $this->request->getGet('lead')) && ($l = Saas::db()->table(L::T_LEADS)->where('id', $lid)->get()->getRowArray())) {
             $q = array_merge($q, ['lead_id' => $l['id'], 'to_name' => $l['name'], 'to_company' => $l['company_name'], 'to_phone' => $l['phone'], 'to_email' => $l['email'],
                 'to_address' => trim(($l['city'] ?? '') . ($l['state'] ? ', ' . $l['state'] : ''), ', '), 'to_state' => $l['state'],
-                'plan' => $l['quote_plan'] ?: 'Business', 'users' => $l['quote_users'] ?: 10]);
+                'plan' => $l['quote_plan'] ?: 'Business', 'users' => $l['quote_users'] ?: 25]);
         }
 
         $leads = Saas::db()->table(L::T_LEADS)->select('id, name, company_name, phone')->where('company_id', null)->where('stage !=', 'lost')

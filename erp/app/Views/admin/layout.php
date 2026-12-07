@@ -59,7 +59,12 @@
             <?php if (auth()->user()->inGroup('superadmin') && uri_string() !== 'admin/maintenance' && ($pend = \App\Controllers\Admin\Maintenance::pending())): ?>
                 <div class="alert alert-warning"><i class="bi bi-database-exclamation"></i> <?= count($pend) ?> database update(s) are waiting. <a href="<?= site_url('admin/maintenance') ?>" class="alert-link">Run them now</a>.</div>
             <?php endif ?>
-            <?php $sc = \App\Libraries\Saas::current(); if ($sc && empty($sc['is_demo']) && $sc['expires_on'] && can('settings.manage') && ($dl = (int) floor((strtotime($sc['expires_on']) - strtotime(date('Y-m-d'))) / 86400)) <= 30):
+            <?php $sc = \App\Libraries\Saas::current(); if ($sc && empty($sc['is_demo']) && $sc['status'] === 'trial' && $sc['expires_on'] && ($dl = (int) floor((strtotime($sc['expires_on']) - strtotime(date('Y-m-d'))) / 86400)) >= 0):
+                $ob = \App\Libraries\OwnerBilling::biz(); ?>
+                <div class="alert alert-<?= $dl <= 3 ? 'warning' : 'info' ?> py-2 small d-flex flex-wrap gap-2 align-items-center"><i class="bi bi-stars"></i> <span><b>Free trial</b>: <?= $dl === 0 ? 'ends today' : $dl . ' day' . ($dl === 1 ? '' : 's') . ' left' ?> (until <?= date('d-m-Y', strtotime($sc['expires_on'])) ?>). Everything you add stays when you choose a plan.</span>
+                    <?php if (can('settings.manage')): ?><a class="alert-link" href="<?= site_url('admin/plan') ?>">See plans</a><?php endif ?>
+                    <?php if ($ob['bizPhone']): ?><a class="alert-link" href="https://wa.me/<?= ($w = preg_replace('/\D/', '', $ob['bizPhone'])) && strlen($w) === 10 ? '91' . $w : $w ?>?text=<?= rawurlencode('Hi, I am on the Sygma Solar Suite free trial (' . $sc['name'] . ') and want to choose a plan.') ?>" target="_blank" rel="noopener">Choose a plan on WhatsApp</a><?php endif ?></div>
+            <?php elseif ($sc && empty($sc['is_demo']) && $sc['expires_on'] && can('settings.manage') && ($dl = (int) floor((strtotime($sc['expires_on']) - strtotime(date('Y-m-d'))) / 86400)) <= 30):
                 $ob = \App\Libraries\OwnerBilling::biz(); $fee = (float) ($sc['yearly_fee'] ?? 0); ?>
                 <div class="alert alert-<?= $dl <= 7 ? 'warning' : 'info' ?> py-2 small"><i class="bi bi-calendar-x"></i> Your Sygma Solar Suite subscription ends <?= $dl <= 0 ? 'today' : 'in ' . $dl . ' day' . ($dl === 1 ? '' : 's') ?> (<?= date('d-m-Y', strtotime($sc['expires_on'])) ?>).
                     <?= $fee > 0 ? 'Renewal: ₹' . number_format($fee * (1 + (float) $ob['gstRate'] / 100), 2) . ' incl. GST.' : '' ?> Please renew to keep using it without a break<?= $ob['bizPhone'] ? ': call / WhatsApp ' . esc($ob['bizPhone']) : '' ?>.

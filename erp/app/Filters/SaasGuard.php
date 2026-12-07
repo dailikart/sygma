@@ -57,6 +57,8 @@ class SaasGuard implements FilterInterface
         $blocked = match (true) {
             $c['status'] === 'suspended' => ['Account on hold', $c['suspend_note'] ?: 'This account is on hold. Please contact Sygma Solar Suite.'],
             $c['status'] === 'setup'     => ['Being set up', 'This account is still being set up. Please try again in a few minutes.'],
+            $c['status'] === 'trial' && $c['expires_on'] && $c['expires_on'] < date('Y-m-d') => ['Free trial ended', 'Your free trial ended on ' . date('d-m-Y', strtotime($c['expires_on'])) . '. Your data is safe: choose Basic, Business or Pro to continue'
+                . (($ph = \App\Libraries\OwnerBilling::biz()['bizPhone'] ?? '') ? ' – call / WhatsApp ' . $ph : ' – contact Sygma Solar Suite') . '.'],
             $c['expires_on'] && $c['expires_on'] < date('Y-m-d') => ['Subscription ended', 'The subscription ended on ' . date('d-m-Y', strtotime($c['expires_on'])) . '. Please contact Sygma Solar Suite to renew. Your data is safe.'],
             default => null,
         };

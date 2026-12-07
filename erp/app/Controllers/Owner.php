@@ -142,6 +142,15 @@ class Owner extends BaseController
                 if ($l['state']) {
                     $prefill['state'] = $l['state'];
                 }
+                if ($l['source'] === 'trial' && ! $qt) {
+                    $tp      = OwnerTrial::plan();
+                    $prefill = array_merge($prefill, ['status' => 'trial', 'plan' => $tp['title'], 'max_users' => OwnerTrial::users(),
+                        'expires_on' => date('Y-m-d', strtotime('+' . OwnerTrial::days() . ' days'))]);
+                    if (preg_match('/address wanted: ([a-z][a-z0-9]{1,11})/', (string) $l['notes'], $m) && ! Saas::findByCode($m[1])) {
+                        $prefill['code']   = $m[1];
+                        $prefill['domain'] = $base !== '' ? $m[1] . '.' . $base : '';
+                    }
+                }
             }
         }
 

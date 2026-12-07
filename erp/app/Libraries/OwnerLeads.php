@@ -29,7 +29,7 @@ class OwnerLeads
         'lost'           => ['Lost', 'secondary'],
     ];
 
-    public const SOURCES = ['meta' => 'Facebook / Instagram ad', 'website' => 'Website demo form', 'phone' => 'Phone / WhatsApp', 'referral' => 'Referral', 'indiamart' => 'IndiaMART', 'event' => 'Event / visit', 'other' => 'Other'];
+    public const SOURCES = ['meta' => 'Facebook / Instagram ad', 'website' => 'Website demo form', 'trial' => 'Free trial signup', 'phone' => 'Phone / WhatsApp', 'referral' => 'Referral', 'indiamart' => 'IndiaMART', 'event' => 'Event / visit', 'other' => 'Other'];
 
     public static function install(BaseConnection $db, $forge): void
     {

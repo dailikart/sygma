@@ -88,6 +88,7 @@ $used = array_unique(array_map($tabOf, array_keys($fields)));
             <div class="mt-1">Callback URL</div><?= $copy('metaUrl', site_url('webhooks/meta')) ?>
             <div class="mt-1">Verify token</div><?= $copy('metaVerify', \App\Libraries\LeadInbox::secret('metaVerifyToken')) ?></li>
         <li>Connect your Facebook Page to the app and generate a <strong>long-lived Page access token</strong> with <code>leads_retrieval</code> and <code>pages_manage_metadata</code> permissions; paste it in the fields above with the app secret, tick <em>Import</em>, Save.</li>
+        <li><strong>Publish the app</strong> (Meta for Developers → left menu → Publish, so it shows <em>Published</em>). In Development mode Meta sends only test leads, never leads from real people.</li>
         <li>Test with Meta's <a href="https://developers.facebook.com/tools/lead-ads-testing" target="_blank" rel="noopener">Lead Ads Testing Tool</a>: the test lead appears in Leads (source Facebook / Instagram).</li>
     </ol>
     <div class="small text-muted mb-3">Last result: <?= esc((string) setting('Solar.metaLastResult') ?: 'nothing received yet') ?></div>

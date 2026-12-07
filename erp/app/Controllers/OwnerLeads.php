@@ -27,6 +27,8 @@ class OwnerLeads extends Owner
             $b->whereNotIn('stage', ['won', 'lost']);
         } elseif ($stage === 'due') {
             $b->whereNotIn('stage', ['won', 'lost'])->where('next_followup <=', date('Y-m-d'));
+        } elseif ($stage === 'today') {
+            $b->where('created_at >=', date('Y-m-d 00:00:00'));
         } elseif (isset(L::STAGES[$stage])) {
             $b->where('stage', $stage);
         }
@@ -36,7 +38,7 @@ class OwnerLeads extends Owner
         if (($q = trim((string) ($g['q'] ?? ''))) !== '') {
             $b->groupStart()->like('name', $q)->orLike('company_name', $q)->orLike('phone', $q)->orLike('email', $q)->orLike('city', $q)->groupEnd();
         }
-        $leads = $b->orderBy('next_followup IS NULL', '', false)->orderBy('next_followup', 'ASC')->orderBy('id', 'DESC')->limit(500)->get()->getResultArray();
+        $leads = $b->orderBy('id', 'DESC')->limit(500)->get()->getResultArray(); // newest first
 
         $qs = [];
         if ($leads) {

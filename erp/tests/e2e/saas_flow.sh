@@ -290,6 +290,12 @@ WOUT=$(cd .. && php -r '$_SERVER["REQUEST_METHOD"]="POST"; $_SERVER["REMOTE_ADDR
 has "website demo form answers ok" "$WOUT" '"ok":true'
 eq "website demo request is a lead (source website)" "$(q "select concat(name,'|',company_name,'|',source,'|',stage) from saas_leads where phone='9000012345'")" "Web Visitor|Web Solar|website|new"
 P=$(get "$OJ" "$O/owner/leads"); has "Leads list shows the website lead" "$P" "Web Visitor"; has "…and the follow-up due counter" "$P" "Follow-up due"
+has "Leads list has S.No and Received columns" "$P" "<th>S.No</th>"; has "…and the received time" "$P" "Today, "
+has "Today counter next to the stage filters" "$P" "Today <span class=\"badge text-bg-light\">$(q "select count(*) from saas_leads where created_at >= curdate()")</span>"
+MN=$(q "select name from saas_leads where external_ref='meta:777001'")
+B1=${P%%Web Visitor*}; B2=${P%%"$MN"*}
+[ ${#B1} -lt ${#B2} ] && ok "newest lead first (website lead above the earlier ad lead)" || bad "newest lead first"
+T=$(get "$OJ" "$O/owner/leads?stage=today"); has "Today filter lists today's leads" "$T" "Web Visitor"; has "…including the ad lead" "$T" "$MN"
 hasnt "won lead not in the open list" "$P" "Ravi Kumar"
 has "won filter shows it" "$(get "$OJ" "$O/owner/leads?stage=won")" "Ravi Kumar"
 NID=$(q "select id from saas_leads where phone='9000012345'")

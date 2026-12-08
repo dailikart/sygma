@@ -134,6 +134,11 @@ class Solar extends BaseConfig
     public string $officeLat      = '';
     public string $officeLng      = '';
     public int $checkinRadiusM    = 300;
+    // Travel (petrol) allowance from GPS check-ins
+    public string $travelRate       = '3.5';   // ₹ per km (default for everyone)
+    public string $travelRoadFactor = '1.3';   // road km = straight line × this
+    public bool $travelReturn       = true;    // count the way back to the office
+    public string $travelRates      = '';      // JSON {userId: rate} for people with their own rate
     /** App secret, to check that calls really come from Meta. */
     public string $metaAppSecret = '';
     public string $metaVerifyToken = '';

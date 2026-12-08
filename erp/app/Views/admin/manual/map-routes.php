@@ -35,3 +35,34 @@
     <li><span class="path">Map &amp; Routes → Check-ins</span>: all check-ins by date and person; the check-in also shows on the customer timeline.</li>
 </ol>
 <p class="small text-muted">GPS needs the site opened over https (your normal Sygma address) and location turned on in the phone. Indoors the accuracy can be 50–100 m.</p>
+
+<h4 id="travel">Travel (petrol) allowance</h4>
+<p>Pay your marketing and service staff for the kilometres they really travel, worked out from their GPS check-ins. No separate tracking app is needed: they only check in at each site as above.</p>
+<p><strong>How the km are worked out</strong>, for each day of each person:</p>
+<ul>
+    <li>Office → 1st check-in → 2nd check-in → … → back to the office (in the order of the check-in times).</li>
+    <li>The straight-line distance between these points × the <em>road factor</em> (1.3 = roads are about 30% longer than a straight line).</li>
+    <li>km × the person's <em>rate per km</em> = the amount.</li>
+    <li>Example: office → Lakshmi Textiles (19.7 km) → Priya S (2 km) → Sri Murugan Spinning Mills (3.4 km) → office (22.3 km) = 47.4 km × ₹4 = ₹190.</li>
+</ul>
+<h5>Set up (once, manager)</h5>
+<ol class="steps">
+    <li>Set the office location in <span class="path">Settings → More → Map &amp; routes</span>. Every day starts (and ends) there.</li>
+    <li><span class="path">Map &amp; Routes → Travel allowance</span> → <strong>Rates</strong> box: the rate per km for everyone (e.g. ₹3.5 for a bike), the road factor, and whether the way back to the office counts.</li>
+    <li>People with a different rate (e.g. a car at ₹8): type their own rate next to their name. Leave it empty to use the common rate. Click <span class="btnname">Save rates</span>.</li>
+</ol>
+<h5>Every week or month</h5>
+<ol class="steps">
+    <li><span class="path">Map &amp; Routes → Travel allowance</span>. Choose <span class="btnname">This week</span>, <span class="btnname">Last week</span>, <span class="btnname">This month</span>, <span class="btnname">Last month</span> or your own From / To dates.</li>
+    <li>Each person shows the days travelled, visits (check-ins), km, rate and amount.</li>
+    <li>Click a name to see <strong>day by day</strong>: the route with the km between each stop, the first and last check-in time, and a <em>Map</em> link that opens the day's route in Google Maps.</li>
+    <li>Check it, correct the km if needed (e.g. a known detour), and click <span class="btnname">Approve</span>. The amount is fixed at that rate. The same days cannot be approved twice.</li>
+    <li>When you pay, click <span class="btnname">Mark paid</span> and type how (Cash, bank, with salary…). <span class="btnname">Not paid</span> reverses it. An approved (not paid) claim can be undone with <i class="bi bi-x-lg"></i>.</li>
+    <li><span class="btnname">Excel</span> downloads the list for the period, for accounts.</li>
+</ol>
+<h5>Who sees what</h5>
+<ul>
+    <li><strong>Map &amp; routes: whole team</strong> (admin, manager): everyone, approve, mark paid, rates.</li>
+    <li><strong>Map &amp; routes: own</strong> (marketing, service): only their own km, amount and whether it is approved or paid.</li>
+</ul>
+<p class="small text-muted">Good to know: km are only as complete as the check-ins. A visit without a check-in is not counted, so ask staff to check in at every site. Travel to a site is counted from the previous check-in (or the office), so a day's first check-in at home is counted from the office. Paying it through salary: add the approved amount in the salary run under <em>Other earnings</em> and mark the claim paid "with salary".</p>

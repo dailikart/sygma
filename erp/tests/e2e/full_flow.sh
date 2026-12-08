@@ -1123,6 +1123,20 @@ eq "…three check-ins recorded for the technician" "$(q "select count(*) from c
 CK=$(curl -s -b "$A" "$B/admin/checkins"); has "manager's check-ins list shows the technician" "$CK" "service1"; has "…and who was away from the site" "$CK" "away · 6.6 km"
 hasnt "technician sees only their own check-ins" "$(curl -s -b "$W/service1" "$B/admin/checkins")" "Whole team"
 has "customer timeline shows the site visit" "$(curl -s -b "$A" "$B/admin/customers/$CU")" "Site visit check-in"
+# Travel allowance from the check-ins
+TV=$(curl -s -b "$A" "$B/admin/travel"); has "travel allowance lists the technician" "$TV" ">service1</a>"; has "…with an Approve button" "$TV" "Approve</button>"
+eq "…not for the store" "$(code "$W/store1" admin/travel)" "403"
+hasnt "technician sees only their own travel" "$(curl -s -b "$W/service1" "$B/admin/travel")" "Whole team"
+r=$(post "$A" admin/travel admin/travel/rates -F rate=3.5 -F factor=1.3 -F return=1 -F "rates[$SVU]=4"); eq "own rate per km saved" "$(q "select value from settings where \`key\`='travelRates'")" "{\"$SVU\":4}"
+WK=$(date -d '-3 days' +%F); TO=$(date -d '+1 day' +%F)
+r=$(post "$A" admin/travel admin/travel/approve -F user=$SVU -F from=$WK -F to=$TO)
+eq "approved: km from GPS × own rate" "$(q "select concat(status,'|',rate,'|',km=gps_km,'|',amount=round(km*4),'|',km>0,'|',visits) from travel_claims where user_id=$SVU")" "approved|4|1|1|1|3"
+r=$(post "$A" admin/travel admin/travel/approve -F user=$SVU -F from=$WK -F to=$TO); has "…the same period cannot be approved twice" "$(flash "$A" admin/travel)" "already approved"
+TC=$(q "select id from travel_claims where user_id=$SVU")
+r=$(post "$A" admin/travel admin/travel/$TC/paid -F how=Cash); eq "marked paid" "$(q "select concat(status,'|',paid_how) from travel_claims where id=$TC")" "paid|Cash"
+r=$(post "$A" admin/travel admin/travel/$TC/delete); eq "…a paid claim cannot be undone" "$(q "select count(*) from travel_claims where id=$TC")" "1"
+has "Excel export of the travel allowance" "$(curl -s -b "$A" "$B/admin/travel?export=1")" "service1"
+has "technician sees their paid claim" "$(curl -s -b "$W/service1" "$B/admin/travel")" ">Paid</span>"
 RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "route marks the visit as checked in" "$RT" "Checked in"; has "…with a Google Maps navigation link" "$RT" "https://www.google.com/maps/dir/?api=1"
 has "technician's map shows their AMC visit" "$(curl -s -b "$W/service1" "$B/admin/map/data?layers=amc")" "$CUN"
 has "…marketing sees no AMC layer" "$(curl -s -b "$M" "$B/admin/map/data?layers=amc" | tr -d ' \n')" '{"points":[]}'
@@ -1211,7 +1225,7 @@ admin/stock admin/stock/item/1 admin/stock/item/1/lots admin/stock/lots admin/st
 admin/suppliers admin/purchase-orders admin/purchase-orders/1 admin/purchase-orders/new admin/purchases admin/purchases/1 admin/purchases/new admin/purchase-returns admin/purchase-returns/1
 admin/incomes admin/incomes/new admin/expenses admin/expenses/new admin/supplier-payments admin/income-heads admin/expense-heads admin/bank-accounts admin/ledgers
 admin/accounts/day-book admin/accounts/trial-balance admin/accounts/journal admin/reports/income-expense admin/reports/usage admin/reports/suppliers admin/reports/projects
-admin/reports/subsidy admin/reports/finance admin/reports/sources admin/map admin/map/route admin/checkins admin/accounts/profit-loss admin/document-types admin/maintenance admin/tally admin/purchases/1/pdf admin/purchase-orders/1/pdf admin/purchase-returns/1/pdf admin/documents/1 admin/files/1"
+admin/reports/subsidy admin/reports/finance admin/reports/sources admin/map admin/map/route admin/checkins admin/travel admin/accounts/profit-loss admin/document-types admin/maintenance admin/tally admin/purchases/1/pdf admin/purchase-orders/1/pdf admin/purchase-returns/1/pdf admin/documents/1 admin/files/1"
 fails=""; for p in $PAGES; do c=$(code "$A" "$p"); [ "$c" == 200 ] || fails="$fails $p($c)"; done
 eq "all $(wc -w <<<"$PAGES") pages return 200" "${fails:-none}" "none"
 errs=$(tail -n +"$((LOGSTART+1))" "$LOGF" 2>/dev/null | grep -h "CRITICAL" | grep -v "ForbiddenException\|PageNotFound\|Broken pipe\|input ended\|SecurityException" | sort -u | head -5)

@@ -203,6 +203,10 @@ GST ledger names follow **Settings → Tally ledger names** (e.g. "Output CGST @
 
 ## 15. Latest additions
 
+- **Travel (petrol) allowance** (*Map & Routes → Travel allowance*): km per person for a week or
+  month from their GPS check-ins (office → each check-in → office, straight line × road factor 1.3),
+  × rate per km (common rate, or each person's own). Day-by-day route with a Google Maps link;
+  Approve (km can be corrected), Mark paid, Excel. Staff see their own.
 - **Plans (online version):** Basic – 10 users, Business – 25 users, Pro – unlimited users.
   Basic includes **Facebook / Instagram, Google Ads and website form leads**; Business adds IndiaMART,
   bank loans, **GST e-invoice (IRN)**, status link, completion certificate, purchase orders, AMC and map;

@@ -23,7 +23,7 @@ class OwnerTrial extends Owner
 {
     public const DEFAULTS = ['trialMode' => 'approve', 'trialDays' => '14', 'trialPlan' => 'pro', 'trialUsers' => '5', 'trialThanks' => self::THANKS];
 
-    /** Thank-you message after a sign-up that waits for approval ({company}, {name} are filled in). */
+    /** Demo details sent to a lead from the owner panel ({company}, {name} are filled in). */
     public const THANKS = "Hi {company}, thank you for your interest in Sygma Solar Suite.\n\n"
         . "Our website: https://sygmasolarsuite.com\n"
         . "Demo: https://demo.sygmasolarsuite.com/login\n"
@@ -31,7 +31,7 @@ class OwnerTrial extends Owner
         . "Password: yourteam\n\n"
         . "Kindly log in to this demo version to explore more about it.";
 
-    /** The thank-you message for one person. */
+    /** The demo details message for one person. */
     public static function thanks(string $company, string $name = ''): string
     {
         $t = trim((string) self::opt('trialThanks')) ?: self::THANKS;
@@ -88,7 +88,7 @@ class OwnerTrial extends Owner
 
         $p = $this->request->getPost();
         if (trim((string) ($p['website'] ?? '')) !== '') { // spam trap
-            return view('owner/trial/signup', ['done' => ['kind' => 'approve', 'thanks' => self::thanks('')]] + $data);
+            return view('owner/trial/signup', ['done' => ['kind' => 'approve']] + $data);
         }
         $f = [
             'name'         => mb_substr(trim((string) ($p['name'] ?? '')), 0, 100),
@@ -132,7 +132,7 @@ class OwnerTrial extends Owner
         if ($mode === 'approve') {
             Saas::log('trial_signup', null, "Request: {$f['company_name']} ({$f['email']}) – lead #{$leadId}");
 
-            return $this->thanked($f, $data, (int) $leadId);
+            return view('owner/trial/signup', ['done' => ['kind' => 'approve']] + $data);
         }
 
         @set_time_limit(300);
@@ -149,7 +149,7 @@ class OwnerTrial extends Owner
             L::note($leadId, 'trial', 'Instant trial could not be created: ' . $e->getMessage() . ' – please create it by hand.');
             Saas::log('trial_signup', null, "Failed: {$f['company_name']} – " . $e->getMessage());
 
-            return $this->thanked($f, $data, (int) $leadId);
+            return view('owner/trial/signup', ['done' => ['kind' => 'approve']] + $data);
         }
         Saas::db()->table(L::T_LEADS)->where('id', $leadId)->update(['company_id' => $c['id'], 'stage' => 'demo_given',
             'next_followup' => date('Y-m-d', strtotime('+2 days')), 'updated_at' => date('Y-m-d H:i:s')]);
@@ -161,16 +161,6 @@ class OwnerTrial extends Owner
         B::mail($f['email'], 'Your Sygma Solar Suite free trial – ' . $c['name'], $body);
 
         return view('owner/trial/signup', ['done' => ['kind' => 'instant', 'url' => 'https://' . $c['domain'] . '/login', 'email' => $f['email'], 'until' => $until]] + $data);
-    }
-
-    /** "Thank you" page for a sign-up that waits for approval; the same message goes to their email. */
-    private function thanked(array $f, array $data, int $leadId): string
-    {
-        $msg  = self::thanks($f['company_name'], $f['name']);
-        $sent = B::mail($f['email'], 'Thank you for your interest in Sygma Solar Suite', $msg);
-        L::note($leadId, 'email', "Thank-you message shown on the sign-up page" . ($sent['ok'] ? " and emailed to {$f['email']}" : ' (email not sent: ' . ($sent['error'] ?? 'mail error') . ')') . ":\n\n" . $msg);
-
-        return view('owner/trial/signup', ['done' => ['kind' => 'approve', 'thanks' => $msg]] + $data);
     }
 
     public function settings()

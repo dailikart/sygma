@@ -225,14 +225,29 @@ class OwnerLeads extends Owner
             return $r;
         }
         $l   = $this->lead($id);
-        $msg = \App\Controllers\OwnerTrial::thanks((string) ($l['company_name'] ?? ''), (string) $l['name']);
-        L::note((int) $l['id'], 'whatsapp', "Demo details sent on WhatsApp:\n\n" . $msg, (int) $this->me['id']);
+        $msg   = \App\Controllers\OwnerTrial::thanks((string) ($l['company_name'] ?? ''), (string) $l['name']);
+        $email = $this->request->getPost('via') === 'email';
+        if ($email) {
+            if (! filter_var((string) $l['email'], FILTER_VALIDATE_EMAIL)) {
+                return redirect()->to(site_url('owner/leads/' . $l['id']))->with('error', 'This lead has no valid email address.');
+            }
+            $sent = \App\Libraries\OwnerBilling::mail((string) $l['email'], 'Sygma Solar Suite – demo login', $msg);
+            if (! $sent['ok']) {
+                return redirect()->to(site_url('owner/leads/' . $l['id']))->with('error', 'Email not sent: ' . ($sent['error'] ?? 'mail error'));
+            }
+            L::note((int) $l['id'], 'email', "Demo details emailed to {$l['email']}:\n\n" . $msg, (int) $this->me['id']);
+        } else {
+            L::note((int) $l['id'], 'whatsapp', "Demo details sent on WhatsApp:\n\n" . $msg, (int) $this->me['id']);
+        }
         $up = ['updated_at' => date('Y-m-d H:i:s')];
         if ($l['stage'] === 'new') {
             $up['stage'] = 'contacted';
             L::note((int) $l['id'], 'stage', 'New → Contacted', (int) $this->me['id']);
         }
         Saas::db()->table(L::T_LEADS)->where('id', $l['id'])->update($up);
+        if ($email) {
+            return redirect()->to(site_url('owner/leads/' . $l['id']))->with('message', 'Demo details emailed to ' . $l['email'] . '.');
+        }
         $phone = preg_replace('/\D/', '', (string) $l['phone']);
 
         return redirect()->to('https://wa.me/' . (strlen($phone) === 10 ? '91' . $phone : $phone) . '?text=' . rawurlencode($msg));

@@ -1,5 +1,13 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-facebook"></i> Connect Facebook in one click, bigger plans, free trial</h4>
+<ul>
+    <li><span class="btnname">Connect Facebook</span> in <span class="path">Settings → Meta (Facebook / Instagram) leads</span>: log in with Facebook, choose your Page, and Lead Ads leads come into Sygma by themselves. No tokens to copy. More: <a href="<?= site_url('admin/manual/administration') ?>">Users, roles &amp; settings</a>.</li>
+    <li><strong>Basic plan</strong> now includes Facebook / Instagram, Google Ads and website form leads, and allows <strong>10 users</strong>.</li>
+    <li><strong>Business plan</strong>: <strong>25 users</strong> and GST e-invoice (IRN). <strong>Pro</strong>: unlimited users.</li>
+    <li><strong>14-day free trial</strong> for new companies, with a banner showing the days left.</li>
+</ul>
+
 <h4><i class="bi bi-globe"></i> Leads from your website form</h4>
 <ul>
     <li>Your website's enquiry form can send each lead straight into Sygma (webhook with an API key). Every field is free text; new fields are kept in the notes. Set it up in <span class="path">Settings → Lead integrations → Website form leads</span>. More: <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>

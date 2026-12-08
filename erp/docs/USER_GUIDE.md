@@ -203,6 +203,14 @@ GST ledger names follow **Settings → Tally ledger names** (e.g. "Output CGST @
 
 ## 15. Latest additions
 
+- **Plans (online version):** Basic – 10 users, Business – 25 users, Pro – unlimited users.
+  Basic includes **Facebook / Instagram, Google Ads and website form leads**; Business adds IndiaMART,
+  bank loans, **GST e-invoice (IRN)**, status link, completion certificate, purchase orders, AMC and map;
+  Pro adds 3D roof design, WhatsApp inbox, automatic reminders, full accounts, Tally and payroll.
+- **Connect Facebook:** Settings → Meta (Facebook / Instagram) leads → **Connect Facebook** → log in,
+  choose the Page. Lead Ads leads arrive in Leads within seconds. **Disconnect** stops them.
+- **14-day free trial:** new companies sign up online; a banner shows the days left and "See plans".
+  After the trial the login shows "Free trial ended" until a plan is chosen; data is kept.
 - **Database updates (Administration → Database Updates):** after deploying a new version, the Super Admin
   sees a yellow banner when the database needs updating; click **Run database updates** (take a phpMyAdmin
   export first). No SSH needed.

@@ -64,7 +64,8 @@ $val   = static fn (string $k) => esc((string) (service('request')->getPost($k) 
             <p class="small text-muted mt-3 mb-0">Tip: on your phone, open the address and choose “Add to Home screen” to use it like an app.</p>
         <?php elseif ($done): ?>
             <h2 class="h4 text-success">Thank you! We have your request.</h2>
-            <p>We will set up your free trial and send the login to your email and WhatsApp shortly (usually within a few working hours).</p>
+            <div class="thanks mb-3"><?= preg_replace('~(https?://[^\s<]+)~', '<a href="$1" target="_blank" rel="noopener">$1</a>', nl2br(esc($done['thanks'] ?? ''))) ?></div>
+            <p class="small text-muted">We have emailed this to you as well. We will set up your own free trial and send the login to your email and WhatsApp shortly.</p>
             <?php if ($wa): ?><a class="btn btn-outline-success" href="https://wa.me/<?= $wa ?>?text=<?= rawurlencode('Hi, I just signed up for the Sygma Solar Suite free trial.') ?>">Message us on WhatsApp</a><?php endif ?>
         <?php else: ?>
             <h2 class="h4 mb-1">Start your free trial</h2>

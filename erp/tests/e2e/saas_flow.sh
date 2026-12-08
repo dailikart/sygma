@@ -496,6 +496,13 @@ r=$(post "$W/tr" "$TP" "$TP" -F name="Ravi Kumar" -F company="Ravi Green Power" 
 has "approve mode: request accepted" "$(cat "$W/last.html")" "We have your request"
 eq "…becomes a lead: Free trial signup" "$(q "select concat(name,'|',company_name,'|',source,'|',stage) from saas_leads where email='ravi@greenpower.test'")" "Ravi Kumar|Ravi Green Power|trial|new"
 eq "…no company yet" "$(q "select count(*) from saas_companies where email='ravi@greenpower.test'")" "0"
+has "…shows the thank-you message with the company name" "$(cat "$W/last.html")" "Hi Ravi Green Power, thank you for your interest"
+has "…with the demo link" "$(cat "$W/last.html")" 'href="https://demo.sygmasolarsuite.com/login"'
+TL=$(q "select id from saas_leads where email='ravi@greenpower.test'")
+eq "…and the message is in the lead's history" "$(q "select count(*) from saas_lead_notes where lead_id=$TL and text like '%Thank-you message shown%Hi Ravi Green Power%demo.sygmasolarsuite.com/login%'")" "1"
+r=$(post "$OJ" "$O/owner/leads/$TL" "$O/owner/leads/$TL/demo-details")
+has "Send demo details: opens WhatsApp with the message" "$r" "https://wa.me/919876501234?text=Hi%20Ravi%20Green%20Power"
+eq "…saved in the history, lead moves to Contacted" "$(q "select concat((select count(*) from saas_lead_notes where lead_id=$TL and kind='whatsapp' and text like 'Demo details sent on WhatsApp%'),'|',stage) from saas_leads where id=$TL")" "1|contacted"
 r=$(post "$W/tr" "$TP" "$TP" -F name="X" -F company="Y" -F phone=12345 -F email=bad -F agree=1)
 has "bad mobile is refused" "$(cat "$W/last.html")" "valid 10-digit mobile"
 r=$(post "$W/tr" "$TP" "$TP" -F name="Bot" -F company="Spam" -F phone=9876500000 -F email=bot@spam.test -F agree=1 -F website=http://spam)

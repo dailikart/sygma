@@ -212,6 +212,26 @@ class OwnerLeads extends Owner
         return redirect()->to(site_url('owner/leads/' . $l['id']))->with('message', 'Follow-up saved.');
     }
 
+    /** Sends the demo details (the free-trial thank-you message) on WhatsApp and records it in the history. */
+    public function demoDetails($id)
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+        $l   = $this->lead($id);
+        $msg = \App\Controllers\OwnerTrial::thanks((string) ($l['company_name'] ?? ''), (string) $l['name']);
+        L::note((int) $l['id'], 'whatsapp', "Demo details sent on WhatsApp:\n\n" . $msg, (int) $this->me['id']);
+        $up = ['updated_at' => date('Y-m-d H:i:s')];
+        if ($l['stage'] === 'new') {
+            $up['stage'] = 'contacted';
+            L::note((int) $l['id'], 'stage', 'New → Contacted', (int) $this->me['id']);
+        }
+        Saas::db()->table(L::T_LEADS)->where('id', $l['id'])->update($up);
+        $phone = preg_replace('/\D/', '', (string) $l['phone']);
+
+        return redirect()->to('https://wa.me/' . (strlen($phone) === 10 ? '91' . $phone : $phone) . '?text=' . rawurlencode($msg));
+    }
+
     public function delete($id)
     {
         if ($r = $this->guard()) {

@@ -21,7 +21,23 @@ use App\Libraries\Saas;
  */
 class OwnerTrial extends Owner
 {
-    public const DEFAULTS = ['trialMode' => 'approve', 'trialDays' => '14', 'trialPlan' => 'pro', 'trialUsers' => '5'];
+    public const DEFAULTS = ['trialMode' => 'approve', 'trialDays' => '14', 'trialPlan' => 'pro', 'trialUsers' => '5', 'trialThanks' => self::THANKS];
+
+    /** Thank-you message after a sign-up that waits for approval ({company}, {name} are filled in). */
+    public const THANKS = "Hi {company}, thank you for your interest in Sygma Solar Suite.\n\n"
+        . "Our website: https://sygmasolarsuite.com\n"
+        . "Demo: https://demo.sygmasolarsuite.com/login\n"
+        . "Username: demo@sygmasolarsuite.com\n"
+        . "Password: yourteam\n\n"
+        . "Kindly log in to this demo version to explore more about it.";
+
+    /** The thank-you message for one person. */
+    public static function thanks(string $company, string $name = ''): string
+    {
+        $t = trim((string) self::opt('trialThanks')) ?: self::THANKS;
+
+        return strtr($t, ['{company}' => $company !== '' ? $company : ($name !== '' ? $name : 'there'), '{name}' => $name !== '' ? $name : 'there']);
+    }
 
     /** Max sign-ups from one IP address in 24 hours. */
     private const PER_IP = 3;
@@ -72,7 +88,7 @@ class OwnerTrial extends Owner
 
         $p = $this->request->getPost();
         if (trim((string) ($p['website'] ?? '')) !== '') { // spam trap
-            return view('owner/trial/signup', ['done' => ['kind' => 'approve']] + $data);
+            return view('owner/trial/signup', ['done' => ['kind' => 'approve', 'thanks' => self::thanks('')]] + $data);
         }
         $f = [
             'name'         => mb_substr(trim((string) ($p['name'] ?? '')), 0, 100),
@@ -116,7 +132,7 @@ class OwnerTrial extends Owner
         if ($mode === 'approve') {
             Saas::log('trial_signup', null, "Request: {$f['company_name']} ({$f['email']}) – lead #{$leadId}");
 
-            return view('owner/trial/signup', ['done' => ['kind' => 'approve']] + $data);
+            return $this->thanked($f, $data, (int) $leadId);
         }
 
         @set_time_limit(300);
@@ -133,7 +149,7 @@ class OwnerTrial extends Owner
             L::note($leadId, 'trial', 'Instant trial could not be created: ' . $e->getMessage() . ' – please create it by hand.');
             Saas::log('trial_signup', null, "Failed: {$f['company_name']} – " . $e->getMessage());
 
-            return view('owner/trial/signup', ['done' => ['kind' => 'approve']] + $data);
+            return $this->thanked($f, $data, (int) $leadId);
         }
         Saas::db()->table(L::T_LEADS)->where('id', $leadId)->update(['company_id' => $c['id'], 'stage' => 'demo_given',
             'next_followup' => date('Y-m-d', strtotime('+2 days')), 'updated_at' => date('Y-m-d H:i:s')]);
@@ -147,6 +163,16 @@ class OwnerTrial extends Owner
         return view('owner/trial/signup', ['done' => ['kind' => 'instant', 'url' => 'https://' . $c['domain'] . '/login', 'email' => $f['email'], 'until' => $until]] + $data);
     }
 
+    /** "Thank you" page for a sign-up that waits for approval; the same message goes to their email. */
+    private function thanked(array $f, array $data, int $leadId): string
+    {
+        $msg  = self::thanks($f['company_name'], $f['name']);
+        $sent = B::mail($f['email'], 'Thank you for your interest in Sygma Solar Suite', $msg);
+        L::note($leadId, 'email', "Thank-you message shown on the sign-up page" . ($sent['ok'] ? " and emailed to {$f['email']}" : ' (email not sent: ' . ($sent['error'] ?? 'mail error') . ')') . ":\n\n" . $msg);
+
+        return view('owner/trial/signup', ['done' => ['kind' => 'approve', 'thanks' => $msg]] + $data);
+    }
+
     public function settings()
     {
         if ($r = $this->guard()) {
@@ -158,6 +184,7 @@ class OwnerTrial extends Owner
             L::set('trialDays', (string) max(1, min(60, (int) ($p['trialDays'] ?? 14))));
             L::set('trialPlan', isset(Features::config()->plans[$p['trialPlan'] ?? '']) ? $p['trialPlan'] : 'pro');
             L::set('trialUsers', (string) max(0, (int) ($p['trialUsers'] ?? 0)));
+            L::set('trialThanks', mb_substr(str_replace("\r\n", "\n", trim((string) ($p['trialThanks'] ?? ''))), 0, 3000) ?: self::THANKS);
             Saas::log('trial_settings', null, 'mode ' . L::get('trialMode') . ', ' . L::get('trialDays') . ' days, ' . L::get('trialPlan') . ', users ' . (L::get('trialUsers') ?: 'no limit'), (int) $this->me['id']);
 
             return redirect()->to(site_url('owner/trial/settings'))->with('message', 'Saved.');
@@ -165,6 +192,6 @@ class OwnerTrial extends Owner
         $trials = Saas::db()->table(Saas::T_COMPANIES)->where('status', 'trial')->orderBy('id', 'DESC')->get()->getResultArray();
 
         return $this->page('owner/trial/settings', ['title' => 'Free trial', 'mode' => self::opt('trialMode'), 'days' => self::days(), 'planKey' => self::plan()['key'],
-            'users' => self::users(), 'plans' => Features::config()->plans, 'link' => site_url('owner/trial'), 'base' => (string) env('saas.baseDomain', ''), 'trials' => $trials]);
+            'users' => self::users(), 'thanks' => (string) self::opt('trialThanks'), 'plans' => Features::config()->plans, 'link' => site_url('owner/trial'), 'base' => (string) env('saas.baseDomain', ''), 'trials' => $trials]);
     }
 }

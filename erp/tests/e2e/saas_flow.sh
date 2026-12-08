@@ -245,6 +245,11 @@ r=$(post "$OJ" "$O/owner/leads/new" "$O/owner/leads" -F name="Ravi again" -F pho
 eq "same phone → added to the open lead, not a new one" "$(q "select count(*) from saas_leads")|$(q "select count(*) from saas_lead_notes where lead_id=$LID and kind='enquiry'")" "1|1"
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/note" -F kind=call -F text="Interested, wants 5 users" -F next_followup="$(date -d '+2 days' +%F)")
 eq "call note → stage Contacted, next follow-up set" "$(q "select concat(stage,'|',next_followup) from saas_leads where id=$LID")" "contacted|$(date -d '+2 days' +%F)"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/note" -F kind=whatsapp -F contacted_on="$(date -d '-1 day' +%F)" -F text="Sent price list yesterday")
+eq "follow-up entered late keeps the contact date" "$(q "select concat(date(created_at),'|',text) from saas_lead_notes where lead_id=$LID and text like '%price list%'")" "$(date -d '-1 day' +%F)|WhatsApp on $(date -d '-1 day' '+%d %b %Y'): Sent price list yesterday"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/note" -F kind=call -F contacted_on="$(date -d '+3 days' +%F)" -F text="Future date typed by mistake")
+eq "…a future contact date is saved as today" "$(q "select date(created_at) from saas_lead_notes where lead_id=$LID and text like 'Future date%'")" "$(date +%F)"
+P=$(get "$OJ" "$O/owner/leads"); has "Leads list shows the last contact" "$P" "Future date typed by mistake"; has "…under a Last contact column" "$P" "Last contact"
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F name="Ravi Kumar" -F demo_at="$(date -d '+1 day' +%F)T11:00")
 eq "demo date → Demo scheduled" "$(q "select concat(stage,'|',demo_at) from saas_leads where id=$LID")" "demo_scheduled|$(date -d '+1 day' +%F) 11:00:00"
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F stage=demo_given)

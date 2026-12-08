@@ -46,7 +46,7 @@ class OwnerLeads extends Owner
                 $qs[$r['lead_id']] = $r; // latest quotation of each lead
             }
         }
-        return $this->page('owner/leads/index', ['leads' => $leads, 'qs' => $qs, 'counts' => L::counts(), 'stage' => $stage, 'q' => $q, 'source' => (string) ($g['source'] ?? ''), 'title' => 'Leads']);
+        return $this->page('owner/leads/index', ['leads' => $leads, 'qs' => $qs, 'last' => L::lastContacts(array_column($leads, 'id')), 'counts' => L::counts(), 'stage' => $stage, 'q' => $q, 'source' => (string) ($g['source'] ?? ''), 'title' => 'Leads']);
     }
 
     /** For the live alert in the owner panel: leads newer than ?after=<id>. */
@@ -97,7 +97,7 @@ class OwnerLeads extends Owner
         }
         $lead  = $this->lead($id);
         $notes = Saas::db()->table(L::T_NOTES . ' n')->select('n.*, o.name owner_name')->join(Saas::T_OWNERS . ' o', 'o.id = n.owner_id', 'left')
-            ->where('n.lead_id', $lead['id'])->orderBy('n.id', 'DESC')->get()->getResultArray();
+            ->where('n.lead_id', $lead['id'])->orderBy('n.created_at', 'DESC')->orderBy('n.id', 'DESC')->get()->getResultArray();
 
         return $this->page('owner/leads/show', ['l' => $lead, 'notes' => $notes, 'company' => $lead['company_id'] ? Saas::find((int) $lead['company_id']) : null, 'quotes' => Saas::db()->table(\App\Libraries\OwnerBilling::T_QUOTES)->where('lead_id', $lead['id'])->orderBy('id', 'DESC')->get()->getResultArray(), 'title' => $lead['name']]);
     }
@@ -192,18 +192,24 @@ class OwnerLeads extends Owner
         }
         $l    = $this->lead($id);
         $text = trim((string) $this->request->getPost('text'));
-        $kind = in_array($this->request->getPost('kind'), ['call', 'whatsapp', 'email', 'meeting', 'note'], true) ? $this->request->getPost('kind') : 'note';
+        $kind = in_array($this->request->getPost('kind'), [...L::CONTACT_KINDS, 'note'], true) ? $this->request->getPost('kind') : 'note';
         $up   = ['updated_at' => date('Y-m-d H:i:s')];
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $this->request->getPost('next_followup'))) {
             $up['next_followup'] = $this->request->getPost('next_followup');
         }
+        // When the contact happened: today by default, an earlier day if it is entered late (never a future day).
+        $on = (string) $this->request->getPost('contacted_on');
+        $on = preg_match('/^\d{4}-\d{2}-\d{2}$/', $on) && $on < date('Y-m-d') && strtotime($on) ? $on : date('Y-m-d');
         if ($text === '' && count($up) === 1) {
             return redirect()->back()->with('error', 'Write what was discussed.');
         }
         if ($text !== '') {
-            L::note((int) $l['id'], $kind, $text . (isset($up['next_followup']) ? "\nNext follow-up: " . date('d M Y', strtotime($up['next_followup'])) : ''), (int) $this->me['id']);
+            $how = ['call' => 'Called', 'whatsapp' => 'WhatsApp', 'email' => 'Emailed', 'meeting' => 'Met', 'note' => 'Note'][$kind];
+            $msg = ($on < date('Y-m-d') ? $how . ' on ' . date('d M Y', strtotime($on)) . ': ' : '') . $text
+                . (isset($up['next_followup']) ? "\nNext follow-up: " . date('d M Y', strtotime($up['next_followup'])) : '');
+            L::note((int) $l['id'], $kind, $msg, (int) $this->me['id'], $on < date('Y-m-d') ? $on . ' ' . date('H:i:s') : null);
         }
-        if ($l['stage'] === 'new' && in_array($kind, ['call', 'whatsapp', 'email', 'meeting'], true)) {
+        if ($l['stage'] === 'new' && in_array($kind, L::CONTACT_KINDS, true)) {
             $up['stage'] = 'contacted';
             L::note((int) $l['id'], 'stage', 'New → Contacted', (int) $this->me['id']);
         }

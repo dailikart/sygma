@@ -74,11 +74,17 @@ $closed = in_array($l['stage'], ['won', 'lost'], true); ?>
     <?php if (! $quotes): ?><p class="small text-muted mb-0">No quotation yet. <b>New quotation</b> makes a PDF and a link to send on WhatsApp or email; the customer can accept it online.</p><?php endif ?>
 </div></div>
 <div class="card mb-3"><div class="card-body">
-    <h2 class="h6">Add follow-up</h2>
+    <h2 class="h6">Add follow-up <small class="text-body-secondary fw-normal">a call or chat you had</small></h2>
     <form method="post" action="<?= site_url('owner/leads/' . $l['id'] . '/note') ?>"><?= csrf_field() ?>
-        <div class="d-flex gap-2 mb-2"><select name="kind" class="form-select form-select-sm" style="max-width:140px"><?php foreach (['call' => 'Call', 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'meeting' => 'Meeting', 'note' => 'Note'] as $k => $t): ?><option value="<?= $k ?>"><?= $t ?></option><?php endforeach ?></select>
-            <input type="date" name="next_followup" class="form-control form-control-sm" title="Next follow-up"></div>
-        <textarea name="text" rows="2" class="form-control form-control-sm mb-2" placeholder="What was discussed?"></textarea>
+        <div class="row g-2 mb-2">
+            <div class="col-6"><label class="form-label small mb-0">Contacted on</label><input type="date" name="contacted_on" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="form-label small mb-0">How</label><select name="kind" class="form-select form-select-sm"><?php foreach (['call' => 'Call', 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'meeting' => 'Meeting', 'note' => 'Note only'] as $k => $t): ?><option value="<?= $k ?>"><?= $t ?></option><?php endforeach ?></select></div>
+        </div>
+        <label class="form-label small mb-0">What they said</label>
+        <textarea name="text" rows="3" class="form-control form-control-sm mb-2" placeholder="e.g. Interested, wants 10 users. Asked for a demo next week."></textarea>
+        <label class="form-label small mb-0">Next follow-up <span class="text-body-secondary">(when to call back)</span></label>
+        <div class="d-flex flex-wrap gap-1 mb-2"><input type="date" name="next_followup" id="nfu" min="<?= date('Y-m-d') ?>" class="form-control form-control-sm" style="max-width:170px">
+            <?php foreach (['Tomorrow' => '+1 day', '3 days' => '+3 days', '1 week' => '+7 days', '1 month' => '+1 month'] as $t => $d): ?><button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('nfu').value='<?= date('Y-m-d', strtotime($d)) ?>'"><?= $t ?></button><?php endforeach ?></div>
         <button class="btn btn-sm btn-primary">Save follow-up</button>
     </form>
 </div></div>

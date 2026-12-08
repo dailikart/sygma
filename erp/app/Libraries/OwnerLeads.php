@@ -173,9 +173,28 @@ class OwnerLeads
         return ['added', $id];
     }
 
-    public static function note(int $leadId, string $kind, string $text, ?int $ownerId = null): void
+    /** Kinds of history entry that mean the lead was actually contacted. */
+    public const CONTACT_KINDS = ['call', 'whatsapp', 'email', 'meeting'];
+
+    /** Adds a history entry; $at (Y-m-d H:i:s) is when it happened, now by default. */
+    public static function note(int $leadId, string $kind, string $text, ?int $ownerId = null, ?string $at = null): void
     {
-        Saas::db()->table(self::T_NOTES)->insert(['lead_id' => $leadId, 'owner_id' => $ownerId, 'kind' => $kind, 'text' => mb_substr($text, 0, 5000), 'created_at' => date('Y-m-d H:i:s')]);
+        Saas::db()->table(self::T_NOTES)->insert(['lead_id' => $leadId, 'owner_id' => $ownerId, 'kind' => $kind, 'text' => mb_substr($text, 0, 5000), 'created_at' => $at ?? date('Y-m-d H:i:s')]);
+    }
+
+    /** The latest contact (call, WhatsApp, email, meeting or note) of each lead: [lead_id => note row]. */
+    public static function lastContacts(array $leadIds): array
+    {
+        if (! $leadIds) {
+            return [];
+        }
+        $rows = Saas::db()->table(self::T_NOTES)->select('lead_id, kind, text, created_at')->whereIn('lead_id', $leadIds)
+            ->whereIn('kind', [...self::CONTACT_KINDS, 'note'])->orderBy('created_at')->orderBy('id')->get()->getResultArray();
+        $out = [];
+        foreach ($rows as $r) {
+            $out[$r['lead_id']] = $r; // later rows win
+        }
+        return $out;
     }
 
     /** Meta Lead Ads: the lead's answers from the Graph API (or the reason they could not be read). */

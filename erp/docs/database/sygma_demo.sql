@@ -465,15 +465,60 @@ CREATE TABLE `checkins` (
   KEY `kind_ref_id` (`kind`,`ref_id`),
   KEY `lead_id` (`lead_id`),
   KEY `customer_id` (`customer_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=52 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `checkins` WRITE;
 /*!40000 ALTER TABLE `checkins` DISABLE KEYS */;
 INSERT INTO `checkins` VALUES
-(1,9,'amc_visit',2,NULL,1,11.341000,77.717200,12,NULL,NULL,'2026-12-05 13:56:51'),
-(2,9,'amc_visit',2,NULL,1,11.341500,77.717200,10,56,NULL,'2026-12-05 13:56:51'),
-(3,9,'amc_visit',2,NULL,1,11.400000,77.717200,NULL,6561,NULL,'2026-12-05 13:56:51');
+(4,2,'lead',6,6,NULL,11.337859,77.709921,28,34,NULL,'2026-12-05 10:20:13'),
+(5,2,'lead',7,7,NULL,11.324658,77.713229,19,38,NULL,'2026-12-05 11:45:47'),
+(6,2,'lead',15,15,NULL,11.320646,77.737206,9,39,NULL,'2026-12-05 15:10:15'),
+(7,2,'lead',5,5,NULL,11.118447,77.330756,10,38,NULL,'2026-12-04 10:40:45'),
+(8,2,'lead',14,14,NULL,11.101440,77.358361,11,29,NULL,'2026-12-04 12:30:24'),
+(9,2,'lead',9,9,NULL,10.968205,78.078666,9,14,NULL,'2026-12-03 11:05:46'),
+(10,2,'lead',10,10,NULL,10.955168,78.081240,15,40,NULL,'2026-12-03 12:15:12'),
+(11,2,'lead',16,16,NULL,11.235945,78.190407,21,32,NULL,'2026-12-03 16:00:19'),
+(12,2,'lead',1,1,NULL,11.353033,77.695257,25,7,NULL,'2026-12-02 10:10:53'),
+(13,2,'lead',4,4,NULL,11.249745,77.500065,28,29,NULL,'2026-12-02 14:20:22'),
+(14,2,'lead',4,4,NULL,11.249898,77.500038,10,12,NULL,'2026-12-01 11:30:46'),
+(15,2,'lead',1,1,NULL,11.352648,77.694965,29,47,NULL,'2026-12-01 15:40:44'),
+(16,2,'lead',6,6,NULL,11.337942,77.710051,26,17,NULL,'2026-11-28 10:05:39'),
+(17,2,'lead',1,1,NULL,11.352889,77.694999,13,25,NULL,'2026-11-28 11:20:54'),
+(18,2,'lead',7,7,NULL,11.325224,77.712865,17,44,NULL,'2026-11-28 13:00:43'),
+(19,2,'lead',15,15,NULL,11.320996,77.737075,22,14,NULL,'2026-11-28 16:15:28'),
+(20,2,'lead',5,5,NULL,11.118587,77.330759,24,38,NULL,'2026-11-27 10:30:36'),
+(21,2,'lead',14,14,NULL,11.101232,77.357974,23,33,NULL,'2026-11-27 12:00:36'),
+(22,2,'lead',4,4,NULL,11.249631,77.500135,25,44,NULL,'2026-11-27 15:30:46'),
+(23,2,'lead',16,16,NULL,11.236131,78.190955,18,38,NULL,'2026-11-26 11:10:54'),
+(24,2,'lead',9,9,NULL,10.967980,78.078597,22,13,NULL,'2026-11-26 13:20:14'),
+(25,2,'lead',10,10,NULL,10.955372,78.081956,23,49,NULL,'2026-11-26 14:05:54'),
+(26,2,'lead',15,15,NULL,11.321131,77.736849,30,41,NULL,'2026-11-25 12:00:29'),
+(27,2,'lead',6,6,NULL,11.338118,77.710594,22,45,NULL,'2026-11-24 10:45:28'),
+(28,2,'lead',7,7,NULL,11.325173,77.713510,19,39,NULL,'2026-11-24 12:10:11'),
+(29,9,'customer',1,NULL,1,11.341353,77.717084,27,41,NULL,'2026-12-05 09:50:17'),
+(30,9,'customer',7,NULL,7,11.352995,77.694975,17,25,NULL,'2026-12-05 11:30:18'),
+(31,9,'customer',8,NULL,8,11.222091,78.174618,23,23,NULL,'2026-12-04 11:00:15'),
+(32,9,'customer',8,NULL,8,11.221633,78.174621,16,31,NULL,'2026-12-02 10:40:18'),
+(33,9,'customer',1,NULL,1,11.341255,77.717491,16,43,NULL,'2026-12-02 15:00:55'),
+(34,9,'customer',7,NULL,7,11.352932,77.695087,20,14,NULL,'2026-12-01 10:15:24'),
+(35,9,'customer',1,NULL,1,11.340721,77.716941,15,42,NULL,'2026-11-28 10:00:52'),
+(36,9,'customer',7,NULL,7,11.352787,77.695188,26,24,NULL,'2026-11-28 11:40:21'),
+(37,9,'customer',8,NULL,8,11.221710,78.174303,21,48,NULL,'2026-11-28 15:20:44'),
+(38,9,'customer',7,NULL,7,11.352895,77.695253,12,13,NULL,'2026-11-27 11:15:54'),
+(39,9,'customer',1,NULL,1,11.341287,77.717560,28,51,NULL,'2026-11-27 12:40:53'),
+(40,9,'customer',1,NULL,1,11.341192,77.717165,29,22,NULL,'2026-11-25 10:30:45'),
+(41,9,'customer',8,NULL,8,11.221814,78.174619,11,13,NULL,'2026-11-24 11:00:40'),
+(42,9,'customer',7,NULL,7,11.353107,77.694850,10,40,NULL,'2026-11-24 14:30:23'),
+(43,1,'lead',6,6,NULL,11.337953,77.709888,27,34,NULL,'2026-12-04 11:00:13'),
+(44,1,'lead',7,7,NULL,11.324682,77.713253,25,36,NULL,'2026-12-04 12:00:16'),
+(45,1,'lead',5,5,NULL,11.118859,77.331191,10,41,NULL,'2026-12-03 10:30:23'),
+(46,1,'lead',9,9,NULL,10.968191,78.078319,16,32,NULL,'2026-12-01 11:20:32'),
+(47,1,'lead',10,10,NULL,10.955182,78.081579,11,9,NULL,'2026-12-01 12:10:41'),
+(48,1,'lead',6,6,NULL,11.338394,77.710173,23,44,NULL,'2026-11-27 10:50:29'),
+(49,1,'lead',5,5,NULL,11.118169,77.330782,18,51,NULL,'2026-11-27 14:30:57'),
+(50,1,'lead',9,9,NULL,10.967912,78.078863,13,36,NULL,'2026-11-26 11:30:43'),
+(51,1,'lead',10,10,NULL,10.954718,78.081961,24,58,NULL,'2026-11-26 12:30:33');
 /*!40000 ALTER TABLE `checkins` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `customer_documents`;
@@ -1344,7 +1389,7 @@ CREATE TABLE `migrations` (
   `time` int(11) NOT NULL,
   `batch` int(11) unsigned NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `migrations` WRITE;
@@ -1387,7 +1432,8 @@ INSERT INTO `migrations` VALUES
 (35,'2026-12-06-110000','App\\Database\\Migrations\\ApplicationStage','default','App',1796459143,1),
 (36,'2026-12-07-100000','App\\Database\\Migrations\\SalesPaymentContact','default','App',1796459143,1),
 (37,'2026-12-08-100000','App\\Database\\Migrations\\RoleDefaultsSync','default','App',1796459143,1),
-(38,'2026-12-09-100000','App\\Database\\Migrations\\DesignShareLink','default','App',1796459143,1);
+(38,'2026-12-09-100000','App\\Database\\Migrations\\DesignShareLink','default','App',1796459143,1),
+(39,'2026-12-10-100000','App\\Database\\Migrations\\TravelAllowance','default','App',1796748659,2);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `notifications`;
@@ -2290,7 +2336,7 @@ CREATE TABLE `settings` (
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `settings` WRITE;
@@ -2318,7 +2364,11 @@ INSERT INTO `settings` VALUES
 (24,'Config\\Solar','smtpPass','','string',NULL,'2026-12-05 13:55:46','2026-12-05 13:55:46'),
 (38,'Config\\Features','off','a:0:{}','array',NULL,'2026-12-05 13:56:49','2026-12-05 13:56:50'),
 (39,'Config\\Solar','officeLat','11.2750','string',NULL,'2026-12-05 08:27:05','2026-12-05 08:27:05'),
-(40,'Config\\Solar','officeLng','77.5870','string',NULL,'2026-12-05 08:27:05','2026-12-05 08:27:05');
+(40,'Config\\Solar','officeLng','77.5870','string',NULL,'2026-12-05 08:27:05','2026-12-05 08:27:05'),
+(41,'Config\\Solar','travelRate','3.5','string',NULL,'2026-12-08 16:50:59','2026-12-08 16:50:59'),
+(42,'Config\\Solar','travelRoadFactor','1.3','string',NULL,'2026-12-08 16:50:59','2026-12-08 16:50:59'),
+(43,'Config\\Solar','travelReturn','1','boolean',NULL,'2026-12-08 16:50:59','2026-12-08 16:50:59'),
+(44,'Config\\Solar','travelRates','{\"2\":4}','string',NULL,'2026-12-08 16:50:59','2026-12-08 16:50:59');
 /*!40000 ALTER TABLE `settings` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `stock_lot_moves`;
@@ -2546,6 +2596,39 @@ INSERT INTO `touchpoints` VALUES
 (4,4,NULL,'design_opened',2,'Share Lead · roof opened the 3D design RD/2026-27/0002','2026-12-05 13:56:50'),
 (5,NULL,1,'status_opened',6,'Murugan S opened the status page of PRJ/2026-27/0005','2026-12-05 13:56:53');
 /*!40000 ALTER TABLE `touchpoints` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `travel_claims`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `travel_claims` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned NOT NULL,
+  `period_from` date NOT NULL,
+  `period_to` date NOT NULL,
+  `days` int(10) unsigned NOT NULL DEFAULT 0,
+  `visits` int(10) unsigned NOT NULL DEFAULT 0,
+  `gps_km` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `km` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `rate` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `amount` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `status` varchar(10) NOT NULL DEFAULT 'approved',
+  `note` varchar(255) DEFAULT NULL,
+  `approved_by` int(10) unsigned DEFAULT NULL,
+  `approved_at` datetime DEFAULT NULL,
+  `paid_at` datetime DEFAULT NULL,
+  `paid_how` varchar(60) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `user_id_period_from` (`user_id`,`period_from`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `travel_claims` WRITE;
+/*!40000 ALTER TABLE `travel_claims` DISABLE KEYS */;
+INSERT INTO `travel_claims` VALUES
+(1,2,'2026-11-22','2026-11-28',5,13,442.00,442.00,4.00,1768.00,'paid',NULL,10,'2026-11-29 10:30:00','2026-11-30 17:00:00','Cash'),
+(2,9,'2026-11-22','2026-11-28',4,8,436.80,436.80,3.50,1529.00,'approved',NULL,10,'2026-11-29 10:30:00',NULL,NULL),
+(3,1,'2026-11-22','2026-11-28',2,4,293.70,293.70,3.50,1028.00,'paid',NULL,10,'2026-11-29 10:30:00','2026-11-30 17:00:00','With salary');
+/*!40000 ALTER TABLE `travel_claims` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

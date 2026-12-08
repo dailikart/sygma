@@ -1,5 +1,12 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-fuel-pump"></i> Travel (petrol) allowance from GPS check-ins</h4>
+<ul>
+    <li><span class="path">Map &amp; Routes → Travel allowance</span>: each person's km per week or month, worked out from their check-ins (office → visits → office), × their rate per km.</li>
+    <li>Day-by-day route with the km between stops and a Google Maps link, so you can check it.</li>
+    <li>Approve (km can be corrected), mark paid, Excel export. Own rate per person (bike / car). Staff see their own. More: <a href="<?= site_url('admin/manual/map-routes') ?>#travel">Map, day route, GPS check-in &amp; travel allowance</a>.</li>
+</ul>
+
 <h4><i class="bi bi-facebook"></i> Connect Facebook in one click, bigger plans, free trial</h4>
 <ul>
     <li><span class="btnname">Connect Facebook</span> in <span class="path">Settings → Meta (Facebook / Instagram) leads</span>: log in with Facebook, choose your Page, and Lead Ads leads come into Sygma by themselves. No tokens to copy. More: <a href="<?= site_url('admin/manual/administration') ?>">Users, roles &amp; settings</a>.</li>

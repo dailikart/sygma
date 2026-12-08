@@ -75,6 +75,9 @@ TRUNCATE queue_jobs;
 TRUNCATE queue_jobs_failed;
 SQL
 
+# Travel allowance: two weeks of GPS check-ins, rates and last week's claims (separate file: it has backticks).
+my "$TMP" < docs/database/demo_travel.sql
+
 {
 cat <<'HDR'
 -- ============================================================================

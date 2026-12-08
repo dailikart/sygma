@@ -397,6 +397,37 @@ class Saas
         return $before;
     }
 
+    /**
+     * Runs new database updates for a company on its first request after a deploy. The newest migration file
+     * name is remembered per company, so normal requests only compare two strings; a lock file stops two
+     * visitors running the same updates at once. Returns true when updates were applied.
+     */
+    public static function autoMigrate(array $company): bool
+    {
+        $files  = glob(APPPATH . 'Database/Migrations/2*.php') ?: [];
+        $latest = $files ? basename(max($files)) : '';
+        $mark   = WRITEPATH . 'cache/saas_schema_' . preg_replace('/[^a-z0-9_]/i', '', (string) $company['code']);
+        if ($latest === '' || (is_file($mark) && trim((string) file_get_contents($mark)) === $latest)) {
+            return false;
+        }
+        $lock = fopen($mark . '.lock', 'c');
+        if (! $lock || ! flock($lock, LOCK_EX | LOCK_NB)) {
+            return false; // another request is updating right now
+        }
+        try {
+            $n = self::within($company, static fn () => self::pendingMigrations() ? self::runMigrations() : 0);
+            if ($n) {
+                self::log('migrate', (int) $company['id'], "{$n} update(s) (automatic, first visit after a deploy)");
+            }
+            file_put_contents($mark, $latest);
+
+            return $n > 0;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
     /** Number of database updates the active company has not run yet. */
     public static function pendingMigrations(): int
     {

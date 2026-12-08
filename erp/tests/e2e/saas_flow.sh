@@ -186,6 +186,8 @@ mysql -u"$DBUSER" -p"$DBPASS" "$DB" -e "DELETE FROM t_moonb_migrations WHERE cla
 has "company page shows the waiting update" "$(get "$OJ" "$O/owner/companies/$BID")" "1 update(s) waiting"
 r=$(post "$OJ" "$O/owner/companies/$BID" "$O/owner/companies/$BID/migrate")
 eq "owner runs it for B" "$(q "select count(*) from information_schema.columns where table_schema='$DB' and table_name='t_moonb_invoices' and column_name='irn'")" "1"
+mysql -u"$DBUSER" -p"$DBPASS" "$DB" -e "DELETE FROM t_suna_migrations WHERE class LIKE '%TravelAllowance'; DROP TABLE t_suna_travel_claims;" 2>/dev/null; rm -f writable/cache/saas_schema_suna
+eq "after a deploy, the company's first visit runs the new database update by itself" "$(code "$W/a2" "$SA/admin")|$(q "select count(*) from information_schema.tables where table_schema='$DB' and table_name='t_suna_travel_claims'")" "200|1"
 
 section "Demo company: sample data, nightly reset, other companies untouched"
 SNAP_A=$(q "select concat((select count(*) from t_suna_leads),'/',(select count(*) from t_suna_users),'/',(select count(*) from information_schema.tables where table_schema='$DB' and table_name like 't\_suna\_%'))")

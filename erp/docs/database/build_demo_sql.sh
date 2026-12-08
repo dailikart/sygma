@@ -61,6 +61,11 @@ UPDATE items SET sku = 'EARTH'  WHERE name = 'Ledger Clear Test';
 UPDATE items SET sku = 'PNL330' WHERE name = 'Delete Test Panel';
 UPDATE customers SET company = 'Annai Foods Pvt Ltd' WHERE name = 'Imported Two Pvt Ltd';
 
+-- Day Route for the demo login: today's lead visits near the office (Erode, Tiruppur, Karur)
+-- and one complaint, so Map & Routes → Day Route has stops when demo@ opens it.
+UPDATE leads SET assigned_to = 1 WHERE name IN ('Rajesh Kannan', 'Lakshmi Textiles', 'Priya S', 'Senthil Kumar', 'Mohan Raj', 'Senthil Kumar (Google test lead)') AND latitude IS NOT NULL AND status NOT IN ('lost', 'confirmed');
+UPDATE service_tickets SET assigned_to = 1 WHERE id = (SELECT id FROM (SELECT MIN(id) id FROM service_tickets WHERE status NOT IN ('resolved', 'closed')) x);
+
 -- Logs and queues from the test run.
 TRUNCATE activity_log;
 TRUNCATE auth_logins;

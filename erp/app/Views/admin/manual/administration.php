@@ -26,6 +26,13 @@
 <?php endif ?>
 <?php if (\App\Libraries\Saas::enabled()): ?>
 <h4>Your Plan</h4>
+<table class="table table-sm">
+    <tr><th>Plan</th><th>Users</th><th>Includes</th></tr>
+    <tr><td><strong>Basic</strong></td><td>10</td><td>Leads and follow-ups, <strong>Facebook / Instagram, Google Ads and website form leads</strong>, quotations and Quick Quote, invoices and receipts, project workflow, survey to handover, inventory with purchase bills, income and expenses, reports.</td></tr>
+    <tr><td><strong>Business</strong></td><td>25</td><td>Everything in Basic, plus IndiaMART leads, bank loan tracking, <strong>GST e-invoice (IRN)</strong>, customer status link, completion certificate, purchase orders / returns / supplier payments, AMC &amp; service, map and day routes.</td></tr>
+    <tr><td><strong>Pro</strong></td><td>Unlimited</td><td>Everything in Business, plus 3D roof design, WhatsApp inbox and auto-replies, automatic reminders, full accounts and Tally export, payroll.</td></tr>
+</table>
+<p><strong>Free trial:</strong> new companies can try Sygma free for 14 days. A banner at the top shows the days left, with <span class="btnname">See plans</span> and a WhatsApp link to buy. When the trial ends the login shows "Free trial ended" until a plan is chosen; your data is kept.</p>
 <p><span class="path">Administration → Your Plan</span> shows your plan (Basic, Business or Pro), active users against the limit, the paid-until date and what each plan includes. Menu items with a <i class="bi bi-lock-fill"></i> lock are in a bigger plan: click one to see which, then use the phone, WhatsApp or email on the page to upgrade.</p>
 <?php endif ?>
 <h4>Settings</h4>
@@ -38,6 +45,17 @@
     <li>Optional, for instant leads: in IndiaMART's <em>Push API</em> setting, paste the push address shown on the Settings page.</li>
 </ol>
 <h4>Facebook / Instagram Lead Ads</h4>
+<p><strong>Online version (yourname.sygmasolarsuite.com), the easy way:</strong></p>
+<ol class="steps">
+    <li><span class="path">Administration → Settings → Meta (Facebook / Instagram) leads</span> → <span class="btnname">Connect Facebook</span>.</li>
+    <li>Log in with the Facebook account that is an <strong>admin of your business Page</strong> (or has <em>Leads</em> access to it), choose the Page and allow the permissions.</li>
+    <li>Back in Sygma the Page shows as connected. From now on every Lead Ad form filled on Facebook or Instagram arrives in <span class="path">Marketing → Leads</span> within seconds, source "Facebook / Instagram", with the form answers in the notes.</li>
+    <li>Test with Meta's <em>Lead Ads Testing Tool</em> (choose your Page → Create lead).</li>
+    <li>More than one Page? <span class="btnname">Connect another Page</span>. To stop: <span class="btnname">Disconnect</span> next to the Page.</li>
+    <li>If you change your Facebook password or remove the access, leads stop: click <span class="btnname">Connect Facebook</span> again.</li>
+</ol>
+<p class="small text-muted">If the Facebook login shows "Feature unavailable", contact Sygma support: we connect the Page for you (give our Facebook account Leads access to your Page for a few minutes).</p>
+<p><strong>Own server version</strong> (Sygma installed on your own hosting):</p>
 <ol class="steps">
     <li><span class="path">Settings</span> shows the <strong>Callback URL</strong> and <strong>Verify token</strong>. In Meta for Developers, create a Business app, add Webhooks → Page → subscribe to <em>leadgen</em> with these.</li>
     <li>Generate a long-lived <strong>Page access token</strong> (permissions <code>leads_retrieval</code>, <code>pages_manage_metadata</code>) and copy the <strong>App secret</strong>; paste both in <span class="path">Settings → Meta leads</span>, tick Import, Save.</li>

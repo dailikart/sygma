@@ -31,6 +31,7 @@ $routes->group('owner', static function ($routes): void {
     $routes->get('leads/(:num)', 'OwnerLeads::show/$1');
     $routes->post('leads/(:num)', 'OwnerLeads::update/$1');
     $routes->post('leads/(:num)/note', 'OwnerLeads::note/$1');
+    $routes->post('leads/(:num)/demo-details', 'OwnerLeads::demoDetails/$1');
     $routes->post('leads/(:num)/delete', 'OwnerLeads::delete/$1');
     $routes->get('meta/connect', 'OwnerMeta::connect');
     $routes->get('meta/callback', 'OwnerMeta::callback');

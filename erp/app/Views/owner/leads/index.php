@@ -21,7 +21,7 @@
     <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Search</button></div>
 </form>
 <div class="card"><div class="table-responsive"><table class="table table-hover mb-0 small">
-<thead class="table-light"><tr><th>S.No</th><th>Lead</th><th>Phone</th><th>Source</th><th>Stage</th><th>Demo</th><th>Quotation</th><th>Next follow-up</th><th>Received</th></tr></thead>
+<thead class="table-light"><tr><th>S.No</th><th>Lead</th><th>Phone</th><th>Source</th><th>Stage</th><th>Demo</th><th>Quotation</th><th>Last contact</th><th>Next follow-up</th><th>Received</th></tr></thead>
 <tbody>
 <?php foreach ($leads as $i => $l): $fu = $l['next_followup']; $at = $l['created_at'] ? strtotime($l['created_at']) : null; ?>
 <tr onclick="location.href='<?= site_url('owner/leads/' . $l['id']) ?>'" style="cursor:pointer">
@@ -32,10 +32,11 @@
     <td><span class="badge text-bg-<?= $S[$l['stage']][1] ?? 'secondary' ?>"><?= esc($S[$l['stage']][0] ?? $l['stage']) ?></span></td>
     <td class="text-nowrap"><?= $l['demo_given_at'] ? 'Given ' . date('d M', strtotime($l['demo_given_at'])) : ($l['demo_at'] ? date('d M, h:i A', strtotime($l['demo_at'])) : '—') ?></td>
     <td class="text-nowrap"><?php if ($qt = $qs[$l['id']] ?? null): ?>₹<?= number_format((float) $qt['total']) ?> <span class="badge text-bg-<?= ['draft' => 'secondary', 'sent' => 'primary', 'accepted' => 'success', 'declined' => 'dark'][$qt['status']] ?? 'secondary' ?>"><?= $qt['status'] === 'draft' ? 'Draft – not sent' : ucfirst($qt['status']) ?></span><?php elseif ($l['quote_amount'] !== null): ?>₹<?= number_format((float) $l['quote_amount']) ?><?php else: ?>—<?php endif ?></td>
+    <td style="min-width:200px;max-width:260px"><?php if ($lc = $last[$l['id']] ?? null): $lt = strtotime($lc['created_at']); ?><div class="text-nowrap"><i class="bi bi-<?= ['call' => 'telephone', 'whatsapp' => 'whatsapp', 'email' => 'envelope', 'meeting' => 'people', 'note' => 'chat-left-text'][$lc['kind']] ?? 'dot' ?>"></i> <?= date('Y-m-d', $lt) === $today ? 'Today' : date('d M', $lt) ?></div><div class="text-body-secondary text-truncate" title="<?= esc($lc['text']) ?>"><?= esc(strtok($lc['text'], "\n")) ?></div><?php else: ?><span class="text-body-secondary">Not yet</span><?php endif ?></td>
     <td class="text-nowrap <?= $fu && $fu < $today && ! in_array($l['stage'], ['won', 'lost'], true) ? 'text-danger fw-semibold' : ($fu === $today ? 'text-warning-emphasis fw-semibold' : '') ?>"><?= $fu ? ($fu === $today ? 'Today' : date('d M Y', strtotime($fu))) : '—' ?></td>
     <td class="text-nowrap text-body-secondary"><?= $at ? (date('Y-m-d', $at) === $today ? 'Today' : date('d M Y', $at)) . ', ' . date('h:i A', $at) : '—' ?></td>
 </tr>
 <?php endforeach ?>
-<?php if (! $leads): ?><tr><td colspan="9" class="text-center text-body-secondary py-4">No leads here. Leads from your Facebook / Instagram ads and the website demo form appear by themselves.</td></tr><?php endif ?>
+<?php if (! $leads): ?><tr><td colspan="10" class="text-center text-body-secondary py-4">No leads here. Leads from your Facebook / Instagram ads and the website demo form appear by themselves.</td></tr><?php endif ?>
 </tbody></table></div></div>
 <?= $this->endSection() ?>

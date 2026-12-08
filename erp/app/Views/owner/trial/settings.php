@@ -23,6 +23,9 @@
             <div class="form-text">Pro shows everything, so they see the full value.</div></div>
         <div class="col-md-4"><label class="form-label small">Max users during the trial</label><input type="number" min="0" name="trialUsers" class="form-control" value="<?= (int) $users ?>"><div class="form-text">0 = no limit.</div></div>
     </div>
+    <label class="form-label small fw-semibold mt-3" for="trialThanks">Thank-you message</label>
+    <textarea id="trialThanks" name="trialThanks" rows="8" class="form-control" maxlength="3000"><?= esc($thanks) ?></textarea>
+    <div class="form-text">Shown after a sign-up that waits for your approval, and emailed to the person. <code>{company}</code> and <code>{name}</code> are filled in; links become clickable.</div>
     <button class="btn btn-primary mt-3">Save</button>
 </div></form>
 <div class="card" style="max-width:860px"><div class="card-body">

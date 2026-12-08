@@ -245,6 +245,11 @@ r=$(post "$OJ" "$O/owner/leads/new" "$O/owner/leads" -F name="Ravi again" -F pho
 eq "same phone → added to the open lead, not a new one" "$(q "select count(*) from saas_leads")|$(q "select count(*) from saas_lead_notes where lead_id=$LID and kind='enquiry'")" "1|1"
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/note" -F kind=call -F text="Interested, wants 5 users" -F next_followup="$(date -d '+2 days' +%F)")
 eq "call note → stage Contacted, next follow-up set" "$(q "select concat(stage,'|',next_followup) from saas_leads where id=$LID")" "contacted|$(date -d '+2 days' +%F)"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/note" -F kind=whatsapp -F contacted_on="$(date -d '-1 day' +%F)" -F text="Sent price list yesterday")
+eq "follow-up entered late keeps the contact date" "$(q "select concat(date(created_at),'|',text) from saas_lead_notes where lead_id=$LID and text like '%price list%'")" "$(date -d '-1 day' +%F)|WhatsApp on $(date -d '-1 day' '+%d %b %Y'): Sent price list yesterday"
+r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/note" -F kind=call -F contacted_on="$(date -d '+3 days' +%F)" -F text="Future date typed by mistake")
+eq "…a future contact date is saved as today" "$(q "select date(created_at) from saas_lead_notes where lead_id=$LID and text like 'Future date%'")" "$(date +%F)"
+P=$(get "$OJ" "$O/owner/leads"); has "Leads list shows the last contact" "$P" "Future date typed by mistake"; has "…under a Last contact column" "$P" "Last contact"
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F name="Ravi Kumar" -F demo_at="$(date -d '+1 day' +%F)T11:00")
 eq "demo date → Demo scheduled" "$(q "select concat(stage,'|',demo_at) from saas_leads where id=$LID")" "demo_scheduled|$(date -d '+1 day' +%F) 11:00:00"
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F stage=demo_given)
@@ -496,6 +501,13 @@ r=$(post "$W/tr" "$TP" "$TP" -F name="Ravi Kumar" -F company="Ravi Green Power" 
 has "approve mode: request accepted" "$(cat "$W/last.html")" "We have your request"
 eq "…becomes a lead: Free trial signup" "$(q "select concat(name,'|',company_name,'|',source,'|',stage) from saas_leads where email='ravi@greenpower.test'")" "Ravi Kumar|Ravi Green Power|trial|new"
 eq "…no company yet" "$(q "select count(*) from saas_companies where email='ravi@greenpower.test'")" "0"
+has "…shows the thank-you message with the company name" "$(cat "$W/last.html")" "Hi Ravi Green Power, thank you for your interest"
+has "…with the demo link" "$(cat "$W/last.html")" 'href="https://demo.sygmasolarsuite.com/login"'
+TL=$(q "select id from saas_leads where email='ravi@greenpower.test'")
+eq "…and the message is in the lead's history" "$(q "select count(*) from saas_lead_notes where lead_id=$TL and text like '%Thank-you message shown%Hi Ravi Green Power%demo.sygmasolarsuite.com/login%'")" "1"
+r=$(post "$OJ" "$O/owner/leads/$TL" "$O/owner/leads/$TL/demo-details")
+has "Send demo details: opens WhatsApp with the message" "$r" "https://wa.me/919876501234?text=Hi%20Ravi%20Green%20Power"
+eq "…saved in the history, lead moves to Contacted" "$(q "select concat((select count(*) from saas_lead_notes where lead_id=$TL and kind='whatsapp' and text like 'Demo details sent on WhatsApp%'),'|',stage) from saas_leads where id=$TL")" "1|contacted"
 r=$(post "$W/tr" "$TP" "$TP" -F name="X" -F company="Y" -F phone=12345 -F email=bad -F agree=1)
 has "bad mobile is refused" "$(cat "$W/last.html")" "valid 10-digit mobile"
 r=$(post "$W/tr" "$TP" "$TP" -F name="Bot" -F company="Spam" -F phone=9876500000 -F email=bot@spam.test -F agree=1 -F website=http://spam)

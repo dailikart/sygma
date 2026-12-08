@@ -10,7 +10,9 @@ $closed = in_array($l['stage'], ['won', 'lost'], true); ?>
     <?php if ($l['phone']): ?><a class="btn btn-sm btn-outline-secondary" href="tel:<?= esc($l['phone']) ?>"><i class="bi bi-telephone"></i> <?= esc($l['phone']) ?></a>
     <a class="btn btn-sm btn-outline-success" target="_blank" href="https://wa.me/91<?= esc($l['phone']) ?>?text=<?= rawurlencode('Hi ' . $l['name'] . ', thank you for your interest in Sygma Solar Suite.') ?>"><i class="bi bi-whatsapp"></i> WhatsApp</a>
     <form method="post" action="<?= site_url('owner/leads/' . $l['id'] . '/demo-details') ?>" target="_blank" class="d-inline" onsubmit="setTimeout(function(){location.reload()},1500)"><?= csrf_field() ?>
-        <button class="btn btn-sm btn-success" title="Opens WhatsApp with the demo login message (Free trial → Thank-you message) and saves it in the history"><i class="bi bi-whatsapp"></i> Send demo details</button></form><?php endif ?>
+        <button class="btn btn-sm btn-success" title="Opens WhatsApp with the demo login message (Free trial → Demo details message) and saves it in the history"><i class="bi bi-whatsapp"></i> Send demo details</button></form><?php endif ?>
+    <?php if ($l['email']): ?><form method="post" action="<?= site_url('owner/leads/' . $l['id'] . '/demo-details') ?>" class="d-inline" onsubmit="return confirm('Email the demo details to <?= esc($l['email'], 'js') ?>?')"><?= csrf_field() ?><input type="hidden" name="via" value="email">
+        <button class="btn btn-sm btn-outline-success" title="Emails the demo login message to the lead right now and saves it in the history"><i class="bi bi-envelope"></i> Email demo details</button></form><?php endif ?>
     <?php if ($company): ?><a class="btn btn-sm btn-success" href="<?= site_url('owner/companies/' . $company['id']) ?>"><i class="bi bi-building-check"></i> Company: <?= esc($company['name']) ?></a>
     <?php elseif ($l['stage'] !== 'lost'): ?><a class="btn btn-sm btn-success" href="<?= site_url('owner/companies/new?lead=' . $l['id']) ?>"><i class="bi bi-building-add"></i> Won – create company</a><?php endif ?>
 </div>

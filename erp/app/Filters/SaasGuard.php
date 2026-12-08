@@ -45,6 +45,16 @@ class SaasGuard implements FilterInterface
             log_message('error', 'Demo reset failed: ' . $e->getMessage());
         }
 
+        // After a deploy: bring this company's tables up to date on its first visit (once per new update).
+        try {
+            if (Saas::autoMigrate($c)) {
+                Saas::activate(Saas::find((int) $c['id']));
+                $c = Saas::current();
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Automatic database update failed for ' . $c['code'] . ': ' . $e->getMessage());
+        }
+
         // one session = one company
         $session = session();
         if (($pinned = $session->get('saas_code')) !== null && $pinned !== $c['code']) {

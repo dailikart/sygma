@@ -8,6 +8,16 @@ namespace App\Libraries;
  */
 class FieldMap
 {
+    /** Project stages field staff check in at. */
+    public const FIELD_STAGES = ['survey' => 'Site survey', 'delivery' => 'Delivery', 'installation' => 'Installation'];
+
+    /** Kinds of saved place. */
+    public const PLACE_TYPES = ['store' => 'Store / warehouse', 'supplier' => 'Supplier', 'eb' => 'EB office', 'bank' => 'Bank', 'office' => 'Office', 'other' => 'Other'];
+
+    /** What each kind of check-in is called. */
+    public const KINDS = ['lead' => 'Lead visit', 'customer' => 'Customer', 'amc_visit' => 'AMC visit', 'ticket' => 'Complaint', 'project' => 'Project',
+        'stage' => 'Project work', 'place' => 'Other place'];
+
     /** Straight-line distance in metres. */
     public static function metres(float $lat1, float $lng1, float $lat2, float $lng2): int
     {
@@ -158,6 +168,17 @@ class FieldMap
                     'lat' => $r['latitude'] !== null ? (float) $r['latitude'] : null, 'lng' => $r['longitude'] !== null ? (float) $r['longitude'] : null, 'url' => site_url('admin/service/' . $r['id'])];
             }
         }
+        // Site survey, delivery and installation assigned to the person: planned for the day, or open and overdue / without a date.
+        $rows = $db->table('project_stages s')->select('s.id, s.stage, s.planned_date, p.id AS project_id, p.project_no, p.site_address, c.id AS customer_id, c.name, c.phone, c.address, c.city, c.latitude, c.longitude')
+            ->join('projects p', 'p.id = s.project_id')->join('customers c', 'c.id = p.customer_id')
+            ->where('s.assigned_to', $userId)->whereIn('s.stage', array_keys(self::FIELD_STAGES))->where('p.status', 'active')->whereIn('s.status', ['pending', 'active'])
+            ->groupStart()->where('s.planned_date', $date)->orGroupStart()->where('s.status', 'active')->groupStart()->where('s.planned_date', null)->orWhere('s.planned_date <', $date)->groupEnd()->groupEnd()->groupEnd()
+            ->get()->getResultArray();
+        foreach ($rows as $r) {
+            $stops[] = ['kind' => 'stage', 'ref' => (int) $r['id'], 'what' => self::FIELD_STAGES[$r['stage']] . ' · ' . $r['project_no'] . ($r['planned_date'] && $r['planned_date'] < $date ? ' (overdue)' : ''),
+                'name' => $r['name'], 'phone' => $r['phone'], 'address' => trim((string) ($r['site_address'] ?: trim($r['address'] . ', ' . $r['city'], ', '))), 'customer_id' => (int) $r['customer_id'], 'lead_id' => null,
+                'lat' => $r['latitude'] !== null ? (float) $r['latitude'] : null, 'lng' => $r['longitude'] !== null ? (float) $r['longitude'] : null, 'url' => site_url('admin/projects/' . $r['project_id'] . '#stage-' . $r['stage'])];
+        }
         $rows = $db->table('leads')->select('id, name, phone, address, city, latitude, longitude')->where('deleted_at', null)->whereNotIn('status', ['lost', 'confirmed'])
             ->where('next_followup_date', $date)->groupStart()->where('assigned_to', $userId)->orGroupStart()->where('assigned_to', null)->where('created_by', $userId)->groupEnd()->groupEnd()
             ->where('latitude IS NOT NULL', null, false)->get()->getResultArray();
@@ -181,6 +202,10 @@ class FieldMap
                 ->join('amc_contracts a', 'a.id = v.amc_contract_id')->join('customers c', 'c.id = a.customer_id')->where('v.id', $ref)->get()->getRowArray(),
             'ticket'    => $db->table('service_tickets t')->select('NULL AS lead_id, c.id AS customer_id, c.latitude, c.longitude, c.name', false)
                 ->join('customers c', 'c.id = t.customer_id')->where('t.id', $ref)->get()->getRowArray(),
+            'stage'     => $db->table('project_stages s')->select('NULL AS lead_id, c.id AS customer_id, c.latitude, c.longitude, c.name, s.stage', false)
+                ->join('projects p', 'p.id = s.project_id')->join('customers c', 'c.id = p.customer_id')->where('s.id', $ref)->get()->getRowArray(),
+            'place'     => $ref ? $db->table('field_places')->select('NULL AS lead_id, NULL AS customer_id, id AS place_id, latitude, longitude, name', false)->where('id', $ref)->get()->getRowArray()
+                : ['lead_id' => null, 'customer_id' => null, 'place_id' => null, 'latitude' => null, 'longitude' => null, 'name' => ''],
             'project'   => $db->table('projects p')->select('NULL AS lead_id, c.id AS customer_id, c.latitude, c.longitude, c.name', false)
                 ->join('customers c', 'c.id = p.customer_id')->where('p.id', $ref)->get()->getRowArray(),
             default     => null,
@@ -201,15 +226,22 @@ class FieldMap
         $saved = false;
         if ($site['latitude'] !== null && $site['longitude'] !== null) {
             $dist = self::metres($lat, $lng, (float) $site['latitude'], (float) $site['longitude']);
-        } elseif ($acc === null || $acc <= 100) {
-            $db->table($site['lead_id'] ? 'leads' : 'customers')->where('id', $site['lead_id'] ?: $site['customer_id'])->update(['latitude' => round($lat, 6), 'longitude' => round($lng, 6)]);
+        } elseif (($acc === null || $acc <= 100) && ($site['lead_id'] || $site['customer_id'] || ! empty($site['place_id']))) {
+            [$t, $id] = $site['lead_id'] ? ['leads', $site['lead_id']] : ($site['customer_id'] ? ['customers', $site['customer_id']] : ['field_places', $site['place_id']]);
+            $db->table($t)->where('id', $id)->update(['latitude' => round($lat, 6), 'longitude' => round($lng, 6)]);
             $saved = true;
         }
-        $db->table('checkins')->insert(['user_id' => $userId, 'kind' => $kind, 'ref_id' => $ref, 'lead_id' => $site['lead_id'], 'customer_id' => $site['customer_id'],
+        if ($kind === 'stage' && $note === '') {
+            $note = self::FIELD_STAGES[$site['stage']] ?? '';
+        }
+        if ($kind === 'place' && ! $ref && $note === '') {
+            throw new \InvalidArgumentException('Type where you are, e.g. Store or Supplier name.');
+        }
+        $db->table('checkins')->insert(['user_id' => $userId, 'kind' => $kind, 'ref_id' => $ref ?: null, 'lead_id' => $site['lead_id'], 'customer_id' => $site['customer_id'],
             'latitude' => round($lat, 6), 'longitude' => round($lng, 6), 'accuracy_m' => $acc, 'distance_m' => $dist,
             'note' => $note !== '' ? mb_substr($note, 0, 255) : null, 'created_at' => date('Y-m-d H:i:s')]);
         $radius = (int) setting('Solar.checkinRadiusM') ?: 300;
 
-        return ['ok' => true, 'distance' => $dist, 'at_site' => $dist === null ? null : $dist <= $radius, 'saved_location' => $saved, 'name' => $site['name']];
+        return ['ok' => true, 'distance' => $dist, 'at_site' => $dist === null ? null : $dist <= $radius, 'saved_location' => $saved, 'name' => $site['name'] ?: $note];
     }
 }

@@ -111,9 +111,9 @@ class AuthGroups extends ShieldAuthGroups
         ],
         'surveyor'  => ['survey.update', 'designs.view', 'designs.manage', 'map.view'],
         'store'     => ['dispatch.manage', 'inventory.*', 'suppliers.manage', 'purchases.*', 'projects.view'],
-        'delivery'  => ['delivery.update'],
+        'delivery'  => ['delivery.update', 'map.view'],
         'installer' => ['installation.update', 'map.view'],
-        'liaison'   => ['eb.update', 'subsidy.update', 'projects.view', 'customers.view', 'documents.upload'],
+        'liaison'   => ['eb.update', 'subsidy.update', 'projects.view', 'customers.view', 'documents.upload', 'map.view'],
         'service'   => ['amc.*', 'customers.view', 'map.view'],
         'staff'     => [],
     ];

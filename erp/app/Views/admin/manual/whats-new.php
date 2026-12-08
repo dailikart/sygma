@@ -1,5 +1,12 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-geo-alt"></i> Check in at surveys, installations, the store and suppliers; app tabs on the phone</h4>
+<ul>
+    <li>Site survey, delivery and installation assigned to a person are on their <strong>Day Route</strong> with <span class="btnname">Check in</span>; the project's stage card has it too.</li>
+    <li><span class="path">Map &amp; Routes → Places</span>: save your store, suppliers, EB office. Staff tap <strong>Check in at another place</strong>; trips count in the travel allowance.</li>
+    <li>On the phone, tabs at the bottom (Home, Day Route, Check-ins, Tasks, Travel, Menu), like an app. More: <a href="<?= site_url('admin/manual/map-routes') ?>#field-work">Map &amp; routes</a>.</li>
+</ul>
+
 <h4><i class="bi bi-fuel-pump"></i> Travel (petrol) allowance from GPS check-ins</h4>
 <ul>
     <li><span class="path">Map &amp; Routes → Travel allowance</span>: each person's km per week or month, worked out from their check-ins (office → visits → office), × their rate per km.</li>

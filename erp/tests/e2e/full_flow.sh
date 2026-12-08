@@ -1137,6 +1137,29 @@ r=$(post "$A" admin/travel admin/travel/$TC/paid -F how=Cash); eq "marked paid" 
 r=$(post "$A" admin/travel admin/travel/$TC/delete); eq "…a paid claim cannot be undone" "$(q "select count(*) from travel_claims where id=$TC")" "1"
 has "Excel export of the travel allowance" "$(curl -s -b "$A" "$B/admin/travel?export=1")" "service1"
 has "technician sees their paid claim" "$(curl -s -b "$W/service1" "$B/admin/travel")" ">Paid</span>"
+# Survey / installation check-ins, other places, phone tabs
+SUU=$(q "select id from users where username='suresh'")
+SG=$(q "select min(id) from project_stages where stage='survey'"); SGP=$(q "select project_id from project_stages where id=$SG"); SGPS=$(q "select status from projects where id=$SGP")
+SGS=$(q "select concat(status,'|',ifnull(assigned_to,'NULL'),'|',ifnull(planned_date,'NULL')) from project_stages where id=$SG")
+SGC=$(q "select c.name from project_stages s join projects p on p.id=s.project_id join customers c on c.id=p.customer_id where s.id=$SG")
+mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE project_stages SET status='pending', assigned_to=$SUU, planned_date=CURDATE() WHERE id=$SG; UPDATE projects SET status='active' WHERE id=$SGP" 2>/dev/null
+RT=$(curl -s -b "$W/suresh" "$B/admin/map/route"); has "surveyor's day route lists the site survey" "$RT" "Site survey ·"; has "…for the customer" "$RT" "$SGC"
+has "surveyor checks in at the survey" "$(ajax "$W/suresh" admin/checkins -F kind=stage -F ref=$SG -F lat=11.30 -F lng=77.60 -F acc=15)" "Checked in"
+eq "…recorded as project work with the stage name" "$(q "select concat(kind,'|',note,'|',customer_id is not null) from checkins where user_id=$SUU and kind='stage' and ref_id=$SG")" "stage|Site survey|1"
+IFS='|' read -r a b c <<<"$SGS"; mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE project_stages SET status='$a', assigned_to=$b, planned_date=$( [ "$c" = NULL ] && echo NULL || echo "'$c'") WHERE id=$SG; UPDATE projects SET status='$SGPS' WHERE id=$SGP" 2>/dev/null
+eq "delivery driver can open the day route" "$(code "$W/driver1" admin/map/route)" "200"
+eq "store cannot manage places" "$(code "$W/store1" admin/places)" "403"
+r=$(post "$A" admin/places admin/places -F name="Main store" -F type=store); PL=$(q "select id from field_places where name='Main store'")
+has "places list shows the store" "$(curl -s -b "$A" "$B/admin/places")" "Main store"
+has "day route offers check-in at another place" "$(curl -s -b "$W/suresh" "$B/admin/map/route")" "Check in at another place"
+has "check-in at the store saves its location" "$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=$PL -F lat=11.2751 -F lng=77.5871 -F acc=10)" "saved as the place location"
+eq "…on the place" "$(q "select concat(latitude,',',longitude) from field_places where id=$PL")" "11.275100,77.587100"
+has "somewhere else without a note is refused" "$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=0 -F lat=11.2 -F lng=77.5)" "Type where you are"
+has "…with a note it is saved" "$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=0 -F note="Kerala Solar Traders pickup" -F lat=11.2 -F lng=77.5)" "Checked in at Kerala Solar Traders pickup"
+CK=$(curl -s -b "$A" "$B/admin/checkins?user=$SUU"); has "check-ins list names the store" "$CK" "Main store"; has "…and the typed place" "$CK" "Kerala Solar Traders pickup"
+TV=$(curl -s -b "$A" "$B/admin/travel?user=$SUU&from=$(date -d '-2 days' +%F)&to=$(date -d '+1 day' +%F)"); has "travel day shows the survey and the store" "$TV" "Main store"
+r=$(post "$A" admin/places admin/places/$PL/delete); eq "a place with check-ins is hidden, not deleted" "$(q "select active from field_places where id=$PL")" "0"
+has "phones get the app tab bar" "$(curl -s -b "$W/suresh" "$B/admin")" 'class="app-tabbar'
 RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "route marks the visit as checked in" "$RT" "Checked in"; has "…with a Google Maps navigation link" "$RT" "https://www.google.com/maps/dir/?api=1"
 has "technician's map shows their AMC visit" "$(curl -s -b "$W/service1" "$B/admin/map/data?layers=amc")" "$CUN"
 has "…marketing sees no AMC layer" "$(curl -s -b "$M" "$B/admin/map/data?layers=amc" | tr -d ' \n')" '{"points":[]}'
@@ -1225,7 +1248,7 @@ admin/stock admin/stock/item/1 admin/stock/item/1/lots admin/stock/lots admin/st
 admin/suppliers admin/purchase-orders admin/purchase-orders/1 admin/purchase-orders/new admin/purchases admin/purchases/1 admin/purchases/new admin/purchase-returns admin/purchase-returns/1
 admin/incomes admin/incomes/new admin/expenses admin/expenses/new admin/supplier-payments admin/income-heads admin/expense-heads admin/bank-accounts admin/ledgers
 admin/accounts/day-book admin/accounts/trial-balance admin/accounts/journal admin/reports/income-expense admin/reports/usage admin/reports/suppliers admin/reports/projects
-admin/reports/subsidy admin/reports/finance admin/reports/sources admin/map admin/map/route admin/checkins admin/travel admin/accounts/profit-loss admin/document-types admin/maintenance admin/tally admin/purchases/1/pdf admin/purchase-orders/1/pdf admin/purchase-returns/1/pdf admin/documents/1 admin/files/1"
+admin/reports/subsidy admin/reports/finance admin/reports/sources admin/map admin/map/route admin/checkins admin/travel admin/places admin/accounts/profit-loss admin/document-types admin/maintenance admin/tally admin/purchases/1/pdf admin/purchase-orders/1/pdf admin/purchase-returns/1/pdf admin/documents/1 admin/files/1"
 fails=""; for p in $PAGES; do c=$(code "$A" "$p"); [ "$c" == 200 ] || fails="$fails $p($c)"; done
 eq "all $(wc -w <<<"$PAGES") pages return 200" "${fails:-none}" "none"
 errs=$(tail -n +"$((LOGSTART+1))" "$LOGF" 2>/dev/null | grep -h "CRITICAL" | grep -v "ForbiddenException\|PageNotFound\|Broken pipe\|input ended\|SecurityException" | sort -u | head -5)

@@ -17,8 +17,9 @@
     <span class="small text-muted ms-1"><?= $start ? ($startIsOffice ? 'Starting from the office.' : 'Starting from your location.') : 'Set the office location in Settings → Map & routes, or start from where you are.' ?></span>
     <?php foreach ($nav as $i => $u): ?><a target="_blank" href="<?= esc($u) ?>" class="btn btn-sm btn-success <?= $i ? '' : 'ms-auto' ?>"><i class="bi bi-sign-turn-right"></i> Navigate<?= count($nav) > 1 ? ' part ' . ($i + 1) : ' all stops' ?></a><?php endforeach ?>
 </form>
+<?php if ((int) $uid === (int) auth()->id() && $date === date('Y-m-d')): ?><?= view('admin/partials/checkin_place') ?><?php endif ?>
 <?php if (! $stops): ?>
-<div class="alert alert-info">No visits for this day. The route lists AMC visits due (and overdue), complaints assigned for the day and lead follow-ups of the day with a saved location.</div>
+<div class="alert alert-info">No visits for this day. The route lists site surveys, deliveries and installations assigned to you, AMC visits due (and overdue), complaints assigned for the day and lead follow-ups of the day with a saved location.</div>
 <?php else: ?>
 <div class="row g-3">
 <div class="col-lg-5">

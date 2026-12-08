@@ -38,8 +38,9 @@ class TravelAllowance
     public static function days(int $userId, string $from, string $to, ?array $cfg = null): array
     {
         $cfg ??= self::config();
-        $rows = db_connect()->table('checkins k')->select('k.*, l.name AS lead_name, c.name AS customer_name')
+        $rows = db_connect()->table('checkins k')->select('k.*, l.name AS lead_name, c.name AS customer_name, fp.name AS place_name')
             ->join('leads l', 'l.id = k.lead_id', 'left')->join('customers c', 'c.id = k.customer_id', 'left')
+            ->join('field_places fp', "fp.id = k.ref_id AND k.kind = 'place'", 'left')
             ->where('k.user_id', $userId)->where('k.created_at >=', $from . ' 00:00:00')->where('k.created_at <=', $to . ' 23:59:59')
             ->orderBy('k.created_at')->orderBy('k.id')->get()->getResultArray();
         $byDay = [];
@@ -55,7 +56,7 @@ class TravelAllowance
                 $here = [(float) $r['latitude'], (float) $r['longitude']];
                 $leg  = $prev ? FieldMap::metres($prev[0], $prev[1], $here[0], $here[1]) : 0;
                 $m   += $leg;
-                $stops[] = ['time' => substr($r['created_at'], 11, 5), 'name' => (string) ($r['lead_name'] ?: $r['customer_name']), 'kind' => $r['kind'],
+                $stops[] = ['time' => substr($r['created_at'], 11, 5), 'name' => (string) ($r['lead_name'] ?: ($r['customer_name'] ?: ($r['place_name'] ?: $r['note']))), 'kind' => $r['kind'],
                     'lat' => $here[0], 'lng' => $here[1], 'leg_km' => round($leg * $cfg['factor'] / 1000, 1)];
                 $prev = $here;
             }

@@ -16,6 +16,7 @@ $menu = [
         ['Day Route', 'admin/map/route', ['map.view', 'map.all']],
         ['Check-ins', 'admin/checkins', ['map.view', 'map.all']],
         ['Travel allowance', 'admin/travel', ['map.view', 'map.all']],
+        ['Places', 'admin/places', ['map.view', 'map.all']],
     ]],
     ['Sales', null, 'bi-receipt', ['invoices.view', 'payments.manage', 'quotations.view', 'quotations.manage', 'designs.view', 'designs.manage'], [
         ['3D Roof Designs', 'admin/designs', ['designs.view', 'designs.manage']],

@@ -72,6 +72,7 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
         <span class="fw-semibold"><i class="bi <?= $wf->stages[$key]['icon'] ?>"></i> <?= esc($wf->stages[$key]['title']) ?></span> <?= status_badge($s['status']) ?>
         <?php if ($s['planned_date']): ?><small class="text-muted">Planned <?= fdate($s['planned_date']) ?></small><?php endif ?>
         <?php if ($s['completed_by']): ?><small class="text-muted">by <?= esc(user_name($s['completed_by'])) ?></small><?php endif ?>
+        <?php if (isset(\App\Libraries\FieldMap::FIELD_STAGES[$key]) && $active && ($canAct || (int) $s['assigned_to'] === (int) auth()->id())): ?><?= view('admin/partials/checkin', ['kind' => 'stage', 'ref' => $s['id']]) ?><?php endif ?>
         <?php if (can('projects.manage') && in_array($s['status'], ['pending', 'active'], true)): ?>
         <form method="post" action="<?= site_url('admin/projects/' . $pid . '/assign') ?>" class="ms-auto d-flex gap-1"><?= csrf_field() ?>
             <input type="hidden" name="stage_id" value="<?= $s['id'] ?>">

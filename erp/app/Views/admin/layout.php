@@ -87,6 +87,7 @@
         </main>
     </div>
 </div>
+<?= view('admin/partials/tabbar') ?>
 <script src="<?= base_url("assets/vendor/bootstrap/js/bootstrap.bundle.min.js") ?>"></script>
 <?php if (auth()->loggedIn()): ?>
 <div class="toast-container position-fixed bottom-0 end-0 p-3" id="liveToasts" style="z-index:1090"></div>

@@ -1,4 +1,4 @@
-<p>See your leads, projects, AMC visits and complaints on a map, plan the day's visits in a short driving order, and record visits with a GPS check-in.</p>
+<p>See your leads, projects, AMC visits and complaints on a map, check in at site surveys, installations, the store and suppliers, plan the day's visits in a short driving order, and record visits with a GPS check-in.</p>
 
 <h4>Who sees what</h4>
 <ul>
@@ -34,6 +34,29 @@
     <li>Sygma records the time and position and how far it is from the saved site: <span class="badge text-bg-success">at the site</span> within the distance set in <span class="path">Settings → Map &amp; routes</span> (default 300 m), otherwise <span class="badge text-bg-danger">away</span>.</li>
     <li><span class="path">Map &amp; Routes → Check-ins</span>: all check-ins by date and person; the check-in also shows on the customer timeline.</li>
 </ol>
+
+<h4 id="field-work">Site survey, delivery and installation</h4>
+<ol class="steps">
+    <li>On the project, the manager assigns the stage to a person with a planned date (<span class="btnname">Assign</span> on the Site survey, Delivery or Installation card).</li>
+    <li>That day it is on the person's <span class="path">Day Route</span>, with Go (navigation) and <span class="btnname">Check in</span>.</li>
+    <li>They can also tap <span class="btnname">Check in</span> on the stage card of the project page when they reach the site.</li>
+    <li>The first check-in saves the customer's location, so AMC and service visits later can be found on the map.</li>
+</ol>
+
+<h4 id="places">Store, supplier, EB office and other places</h4>
+<ol class="steps">
+    <li>Manager: <span class="path">Map &amp; Routes → Places</span> → add your store, main suppliers, the EB office, the bank (name and type is enough).</li>
+    <li>Staff: on <span class="path">Day Route</span> or <span class="path">Check-ins</span>, <strong>Check in at another place</strong> → choose the place → (optional note, e.g. "picked up 10 panels") → <span class="btnname">Check in here</span>.</li>
+    <li>Not in the list? Choose <em>Somewhere else – type it</em> and type where you are.</li>
+    <li>The first check-in at a saved place saves its location. These trips count in the travel allowance too.</li>
+</ol>
+
+<h4 id="phone">On the phone</h4>
+<ul>
+    <li>Open your Sygma address in Chrome (Android) or Safari (iPhone), sign in, then <em>Profile menu → Install app on this device</em> (or "Add to Home screen"). It opens like an app.</li>
+    <li>Tabs at the bottom: <strong>Home</strong>, <strong>Day Route</strong>, <strong>Check-ins</strong>, <strong>Tasks</strong>, <strong>Travel</strong> and <strong>Menu</strong> for everything else.</li>
+    <li>Allow location when asked; keep GPS on during field work.</li>
+</ul>
 <p class="small text-muted">GPS needs the site opened over https (your normal Sygma address) and location turned on in the phone. Indoors the accuracy can be 50–100 m.</p>
 
 <h4 id="travel">Travel (petrol) allowance</h4>

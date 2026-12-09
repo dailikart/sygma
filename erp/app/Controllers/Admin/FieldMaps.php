@@ -175,15 +175,17 @@ class FieldMaps extends AdminController
         $p = $this->request->getPost();
         $lat = (float) ($p['lat'] ?? 0);
         $lng = (float) ($p['lng'] ?? 0);
-        if (! in_array($p['kind'] ?? '', ['lead', 'customer', 'amc_visit', 'ticket', 'project'], true) || abs($lat) > 90 || abs($lng) > 180 || ($lat == 0 && $lng == 0)) {
+        if (! isset(FieldMap::KINDS[$p['kind'] ?? '']) || abs($lat) > 90 || abs($lng) > 180 || ($lat == 0 && $lng == 0)) {
             return $this->response->setStatusCode(422)->setJSON(['ok' => false, 'error' => 'No GPS location received.']);
         }
         try {
             $r = FieldMap::checkin((int) auth()->id(), (string) $p['kind'], (int) ($p['ref'] ?? 0), $lat, $lng, isset($p['acc']) && $p['acc'] !== '' ? (int) $p['acc'] : null, trim((string) ($p['note'] ?? '')));
         } catch (\RuntimeException $e) {
             return $this->response->setStatusCode(404)->setJSON(['ok' => false, 'error' => $e->getMessage()]);
+        } catch (\InvalidArgumentException $e) {
+            return $this->response->setStatusCode(422)->setJSON(['ok' => false, 'error' => $e->getMessage()]);
         }
-        $r['message'] = $r['distance'] === null ? ($r['saved_location'] ? 'Checked in. This location is now saved as the site location.' : 'Checked in.')
+        $r['message'] = $r['distance'] === null ? ($r['saved_location'] ? 'Checked in. This location is now saved as the ' . ($p['kind'] === 'place' ? 'place' : 'site') . ' location.' : 'Checked in at ' . $r['name'] . '.')
             : 'Checked in, ' . self::dist($r['distance']) . ' from the saved site location' . ($r['at_site'] ? '.' : ' (far from the site).');
         $r['csrf'] = csrf_hash();
 
@@ -195,8 +197,9 @@ class FieldMaps extends AdminController
         $this->requirePermission('map.view', 'map.all');
         $from = (string) ($this->request->getGet('from') ?: date('Y-m-d'));
         $to   = (string) ($this->request->getGet('to') ?: $from);
-        $b    = db_connect()->table('checkins k')->select('k.*, u.username, l.name AS lead_name, c.name AS customer_name')
+        $b    = db_connect()->table('checkins k')->select('k.*, u.username, l.name AS lead_name, c.name AS customer_name, fp.name AS place_name, ps.project_id')
             ->join('users u', 'u.id = k.user_id', 'left')->join('leads l', 'l.id = k.lead_id', 'left')->join('customers c', 'c.id = k.customer_id', 'left')
+            ->join('field_places fp', "fp.id = k.ref_id AND k.kind = 'place'", 'left')->join('project_stages ps', "ps.id = k.ref_id AND k.kind = 'stage'", 'left')
             ->where('k.created_at >=', $from . ' 00:00:00')->where('k.created_at <=', $to . ' 23:59:59');
         if ($u = $this->scopeUser()) {
             $b->where('k.user_id', $u);

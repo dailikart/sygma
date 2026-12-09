@@ -269,6 +269,9 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('map/route', 'FieldMaps::route');
     $routes->get('checkins', 'FieldMaps::checkins');
     $routes->post('checkins', 'FieldMaps::checkin');
+    $routes->get('places', 'Places::index');
+    $routes->post('places', 'Places::save');
+    $routes->post('places/(:num)/delete', 'Places::delete/$1');
     $routes->get('travel', 'Travel::index');
     $routes->post('travel/approve', 'Travel::approve');
     $routes->post('travel/rates', 'Travel::rates');

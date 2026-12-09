@@ -203,6 +203,9 @@ GST ledger names follow **Settings → Tally ledger names** (e.g. "Output CGST @
 
 ## 15. Latest additions
 
+- **Field check-ins everywhere:** site survey, delivery and installation (assigned with a planned date)
+  are on the person's Day Route with Check in; *Map & Routes → Places* saves the store, suppliers,
+  EB office for "Check in at another place". On phones, app-style tabs at the bottom.
 - **Travel (petrol) allowance** (*Map & Routes → Travel allowance*): km per person for a week or
   month from their GPS check-ins (office → each check-in → office, straight line × road factor 1.3),
   × rate per km (common rate, or each person's own). Day-by-day route with a Google Maps link;

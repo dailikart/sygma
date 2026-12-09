@@ -60,3 +60,18 @@ INSERT INTO travel_claims (user_id, period_from, period_to, days, visits, gps_km
 (2,DATE_SUB(@R, INTERVAL 13 DAY),DATE_SUB(@R, INTERVAL 7 DAY),5,13,442.0,442.0,4,1768,'paid',NULL,10,TIMESTAMP(DATE_SUB(@R, INTERVAL 6 DAY), '10:30:00'),TIMESTAMP(DATE_SUB(@R, INTERVAL 5 DAY), '17:00:00'),'Cash'),
 (9,DATE_SUB(@R, INTERVAL 13 DAY),DATE_SUB(@R, INTERVAL 7 DAY),4,8,436.8,436.8,3.5,1529,'approved',NULL,10,TIMESTAMP(DATE_SUB(@R, INTERVAL 6 DAY), '10:30:00'),NULL,NULL),
 (1,DATE_SUB(@R, INTERVAL 13 DAY),DATE_SUB(@R, INTERVAL 7 DAY),2,4,293.7,293.7,3.5,1028,'paid',NULL,10,TIMESTAMP(DATE_SUB(@R, INTERVAL 6 DAY), '10:30:00'),TIMESTAMP(DATE_SUB(@R, INTERVAL 5 DAY), '17:00:00'),'With salary');
+
+-- Saved places (store, supplier, EB office) and this week's trips to them (not in last week's approved claims).
+DELETE FROM field_places;
+INSERT INTO field_places (id, name, type, address, latitude, longitude, active, created_at) VALUES
+(1, 'Main store', 'store', 'Perundurai Road, Erode', 11.279000, 77.590000, 1, DATE_SUB(@R, INTERVAL 20 DAY)),
+(2, 'Kerala Solar Traders', 'supplier', 'Sathy Road, Erode', 11.352000, 77.728000, 1, DATE_SUB(@R, INTERVAL 20 DAY)),
+(3, 'EB office, Perundurai', 'eb', 'TANGEDCO section office', 11.276500, 77.583500, 1, DATE_SUB(@R, INTERVAL 20 DAY));
+INSERT INTO checkins (user_id, kind, ref_id, lead_id, customer_id, latitude, longitude, accuracy_m, distance_m, note, created_at) VALUES
+(9, 'place', 1, NULL, NULL, 11.279120, 77.590210, 12, 26, 'Took inverter spares', TIMESTAMP(DATE_SUB(@R, INTERVAL 3 DAY), '09:15:12')),
+(2, 'place', 2, NULL, NULL, 11.351880, 77.727700, 15, 35, 'Collected panel samples', TIMESTAMP(DATE_SUB(@R, INTERVAL 2 DAY), '17:05:40')),
+(1, 'place', 3, NULL, NULL, 11.276420, 77.583610, 10, 14, 'Net meter application', TIMESTAMP(DATE_SUB(@R, INTERVAL 1 DAY), '15:30:05'));
+
+-- Day Route for the demo login also shows a site survey / installation planned for today.
+UPDATE project_stages SET assigned_to = 1, planned_date = @R WHERE id = (SELECT id FROM (SELECT s.id FROM project_stages s JOIN projects p ON p.id = s.project_id
+    WHERE s.stage IN ('survey', 'installation') AND s.status IN ('pending', 'active') AND p.status = 'active' ORDER BY s.status = 'active' DESC, s.id LIMIT 1) x);

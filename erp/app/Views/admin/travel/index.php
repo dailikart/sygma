@@ -4,7 +4,7 @@
 <?php
 $inr   = static fn ($v) => '₹' . number_format((float) $v, 0);
 $q     = static fn (array $x) => site_url('admin/travel') . '?' . http_build_query($x);
-$kinds = ['lead' => 'Lead', 'customer' => 'Customer', 'amc_visit' => 'AMC visit', 'ticket' => 'Complaint', 'project' => 'Project'];
+$kinds = \App\Libraries\FieldMap::KINDS;
 $badge = static fn (?array $c) => ! $c ? '<span class="badge text-bg-warning">Not approved</span>'
     : ($c['status'] === 'paid' ? '<span class="badge text-bg-success">Paid</span>' : '<span class="badge text-bg-primary">Approved</span>');
 $off   = $cfg['office'];

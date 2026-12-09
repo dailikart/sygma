@@ -618,7 +618,7 @@ const MAT = {
     room: new THREE.MeshStandardMaterial({ map: rep(plasterTexture(), 0.5), roughness: 0.92 }),
     plinth: new THREE.MeshStandardMaterial({ color: 0x8b8378, roughness: 0.95 }),
     coping: new THREE.MeshStandardMaterial({ color: 0xd8cfbd, roughness: 0.85 }),
-    tank: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }),
+    tank: new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.55 }),
     trunk: new THREE.MeshStandardMaterial({ color: 0x7c5a3a, roughness: 1 }),
     leaf: new THREE.MeshStandardMaterial({ color: 0x3f7d3a, roughness: 1 }),
     panel: new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35, metalness: 0.25 }),

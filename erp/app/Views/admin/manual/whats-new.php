@@ -1,5 +1,10 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-arrow-counterclockwise"></i> Undo a check-in made by mistake</h4>
+<ul>
+    <li><span class="btnname">Undo</span> next to <strong>Checked in</strong> on Day Route and on the Check-ins list. Staff: own check-ins, same day. Manager: any, until the travel allowance for that day is approved. More: <a href="<?= site_url('admin/manual/map-routes') ?>#undo-checkin">Map &amp; routes</a>.</li>
+</ul>
+
 <h4><i class="bi bi-house-heart"></i> 3D house now looks like a real South Indian home</h4>
 <ul>
     <li>Cream walls with a terracotta front block, a first-floor balcony with a black railing, a black water tank, coconut palms, flowering shrubs and a compound wall with brick gate pillars, lamps and a slatted gate. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>

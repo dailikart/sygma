@@ -36,6 +36,7 @@
                         <?php if ($s['phone']): ?><a class="btn btn-sm btn-outline-secondary" href="tel:<?= esc($s['phone']) ?>"><i class="bi bi-telephone"></i></a><?php endif ?>
                         <?php if ($s['lat'] !== null): ?><a class="btn btn-sm btn-outline-primary" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=<?= $s['lat'] ?>,<?= $s['lng'] ?>"><i class="bi bi-sign-turn-right"></i> Go</a><?php endif ?>
                         <?php if ($s['checked']): ?><span class="btn btn-sm btn-success disabled"><i class="bi bi-check2-circle"></i> Checked in</span>
+                            <?php if ($s['checkin']): ?><form method="post" action="<?= site_url('admin/checkins/' . $s['checkin'] . '/undo') ?>" class="d-inline" onsubmit="return confirm('Undo this check-in?')"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise"></i> Undo</button></form><?php endif ?>
                         <?php elseif ((int) $uid === (int) auth()->id()): ?><?= view('admin/partials/checkin', ['kind' => $s['kind'], 'ref' => $s['ref']]) ?><?php endif ?>
                     </div>
                 </div>

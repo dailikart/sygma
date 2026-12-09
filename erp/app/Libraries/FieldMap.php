@@ -244,4 +244,47 @@ class FieldMap
 
         return ['ok' => true, 'distance' => $dist, 'at_site' => $dist === null ? null : $dist <= $radius, 'saved_location' => $saved, 'name' => $site['name'] ?: $note];
     }
+
+    /**
+     * Why this check-in cannot be undone by this person, or null if it can.
+     * Own check-ins: the same day only. Managers (map.all): any day.
+     * Never once that day's travel allowance is approved or paid.
+     */
+    public static function undoBlock(array $c, int $userId, bool $manager): ?string
+    {
+        if (! $manager && ((int) $c['user_id'] !== $userId || substr((string) $c['created_at'], 0, 10) !== date('Y-m-d'))) {
+            return $manager || (int) $c['user_id'] === $userId ? 'Only today\'s check-ins can be undone. Ask your manager.' : 'This is not your check-in.';
+        }
+        $day = substr((string) $c['created_at'], 0, 10);
+        static $claimed = [];
+        $k = $c['user_id'] . '|' . $day;
+        $claimed[$k] ??= (bool) db_connect()->table('travel_claims')->where('user_id', $c['user_id'])->where('period_from <=', $day)->where('period_to >=', $day)->countAllResults();
+        if ($claimed[$k]) {
+            return 'The travel allowance for this day is already approved, so this check-in cannot be removed.';
+        }
+
+        return null;
+    }
+
+    /** Remove a check-in. If it was the one that saved the site location, that location is cleared too. */
+    public static function undo(int $id, int $userId, bool $manager): string
+    {
+        $db = db_connect();
+        $c  = $db->table('checkins')->where('id', $id)->get()->getRowArray();
+        if (! $c) {
+            throw new \RuntimeException('Check-in not found.');
+        }
+        if ($why = self::undoBlock($c, $userId, $manager)) {
+            throw new \InvalidArgumentException($why);
+        }
+        if ($c['distance_m'] === null && ($site = self::site((string) $c['kind'], (int) $c['ref_id']))) {
+            [$t, $sid] = $site['lead_id'] ? ['leads', $site['lead_id']] : ($site['customer_id'] ? ['customers', $site['customer_id']] : (! empty($site['place_id']) ? ['field_places', $site['place_id']] : [null, null]));
+            if ($t && $site['latitude'] !== null && round((float) $site['latitude'], 6) == round((float) $c['latitude'], 6) && round((float) $site['longitude'], 6) == round((float) $c['longitude'], 6)) {
+                $db->table($t)->where('id', $sid)->update(['latitude' => null, 'longitude' => null]);
+            }
+        }
+        $db->table('checkins')->where('id', $id)->delete();
+
+        return 'Check-in removed.';
+    }
 }

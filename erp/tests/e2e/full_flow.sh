@@ -1157,6 +1157,20 @@ eq "…on the place" "$(q "select concat(latitude,',',longitude) from field_plac
 has "somewhere else without a note is refused" "$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=0 -F lat=11.2 -F lng=77.5)" "Type where you are"
 has "…with a note it is saved" "$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=0 -F note="Kerala Solar Traders pickup" -F lat=11.2 -F lng=77.5)" "Checked in at Kerala Solar Traders pickup"
 CK=$(curl -s -b "$A" "$B/admin/checkins?user=$SUU"); has "check-ins list names the store" "$CK" "Main store"; has "…and the typed place" "$CK" "Kerala Solar Traders pickup"
+# Undo a check-in made by mistake
+r=$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=0 -F note="Wrong tap" -F lat=11.2 -F lng=77.5); UK=$(q "select id from checkins where note='Wrong tap'")
+has "own check-in today has an Undo button" "$(curl -s -b "$W/suresh" "$B/admin/checkins")" "admin/checkins/$UK/undo"
+r=$(post "$W/service1" admin/checkins admin/checkins/$UK/undo); eq "…someone else cannot undo it" "$(q "select count(*) from checkins where id=$UK")" "1"
+r=$(post "$W/suresh" admin/checkins admin/checkins/$UK/undo); eq "…the person can undo it" "$(q "select count(*) from checkins where id=$UK")" "0"
+has "…with a message" "$(flash "$W/suresh" admin/checkins)" "Check-in removed"
+r=$(post "$A" admin/places admin/places -F name="Wrong spot test" -F type=other); WP=$(q "select id from field_places where name='Wrong spot test'")
+r=$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=$WP -F lat=11.21 -F lng=77.51 -F acc=10); WK=$(q "select id from checkins where kind='place' and ref_id=$WP")
+r=$(post "$W/suresh" admin/checkins admin/checkins/$WK/undo); eq "undoing the check-in that saved a location clears that location" "$(q "select concat(ifnull(latitude,'none'),'|',(select count(*) from checkins where id=$WK)) from field_places where id=$WP")" "none|0"
+r=$(post "$A" admin/places admin/places/$WP/delete)
+SK=$(q "select max(id) from checkins where user_id=$SVU")
+hasnt "no Undo once the day's travel allowance is approved" "$(curl -s -b "$W/service1" "$B/admin/checkins")" "admin/checkins/$SK/undo"
+r=$(post "$A" admin/checkins admin/checkins/$SK/undo); eq "…not even for the manager" "$(q "select count(*) from checkins where id=$SK")" "1"
+has "…and the reason is shown" "$(flash "$A" admin/checkins)" "already approved"
 TV=$(curl -s -b "$A" "$B/admin/travel?user=$SUU&from=$(date -d '-2 days' +%F)&to=$(date -d '+1 day' +%F)"); has "travel day shows the survey and the store" "$TV" "Main store"
 r=$(post "$A" admin/places admin/places/$PL/delete); eq "a place with check-ins is hidden, not deleted" "$(q "select active from field_places where id=$PL")" "0"
 has "phones get the app tab bar" "$(curl -s -b "$W/suresh" "$B/admin")" 'class="app-tabbar'

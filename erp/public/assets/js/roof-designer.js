@@ -486,8 +486,8 @@ const rotate = (deg) => {
     S.obs.forEach((o) => { [o.x, o.y] = rot([o.x, o.y]); o.rot = ((o.rot || 0) + deg) % 360; });
     view = null; changed({ geometry: true });
 };
-$('btnRotL').addEventListener('click', () => rotate(5));
-$('btnRotR').addEventListener('click', () => rotate(-5));
+$('btnRotL').addEventListener('click', () => rotate(1));
+$('btnRotR').addEventListener('click', () => rotate(-1));
 $('btnLocate').addEventListener('click', () => {
     if (!navigator.geolocation) return alert('This browser cannot share its location.');
     $('btnLocate').disabled = true;
@@ -805,16 +805,39 @@ function skyFor(alt) {
     x.fillStyle = gr; x.fillRect(0, 0, 4, 256); R.skyTex.needsUpdate = true;
     R.scene.fog.color.setRGB(cols[2][0], cols[2][1], cols[2][2], THREE.SRGBColorSpace);
 }
+/** Yearly sunlight on a panel facing az (degrees from north) at tilt (degrees), simple clear-sky model, relative units. */
+function sunScore(az, tiltDeg) {
+    const tilt = tiltDeg * D2R, n = [Math.cos(az * D2R) * Math.sin(tilt), Math.cos(tilt)], e = Math.sin(az * D2R) * Math.sin(tilt);
+    let t = 0;
+    for (let mo = 0; mo < 12; mo++) for (let h = 5; h <= 19; h += 0.5) { const sp = sunPos(mo, h); if (sp.alt <= 0) continue;
+        const v = sunVec3(sp.alt, sp.az); const c = e * v.x + n[1] * v.y + n[0] * -v.z; if (c > 0) t += c * Math.pow(Math.sin(sp.alt * D2R), 0.3); }
+    return t;
+}
 /** Relative yearly sunlight on the panels for each facing at the chosen tilt (simple clear-sky model, 100% = best). */
 function facingCompare() {
     const box = $('facingCompare');
     if (!box) return;
-    const tilt = (+S.p.tilt || 0) * D2R, opts = [['South', 180], ['South-east', 150], ['South-west', 210], ['East', 90], ['West', 270], ['North', 0]];
-    const score = (az) => { let t = 0; const n = [Math.cos(az * D2R) * Math.sin(tilt), Math.cos(tilt)], e = Math.sin(az * D2R) * Math.sin(tilt);
-        for (let mo = 0; mo < 12; mo++) for (let h = 5; h <= 19; h += 0.5) { const sp = sunPos(mo, h); if (sp.alt <= 0) continue;
-            const v = sunVec3(sp.alt, sp.az); const c = e * v.x + n[1] * v.y + n[0] * -v.z; if (c > 0) t += c * Math.pow(Math.sin(sp.alt * D2R), 0.3); } return t; };
-    const res = opts.map(([name, az]) => [name, az, score(az)]); const best = Math.max(...res.map((r) => r[2])) || 1;
+    const opts = [['South', 180], ['South-east', 150], ['South-west', 210], ['East', 90], ['West', 270], ['North', 0]];
+    const res = opts.map(([name, az]) => [name, az, sunScore(az, +S.p.tilt || 0)]); const best = Math.max(...res.map((r) => r[2])) || 1;
     box.innerHTML = '<b>Facing at ' + (+S.p.tilt || 0) + '° tilt:</b> ' + res.map(([name, az, s]) => `<span class="${+S.p.az === az ? 'fw-bold text-dark' : ''}">${name} ${Math.round((s / best) * 100)}%</span>`).join(' · ') + ' <span class="text-muted">(sunlight on the panels over a year, best = 100%)</span>';
+}
+/** Best facing and tilt for this location from the sun's path over the year (flat roofs; sloped roofs keep the roof's angle). */
+const LOW_TILT = 15;   // above this, more wind load and wider row gaps
+function bestAngle() {
+    const box = $('bestAngleBox');
+    if (S.google && S.google.pitch > 8) { box.innerHTML = '<span class="text-muted">Sloped roof: the panels lie on the roof, so they keep the roof\'s own facing and slope.</span>'; return; }
+    let best = null, low = null;
+    for (let az = 90; az <= 270; az += 5) for (let t = 0; t <= 40; t += 1) {
+        const s = sunScore(az, t);
+        if (!best || s > best.s) best = { az, t, s };
+        if (t <= LOW_TILT && (!low || s > low.s)) low = { az, t, s };
+    }
+    const now = sunScore(+S.p.az || 0, +S.p.tilt || 0), pct = (x) => Math.round((x / best.s) * 100);
+    const name = (az) => (FACING[az] || az + '°');
+    const btn = (o, label) => `<button type="button" class="btn btn-sm btn-success py-0 px-2 ms-1" data-best="${o.az},${o.t}">${label}</button>`;
+    let html = `<b>Best for ${lat().toFixed(2)}° latitude:</b> ${name(best.az)} (${best.az}°), ${best.t}° tilt = 100%. Now (${+S.p.az}°, ${+S.p.tilt}°): ${pct(now)}%.` + btn(best, 'Use best');
+    if (best.t > LOW_TILT) html += `<br>At ${low.t}° tilt (less wind on the panels, closer rows, more panels fit): ${pct(low.s)}%.` + btn(low, 'Use ' + low.t + '°');
+    box.innerHTML = '<div class="alert alert-light border py-1 px-2 mb-0 mt-1">' + html + '<div class="text-muted">From the sun\'s path over the year; the kWh figure (PVGIS, with local weather) updates after you choose.</div></div>';
 }
 function updateSun() {
     drawSunPath();
@@ -1304,13 +1327,51 @@ function solarError(status, e) {
     if (status === 404) return 'Google has no roof data for this building yet (coverage in India is partial).';
     return (e.message || 'HTTP ' + status) + (reason ? ' (' + reason + ')' : '');
 }
+/**
+ * Google sometimes joins a neighbour's roof to this building. Keep the roof part under the site spot (0,0),
+ * or the nearest one, and the parts that overlap it by more than 1 m; a part that only touches it is the next house.
+ */
+function ownBuilding(segs) {
+    if (segs.length < 2) return segs;
+    const over = (p, q) => Math.min(p[1][0] - q[0][0], q[1][0] - p[0][0]) > 1 && Math.min(p[2][1] - q[0][1], q[2][1] - p[0][1]) > 1;
+    const dist = (b) => Math.hypot(Math.max(b[0][0], 0, -b[1][0]), Math.max(b[0][1], 0, -b[2][1]));   // 0 when the spot is inside
+    const keep = [segs.slice().sort((a, b) => dist(a.bx) - dist(b.bx))[0]];
+    let grew = true;
+    while (grew) { grew = false; for (const s of segs) if (!keep.includes(s) && keep.some((k) => over(k.bx, s.bx))) { keep.push(s); grew = true; } }
+    return keep;
+}
+/**
+ * Google gives each roof part only as a north-up box, which is too big for a building that sits at an angle.
+ * The part's facing tells the angle of the building; from the box and that angle we get the real rectangle,
+ * kept only when its area matches Google's measured ground area of the part (else the box is used).
+ */
+function fitRect(bx, seg) {
+    const W = bx[1][0] - bx[0][0], H = bx[2][1] - bx[1][1], cx = bx[0][0] + W / 2, cy = bx[0][1] + H / 2;
+    const A = seg.stats?.groundAreaMeters2 || 0, az = +seg.azimuthDegrees;
+    if (!A || !isFinite(az) || W <= 0 || H <= 0) return bx;
+    let th = ((90 - az) % 90 + 90) % 90; if (th > 45) th -= 90;              // building angle from east, −45…45°
+    const t = Math.abs(th) * D2R, c2 = Math.cos(2 * t);
+    if (Math.abs(th) < 1) return bx;
+    let a, b;
+    if (c2 >= 0.2) { a = (W * Math.cos(t) - H * Math.sin(t)) / c2; b = (H * Math.cos(t) - W * Math.sin(t)) / c2; }
+    else {   // near 45° the box hardly tells the sides apart: use the measured area (a + b from the box, a × b = area)
+        const sum = (W + H) / (Math.cos(t) + Math.sin(t)), d = sum * sum - 4 * A;
+        if (d < 0) return bx;
+        a = (sum + Math.sqrt(d)) / 2; b = (sum - Math.sqrt(d)) / 2; if (W < H) [a, b] = [b, a];
+    }
+    if (a <= 0.5 || b <= 0.5) return bx;
+    const fit = Math.abs(a * b - A) / A, boxFit = Math.abs(W * H - A) / A;
+    if (fit > 0.25 || fit >= boxFit) return bx;
+    const r = th * D2R, k = Math.cos(r), sn = Math.sin(r);
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const x = u * a / 2, y = v * b / 2; return [cx + x * k - y * sn, cy + x * sn + y * k]; });
+}
 function applyBuildingInsights(j) {
     const ll = siteLatLng() || [j.center.latitude, j.center.longitude];
     const toXY = (p) => [(p.longitude - ll[1]) * 111320 * Math.cos(ll[0] * D2R), (p.latitude - ll[0]) * 110540];
     const sp = j.solarPotential || {};
-    const segs = (sp.roofSegmentStats || []).filter((s) => s.boundingBox);
     const box = (bb) => { const a = toXY(bb.sw), b = toXY(bb.ne); return [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]]; };
-    let pts = segs.length ? hull(segs.flatMap((s) => box(s.boundingBox))) : (j.boundingBox ? box(j.boundingBox) : null);
+    const segs = ownBuilding((sp.roofSegmentStats || []).filter((s) => s.boundingBox).map((s) => Object.assign({}, s, { bx: box(s.boundingBox) })));
+    let pts = segs.length ? hull(segs.flatMap((s) => fitRect(s.bx, s))) : (j.boundingBox ? box(j.boundingBox) : null);
     if (!pts || pts.length < 3) throw new Error('no roof outline in the answer');
     pts = pts.map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]);
     if (polyArea(pts) < 0) pts.reverse();
@@ -1330,7 +1391,7 @@ function applyBuildingInsights(j) {
     showGoogle();
     if (!S.bg && KEY) $('bgGoogle').click();
     S.removed.clear(); S.added.clear(); view = null; loadForm(); changed({ geometry: true });
-    hint(pitch > 8 ? `Sloped roof (${Math.round(pitch)}°): panels set flush to the slope. Check the outline over the photo.` : 'Roof detected. Drag the corners to match the photo exactly, then add the tank and staircase room.');
+    hint(pitch > 8 ? `Sloped roof (${Math.round(pitch)}°): panels set flush to the slope. Check the outline on the photo; drag the corners or use Draw outline if it is off.` : 'Roof detected (Google gives it roughly). Check it on the photo: drag the corners onto the real walls, turn it 1° at a time with the rotate buttons, or click Draw outline and click the 4 corners of the house. Then add the tank and staircase room.');
 }
 function showGoogle() {
     const g = S.google, box = $('googleInfo');
@@ -1352,6 +1413,14 @@ layout();
 renderPlan();
 renderObsList();
 facingCompare();
+if ($('btnBest')) {
+    $('btnBest').addEventListener('click', bestAngle);
+    $('bestAngleBox').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-best]'); if (!b) return;
+        const [az, t] = b.dataset.best.split(',').map(Number);
+        S.p.az = az; S.p.tilt = t; loadForm(); fetchYield(); changed({ geometry: true }); facingCompare(); bestAngle();
+    });
+}
 houseControls();
 sunLabel();
 fetchYield();

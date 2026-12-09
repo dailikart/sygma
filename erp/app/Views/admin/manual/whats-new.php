@@ -1,5 +1,11 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-brightness-high"></i> Best angle for the panels; better Detect roof</h4>
+<ul>
+    <li><span class="btnname">Best angle</span> (under Facing): the best facing and tilt for the site's location from the sun's path over the year, how much the current angle gives, and a lower-tilt choice when the best tilt is steep (less wind, closer rows). One click applies it. Sloped roofs keep the roof's own angle.</li>
+    <li><span class="btnname">Detect roof</span> keeps only the house under the site spot (a neighbour's roof joined by Google is left out) and turns the outline to the angle of the building. The rotate buttons now turn the outline 1° at a time for fine matching. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-globe-asia-australia"></i> 3D on the real satellite photo shows only the real surroundings</h4>
 <ul>
     <li>When the satellite or site photo is under the house in 3D, the made-up compound wall, gate and shrubs are left out, so the real neighbours and road are not covered. Without the photo the full house with garden shows as before. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>

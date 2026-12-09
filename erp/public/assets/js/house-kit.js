@@ -104,9 +104,6 @@ const M = {
     cwall: new THREE.MeshStandardMaterial({ color: 0xf1e7d3, roughness: 0.92 }),      // compound wall
     gate: new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.4, metalness: 0.6 }),
     lamp: new THREE.MeshStandardMaterial({ color: 0xfff7d6, roughness: 0.3, emissive: 0xfff1b8, emissiveIntensity: 0.35 }),
-    palmTrunk: new THREE.MeshStandardMaterial({ color: 0x8a7355, roughness: 1 }),
-    frond: new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 0.9, side: THREE.DoubleSide }),
-    nut: new THREE.MeshStandardMaterial({ color: 0x6b8e23, roughness: 0.8 }),
     wood: new THREE.MeshStandardMaterial({ color: 0x7a4a2a, roughness: 0.6 }),
     frame: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 }),
     chajja: new THREE.MeshStandardMaterial({ color: 0xe3dccb, roughness: 0.9 }),
@@ -441,41 +438,6 @@ function addCompound(g, pts, front, door, H) {
     box(gw, 0.06, 0.06, M.gate, gs, D, 1.4); box(gw, 0.06, 0.06, M.gate, gs, D, 0.12);
     for (let h = 0.25; h < 1.4; h += 0.16) box(gw - 0.1, 0.1, 0.035, M.gate, gs, D, h);           // horizontal slats
     box(0.06, 1.35, 0.06, M.gate, gs, D, 0.75);                                                     // the two leaves meet here
-    // coconut trees: at the front corners, outside the compound line of the house
-    let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    [[-ext + 1.0, D - 1.3, 8.5], [len + ext - 1.0, D - 1.1, 9.5], [len + ext - 0.8, 2.0, 7.5]].forEach(([s, off, h]) => palm(g, at(s, off, 0), h, rnd));
-}
-
-function palm(g, base, h, rnd) {
-    const tree = new THREE.Group(); tree.position.copy(base); g.add(tree);
-    const lean = (rnd() - 0.5) * 0.25, dir = rnd() * Math.PI * 2, segs = 6;
-    let p = new THREE.Vector3(0, 0, 0);
-    for (let i = 0; i < segs; i++) {                       // slightly curved trunk in segments, thinner at the top
-        const len = h / segs, r0 = 0.2 - i * 0.015, r1 = 0.2 - (i + 1) * 0.015;
-        const t = (i + 0.5) / segs, ang = lean * t * 2;
-        const d = new THREE.Vector3(Math.sin(ang) * Math.cos(dir), Math.cos(ang), Math.sin(ang) * Math.sin(dir)).normalize();
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 10), M.palmTrunk);
-        m.position.copy(p).addScaledVector(d, len / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-        m.castShadow = true; tree.add(m); p = p.clone().addScaledVector(d, len);
-    }
-    const crown = new THREE.Group(); crown.position.copy(p); tree.add(crown);
-    const frondGeo = new THREE.PlaneGeometry(0.7, 3.2, 1, 6);
-    const pos = frondGeo.attributes.position;                  // taper to a point and droop
-    for (let i = 0; i < pos.count; i++) {
-        const y = pos.getY(i) + 1.6, k = y / 3.2;
-        pos.setX(i, pos.getX(i) * (1 - k * 0.85) * (0.6 + Math.sin(k * Math.PI) * 0.6));
-        pos.setY(i, y); pos.setZ(i, -k * k * 1.4);
-    }
-    frondGeo.computeVertexNormals();
-    for (let i = 0; i < 11; i++) {
-        const f = new THREE.Mesh(frondGeo, M.frond);
-        f.rotation.set(-0.9 - rnd() * 0.5, (i / 11) * Math.PI * 2 + rnd() * 0.3, 0, 'YXZ');
-        f.castShadow = true; crown.add(f);
-    }
-    for (let i = 0; i < 5; i++) {
-        const c = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), M.nut);
-        c.position.set(Math.cos(i * 1.3) * 0.22, -0.25, Math.sin(i * 1.3) * 0.22); crown.add(c);
-    }
 }
 
 /** Apron, front path and planting. Shrubs keep clear of the equipment wall's middle and its pits. */

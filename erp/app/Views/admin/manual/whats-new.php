@@ -7,7 +7,7 @@
 
 <h4><i class="bi bi-house-heart"></i> 3D house now looks like a real South Indian home</h4>
 <ul>
-    <li>Cream walls with a terracotta front block, a first-floor balcony with a black railing, a black water tank, coconut palms, flowering shrubs and a compound wall with brick gate pillars, lamps and a slatted gate. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+    <li>Cream walls with a terracotta front block, a balcony with a black railing on each upper floor, a black water tank, flowering shrubs and a compound wall with brick gate pillars, lamps and a slatted gate. Choose <strong>Floors</strong> (Ground, G+1, G+2…) in the Roof box. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
 </ul>
 
 <h4><i class="bi bi-geo-alt"></i> Check in at surveys, installations, the store and suppliers; app tabs on the phone</h4>

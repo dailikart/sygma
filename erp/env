@@ -88,4 +88,5 @@
 
 # Google Maps browser key for the 3D roof designer (map search, satellite,
 # roof detection). Normally set in Settings; use this where Settings is view-only.
+# With several companies it is used only by the demo company.
 # google.mapsKey = ''

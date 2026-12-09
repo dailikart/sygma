@@ -347,7 +347,8 @@ class RoofDesigns extends AdminController
         return $this->render('designs/editor', [
             'design'   => $design,
             'photos'   => array_map(fn ($ph) => $this->photoJson($ph), $photos),
-            'mapsKey'  => trim((string) setting('Solar.googleMapsKey')) ?: trim((string) env('google.mapsKey', '')),
+            // Own key from Settings; the server's .env key only on a single-company install or the demo company (never on paying companies' usage)
+            'mapsKey'  => trim((string) setting('Solar.googleMapsKey')) ?: (! \App\Libraries\Saas::enabled() || \App\Filters\DemoGuard::enabled() ? trim((string) env('google.mapsKey', '')) : ''),
             'lead'     => $lead,
             'panels'   => $panels,
             'canEdit'  => can('designs.manage'),

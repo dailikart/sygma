@@ -2,6 +2,7 @@
 
 <h4><i class="bi bi-zoom-in"></i> Zoom and move the roof plan; undo while drawing</h4>
 <ul>
+    <li>3D: <strong>Front</strong> (next to House &amp; equipment) sets which way the main door and the front of the house face, e.g. North for a north-facing house. Auto puts the front on the sun side as before.</li>
     <li>The plan opens zoomed to the roof. Zoom with the mouse wheel or the <strong>+ / −</strong> buttons, <i class="bi bi-house"></i> back to the roof, <i class="bi bi-arrows-fullscreen"></i> the whole satellite photo. Drag an empty spot to move the plan with the photo.</li>
     <li><span class="btnname">Draw outline</span> zooms to the house and shows <span class="btnname">Undo corner</span>, <span class="btnname">Start again</span>, <span class="btnname">Finish</span> and <span class="btnname">Cancel</span> (Backspace also takes back the last corner). More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
 </ul>

@@ -907,6 +907,8 @@ section "3D roof design: save, shading figures, quotation from design"
 DL=$QL
 has "lead page offers the 3D roof design" "$(curl -s -b "$M" "$B/admin/leads/$DL")" "admin/designs/new?lead=$DL"
 has "designer opens for the lead" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'id="rd-init"'
+has "designer has the Best angle button" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'id="btnBest"'
+has "designer has zoom and draw undo" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'id="drawUndo"'
 Y=$(curl -s -b "$M" "$B/admin/designs/yield?lat=11.34&lng=77.72&tilt=10&azimuth=180")
 eq "solar yield answer (kWh per kWp > 800, 12 months)" "$(php -r '$y=json_decode($argv[1],true); echo ($y["kwh_per_kwp"]>800?"ok":"low"),"|",count($y["monthly"]);' "$Y")" "ok|12"
 PNG=$(php -r '$i=imagecreatetruecolor(8,8); ob_start(); imagepng($i); echo "data:image/png;base64,".base64_encode(ob_get_clean());')

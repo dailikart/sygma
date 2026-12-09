@@ -89,8 +89,8 @@ $init = [
             </div>
             <div class="d-flex gap-1 flex-wrap">
                 <button id="btnDraw" class="btn btn-sm btn-outline-primary" type="button"><i class="bi bi-pencil"></i> Draw outline</button>
-                <button id="btnRotL" class="btn btn-sm btn-outline-secondary" type="button" title="Rotate roof 5° left"><i class="bi bi-arrow-counterclockwise"></i></button>
-                <button id="btnRotR" class="btn btn-sm btn-outline-secondary" type="button" title="Rotate roof 5° right"><i class="bi bi-arrow-clockwise"></i></button>
+                <button id="btnRotL" class="btn btn-sm btn-outline-secondary" type="button" title="Rotate roof 1° left"><i class="bi bi-arrow-counterclockwise"></i></button>
+                <button id="btnRotR" class="btn btn-sm btn-outline-secondary" type="button" title="Rotate roof 1° right"><i class="bi bi-arrow-clockwise"></i></button>
             </div>
             <div class="form-text">Drag the corners; click an edge length to type the exact metres. North is up.</div>
         </div></div>
@@ -151,6 +151,7 @@ $init = [
                 <div class="col-6"><label class="form-label small mb-0">Tilt °</label><input id="pTilt" type="number" min="0" max="60" class="form-control form-control-sm"></div>
                 <div class="col-6"><label class="form-label small mb-0">Facing</label><select id="pAz" class="form-select form-select-sm">
                     <option value="180">South</option><option value="150">South-east</option><option value="210">South-west</option><option value="90">East</option><option value="270">West</option><option value="0">North</option></select></div>
+                <div class="col-12"><button id="btnBest" type="button" class="btn btn-sm btn-outline-success w-100" title="Best facing and tilt for this location, from the sun's path over the year"><i class="bi bi-brightness-high"></i> Best angle</button><div id="bestAngleBox" class="small"></div></div>
                 <div class="col-6"><label class="form-label small mb-0">Structure height m</label><input id="pFront" type="number" step="0.1" min="0" max="6" class="form-control form-control-sm" title="Height of the panel's low edge above the roof"></div>
                 <div class="col-6"><label class="form-label small mb-0">Edge setback m</label><input id="pSetback" type="number" step="0.05" min="0" class="form-control form-control-sm"></div>
                 <div class="col-6"><label class="form-label small mb-0">Obstacle gap m</label><input id="pClear" type="number" step="0.05" min="0" class="form-control form-control-sm"></div>
@@ -183,6 +184,18 @@ $init = [
             </div>
             <div class="rd-stage">
                 <div id="plan" class="rd-plan"></div>
+                <div class="rd-zoom btn-group-vertical shadow-sm" id="zoomBar">
+                    <button type="button" class="btn btn-sm btn-light" id="zoomIn" title="Zoom in (or mouse wheel)"><i class="bi bi-plus-lg"></i></button>
+                    <button type="button" class="btn btn-sm btn-light" id="zoomOut" title="Zoom out"><i class="bi bi-dash-lg"></i></button>
+                    <button type="button" class="btn btn-sm btn-light" id="zoomRoof" title="Zoom to the roof"><i class="bi bi-house"></i></button>
+                    <button type="button" class="btn btn-sm btn-light" id="zoomAll" title="Whole photo"><i class="bi bi-arrows-fullscreen"></i></button>
+                </div>
+                <div class="rd-drawbar shadow-sm" id="drawBar" hidden>
+                    <button type="button" class="btn btn-sm btn-light" id="drawUndo"><i class="bi bi-arrow-counterclockwise"></i> Undo corner</button>
+                    <button type="button" class="btn btn-sm btn-light" id="drawReset"><i class="bi bi-eraser"></i> Start again</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="drawDone"><i class="bi bi-check-lg"></i> Finish</button>
+                    <button type="button" class="btn btn-sm btn-light" id="drawCancel"><i class="bi bi-x-lg"></i> Cancel</button>
+                </div>
                 <div id="view3d" class="rd-3d" hidden></div>
             </div>
             <div class="card-footer bg-white py-2" id="sunBar">

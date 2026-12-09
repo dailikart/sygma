@@ -1,5 +1,17 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-zoom-in"></i> Zoom and move the roof plan; undo while drawing</h4>
+<ul>
+    <li>The plan opens zoomed to the roof. Zoom with the mouse wheel or the <strong>+ / −</strong> buttons, <i class="bi bi-house"></i> back to the roof, <i class="bi bi-arrows-fullscreen"></i> the whole satellite photo. Drag an empty spot to move the plan with the photo.</li>
+    <li><span class="btnname">Draw outline</span> zooms to the house and shows <span class="btnname">Undo corner</span>, <span class="btnname">Start again</span>, <span class="btnname">Finish</span> and <span class="btnname">Cancel</span> (Backspace also takes back the last corner). More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
+<h4><i class="bi bi-brightness-high"></i> Best angle for the panels; better Detect roof</h4>
+<ul>
+    <li><span class="btnname">Best angle</span> (under Facing): the best facing and tilt for the site's location from the sun's path over the year, how much the current angle gives, and a lower-tilt choice when the best tilt is steep (less wind, closer rows). One click applies it. Sloped roofs keep the roof's own angle.</li>
+    <li><span class="btnname">Detect roof</span> keeps only the house under the site spot (a neighbour's roof joined by Google is left out) and turns the outline to the angle of the building. The rotate buttons now turn the outline 1° at a time for fine matching. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-globe-asia-australia"></i> 3D on the real satellite photo shows only the real surroundings</h4>
 <ul>
     <li>When the satellite or site photo is under the house in 3D, the made-up compound wall, gate and shrubs are left out, so the real neighbours and road are not covered. Without the photo the full house with garden shows as before. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>

@@ -2,6 +2,9 @@
 .rd-stage { position: relative; height: 600px; background: #eef2f6; }
 @media (max-width: 991.98px) { .rd-stage { height: 460px; } }
 .rd-plan, .rd-3d { position: absolute; inset: 0; }
+.rd-zoom { position: absolute; top: 10px; left: 10px; z-index: 5; }
+.rd-drawbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; background: rgba(255,255,255,.92); padding: 6px; border-radius: 8px; max-width: calc(100% - 20px); }
+.rd-plan svg.panning { cursor: grabbing; }
 .rd-plan svg { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
 .rd-3d canvas { display: block; width: 100% !important; height: 100% !important; }
 .rd-plan .grid line { stroke: #d6dde6; stroke-width: .02; }

@@ -732,7 +732,7 @@ function build3d() {
     });
     // the whole house: equipment, cables, earthing, lightning arrester, EB pole
     if (S.house.on && activePanels().length) {
-        R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain });
+        R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain, real: !!tex });
         model.add(R.house.group);
         R.house.labels.forEach((l) => { l.visible = S.house.labels; });
         R.house.zone.visible = S.house.zone && !R.plain;

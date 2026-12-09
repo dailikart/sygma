@@ -28,7 +28,7 @@
 <p>With a Google Maps key in <span class="path">Settings → Google Maps (3D roof design)</span>:</p>
 <ul>
     <li><i class="bi bi-map"></i> <strong>Find on map</strong>: search the address, drag the map until the red cross is on the roof, <span class="btnname">Use this spot</span>. The location is set and the satellite photo appears under the plan at the right scale, north up.</li>
-    <li><span class="btnname">Satellite</span>: show the satellite photo for the site location. It is shown live from Google and is not saved in the design or the 3D picture (Google's terms).</li>
+    <li><span class="btnname">Satellite</span>: show the satellite photo for the site location. It is shown live from Google and is not saved in the design or the 3D picture (Google's terms). In 3D, the photo is laid under the house and the drawn compound wall, gate and shrubs are hidden, so you see the real neighbours and road.</li>
     <li><span class="btnname">Detect roof</span>: Google Solar finds the building and gives the roof outline (approximate, as a box around the roof parts), whether it is flat or sloped, and Google's own estimate of panels and kWh. Drag the corners to match the photo exactly. Not every building in India is covered yet; if it is not, trace it over the satellite photo.</li>
 </ul>
 <h5>Getting the Google key (once, by the administrator)</h5>

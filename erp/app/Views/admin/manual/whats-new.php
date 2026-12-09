@@ -1,5 +1,10 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-globe-asia-australia"></i> 3D on the real satellite photo shows only the real surroundings</h4>
+<ul>
+    <li>When the satellite or site photo is under the house in 3D, the made-up compound wall, gate and shrubs are left out, so the real neighbours and road are not covered. Without the photo the full house with garden shows as before. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-shop"></i> Office, store and suppliers on the Map</h4>
 <ul>
     <li>Saved places show on the Map in teal (<em>Places</em> layer). Places without a location are in the Map's <em>Without a location</em> list to pin. A place of type <em>Office</em> is used as the start of the day route when Settings has no office. More: <a href="<?= site_url('admin/manual/map-routes') ?>#places">Map &amp; routes</a>.</li>

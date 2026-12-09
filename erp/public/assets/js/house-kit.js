@@ -362,7 +362,8 @@ export function buildHouse(o) {
     flows.grid = wire;
 
     // --- garden: paved apron round the house, front path, shrubs and flower pots
-    if (!o.bare) { addGarden(g, pts, doorAt, wall, L); addCompound(g, pts, front, doorAt, H); }
+    // with the real satellite / site photo on the ground, the made-up wall, gate and shrubs would sit on the real neighbours and road
+    if (!o.bare) { addGarden(g, pts, doorAt, wall, L, !!o.real); if (!o.real) addCompound(g, pts, front, doorAt, H); }
 
     return { group: g, pick, flows, wall, lengths, labels, zone, zoneR: zr, wallMid: P(L / 2, 0, 1.6), outDir: v3(out[0], out[1], 0).normalize(), laTop: v3(laBase[0], laBase[1], laBase[2] + mastH + 0.8) };
 }
@@ -406,7 +407,7 @@ function addFacade(g, pts, front, H, par, floors, fh, plinth, door) {
     }
 }
 
-/** Compound wall in front with brick pillars, a sliding gate in front of the path and lamps on the pillars; coconut trees. */
+/** Compound wall in front with brick pillars, a sliding gate in front of the path and lamps on the pillars. Left out when the real satellite / site photo is on the ground. */
 function addCompound(g, pts, front, door, H) {
     const n = pts.length, q = pts[front], r = pts[(front + 1) % n], dx = r[0] - q[0], dy = r[1] - q[1], len = Math.hypot(dx, dy);
     if (len < 4) return;
@@ -441,7 +442,7 @@ function addCompound(g, pts, front, door, H) {
 }
 
 /** Apron, front path and planting. Shrubs keep clear of the equipment wall's middle and its pits. */
-function addGarden(g, pts, door, wall, L) {
+function addGarden(g, pts, door, wall, L, real) {
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); // same planting on every redraw
     const n = pts.length, pav = paverTexture().clone(); pav.needsUpdate = true; pav.repeat.set(1, 1);
     const pavMat = new THREE.MeshStandardMaterial({ map: pav, roughness: 0.95 }); pavMat.userData.own = true;
@@ -453,6 +454,7 @@ function addGarden(g, pts, door, wall, L) {
         const slab = new THREE.Mesh(new THREE.BoxGeometry(len + apron * 2, 0.05, apron), pavMat);
         slab.position.copy(v3(q[0] + e[0] * len / 2 + ot[0] * apron / 2, q[1] + e[1] * len / 2 + ot[1] * apron / 2, 0.025));
         slab.rotation.y = Math.atan2(dy, dx); slab.receiveShadow = true; g.add(slab);
+        if (real) continue; // keep only the paving next to the house
         // shrubs along the wall, beyond the apron
         const busy = i === wall ? [L / 2 - 3.5, L / 2 + 3.5] : null;
         const count = Math.floor(len / 1.6);
@@ -473,7 +475,7 @@ function addGarden(g, pts, door, wall, L) {
         }
     }
     if (door) {
-        const plen = 6;
+        const plen = real ? 1.5 : 6;
         const path = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, plen), pavMat);
         path.position.copy(v3(door.base[0] + door.dir[0] * (apron + plen / 2), door.base[1] + door.dir[1] * (apron + plen / 2), 0.03));
         path.rotation.y = door.ry; path.receiveShadow = true; g.add(path);

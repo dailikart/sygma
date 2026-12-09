@@ -1125,6 +1125,8 @@ hasnt "technician sees only their own check-ins" "$(curl -s -b "$W/service1" "$B
 has "customer timeline shows the site visit" "$(curl -s -b "$A" "$B/admin/customers/$CU")" "Site visit check-in"
 # Travel allowance from the check-ins
 TV=$(curl -s -b "$A" "$B/admin/travel"); has "travel allowance lists the technician" "$TV" ">service1</a>"; has "…with an Approve button" "$TV" "Approve</button>"
+has "…flags the check-in made far from the site" "$TV" "1 away</span>"
+has "…and names it in the day route" "$(curl -s -b "$A" "$B/admin/travel?user=$SVU")" "away 6.6 km"
 eq "…not for the store" "$(code "$W/store1" admin/travel)" "403"
 hasnt "technician sees only their own travel" "$(curl -s -b "$W/service1" "$B/admin/travel")" "Whole team"
 r=$(post "$A" admin/travel admin/travel/rates -F rate=3.5 -F factor=1.3 -F return=1 -F "rates[$SVU]=4"); eq "own rate per km saved" "$(q "select value from settings where \`key\`='travelRates'")" "{\"$SVU\":4}"

@@ -47,7 +47,8 @@ class TravelAllowance
         foreach ($rows as $r) {
             $byDay[substr($r['created_at'], 0, 10)][] = $r;
         }
-        $out = [];
+        $out    = [];
+        $radius = (int) setting('Solar.checkinRadiusM') ?: 300;
         foreach ($byDay as $d => $list) {
             $prev  = $cfg['office'];
             $m     = 0;
@@ -57,7 +58,8 @@ class TravelAllowance
                 $leg  = $prev ? FieldMap::metres($prev[0], $prev[1], $here[0], $here[1]) : 0;
                 $m   += $leg;
                 $stops[] = ['time' => substr($r['created_at'], 11, 5), 'name' => (string) ($r['lead_name'] ?: ($r['customer_name'] ?: ($r['place_name'] ?: $r['note']))), 'kind' => $r['kind'],
-                    'lat' => $here[0], 'lng' => $here[1], 'leg_km' => round($leg * $cfg['factor'] / 1000, 1)];
+                    'lat' => $here[0], 'lng' => $here[1], 'leg_km' => round($leg * $cfg['factor'] / 1000, 1),
+                    'away' => $r['distance_m'] !== null && (int) $r['distance_m'] > $radius ? (int) $r['distance_m'] : null];
                 $prev = $here;
             }
             $back = 0;
@@ -66,7 +68,8 @@ class TravelAllowance
                 $m   += $back;
             }
             $out[$d] = ['visits' => count($list), 'first' => substr($list[0]['created_at'], 11, 5), 'last' => substr(end($list)['created_at'], 11, 5),
-                'km' => round($m * $cfg['factor'] / 1000, 1), 'back_km' => round($back * $cfg['factor'] / 1000, 1), 'stops' => $stops];
+                'km' => round($m * $cfg['factor'] / 1000, 1), 'back_km' => round($back * $cfg['factor'] / 1000, 1), 'stops' => $stops,
+                'away' => count(array_filter($stops, static fn ($x) => $x['away'] !== null))];
         }
 
         return $out;
@@ -95,7 +98,7 @@ class TravelAllowance
             $days = self::days($id, $from, $to, $cfg);
             $rate = self::rateFor($id, $cfg);
             $km   = round(array_sum(array_column($days, 'km')), 1);
-            $out[] = ['user_id' => $id, 'name' => (string) ($names[$id] ?? '#' . $id), 'days' => count($days), 'visits' => array_sum(array_column($days, 'visits')),
+            $out[] = ['user_id' => $id, 'name' => (string) ($names[$id] ?? '#' . $id), 'days' => count($days), 'visits' => array_sum(array_column($days, 'visits')), 'away' => array_sum(array_column($days, 'away')),
                 'km' => $km, 'rate' => $rate, 'amount' => round($km * $rate), 'claim' => self::claimFor($id, $from, $to)];
         }
         usort($out, static fn ($a, $b) => strcmp($a['name'], $b['name']));

@@ -32,7 +32,7 @@ $off   = $cfg['office'];
     <tr>
         <td><a href="<?= $q(['from' => $from, 'to' => $to, 'user' => $r['user_id']]) ?>" class="fw-semibold"><?= esc($r['name']) ?></a></td>
         <td class="text-end"><?= (int) $r['days'] ?></td>
-        <td class="text-end"><?= (int) $r['visits'] ?></td>
+        <td class="text-end"><?= (int) $r['visits'] ?><?php if ($r['away']): ?><div><span class="badge text-bg-danger" title="Checked in far from the saved site location: check before approving"><?= (int) $r['away'] ?> away</span></div><?php endif ?></td>
         <td class="text-end"><?= number_format($r['km'], 1) ?><?php if ($c && (float) $c['km'] !== (float) $c['gps_km']): ?><div class="small text-muted">approved <?= number_format((float) $c['km'], 1) ?></div><?php endif ?></td>
         <td class="text-end">₹<?= rtrim(rtrim(number_format((float) ($c['rate'] ?? $r['rate']), 2), '0'), '.') ?></td>
         <td class="text-end fw-semibold"><?= $inr($amt) ?></td>
@@ -69,7 +69,7 @@ $off   = $cfg['office'];
         <td class="text-nowrap"><?= date('D, d M', strtotime($d)) ?></td>
         <td class="text-end"><?= $x['visits'] ?></td>
         <td class="text-nowrap"><?= date('h:i A', strtotime($x['first'])) ?> – <?= date('h:i A', strtotime($x['last'])) ?></td>
-        <td class="small"><?= $off ? 'Office' : '' ?><?php foreach ($x['stops'] as $i => $s): ?><?= $off || $i ? ' → ' : '' ?><span title="<?= esc($kinds[$s['kind']] ?? $s['kind']) ?> at <?= date('h:i A', strtotime($s['time'])) ?>"><?= esc($s['name'] ?: ($kinds[$s['kind']] ?? $s['kind'])) ?></span><?= $off || $i ? ' <span class="text-muted">(' . $s['leg_km'] . ' km)</span>' : '' ?><?php endforeach ?><?= $off && $cfg['return'] ? ' → Office <span class="text-muted">(' . $x['back_km'] . ' km)</span>' : '' ?></td>
+        <td class="small"><?= $off ? 'Office' : '' ?><?php foreach ($x['stops'] as $i => $s): ?><?= $off || $i ? ' → ' : '' ?><span title="<?= esc($kinds[$s['kind']] ?? $s['kind']) ?> at <?= date('h:i A', strtotime($s['time'])) ?>"><?= esc($s['name'] ?: ($kinds[$s['kind']] ?? $s['kind'])) ?></span><?= $s['away'] !== null ? ' <span class="badge text-bg-danger">away ' . \App\Controllers\Admin\FieldMaps::dist($s['away']) . '</span>' : '' ?><?= $off || $i ? ' <span class="text-muted">(' . $s['leg_km'] . ' km)</span>' : '' ?><?php endforeach ?><?= $off && $cfg['return'] ? ' → Office <span class="text-muted">(' . $x['back_km'] . ' km)</span>' : '' ?></td>
         <td class="text-end fw-semibold"><?= number_format($x['km'], 1) ?></td>
         <td class="text-nowrap"><a href="<?= esc($nav) ?>" target="_blank" class="small"><i class="bi bi-map"></i> Map</a></td>
     </tr>

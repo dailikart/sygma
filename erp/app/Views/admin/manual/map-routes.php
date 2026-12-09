@@ -82,6 +82,7 @@
     <li>Set the office location in <span class="path">Settings → More → Map &amp; routes</span>. Every day starts (and ends) there.</li>
     <li><span class="path">Map &amp; Routes → Travel allowance</span> → <strong>Rates</strong> box: the rate per km for everyone (e.g. ₹3.5 for a bike), the road factor, and whether the way back to the office counts.</li>
     <li>People with a different rate (e.g. a car at ₹8): type their own rate next to their name. Leave it empty to use the common rate. Click <span class="btnname">Save rates</span>.</li>
+    <li>The amount on this page changes live with every check-in; nothing is final until the manager clicks <span class="btnname">Approve</span>. Check-ins made far from the saved site are marked <span class="badge text-bg-danger">away</span>: check them before approving and correct the km if needed.</li>
 </ol>
 <h5>Every week or month</h5>
 <ol class="steps">

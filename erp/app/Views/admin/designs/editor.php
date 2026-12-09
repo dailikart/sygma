@@ -184,6 +184,18 @@ $init = [
             </div>
             <div class="rd-stage">
                 <div id="plan" class="rd-plan"></div>
+                <div class="rd-zoom btn-group-vertical shadow-sm" id="zoomBar">
+                    <button type="button" class="btn btn-sm btn-light" id="zoomIn" title="Zoom in (or mouse wheel)"><i class="bi bi-plus-lg"></i></button>
+                    <button type="button" class="btn btn-sm btn-light" id="zoomOut" title="Zoom out"><i class="bi bi-dash-lg"></i></button>
+                    <button type="button" class="btn btn-sm btn-light" id="zoomRoof" title="Zoom to the roof"><i class="bi bi-house"></i></button>
+                    <button type="button" class="btn btn-sm btn-light" id="zoomAll" title="Whole photo"><i class="bi bi-arrows-fullscreen"></i></button>
+                </div>
+                <div class="rd-drawbar shadow-sm" id="drawBar" hidden>
+                    <button type="button" class="btn btn-sm btn-light" id="drawUndo"><i class="bi bi-arrow-counterclockwise"></i> Undo corner</button>
+                    <button type="button" class="btn btn-sm btn-light" id="drawReset"><i class="bi bi-eraser"></i> Start again</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="drawDone"><i class="bi bi-check-lg"></i> Finish</button>
+                    <button type="button" class="btn btn-sm btn-light" id="drawCancel"><i class="bi bi-x-lg"></i> Cancel</button>
+                </div>
                 <div id="view3d" class="rd-3d" hidden></div>
             </div>
             <div class="card-footer bg-white py-2" id="sunBar">

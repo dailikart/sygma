@@ -226,14 +226,25 @@ const el = (tag, attrs = {}, parent = svg) => { const e = document.createElement
 const ptsAttr = (pts) => pts.map((q) => q[0].toFixed(3) + ',' + (-q[1]).toFixed(3)).join(' ');
 let view = null;
 
-function fitView() {
-    const all = S.roof.pts.concat(...S.obs.map(obsPoly), bgCorners());
-    const xs = all.map((q) => q[0]), ys = all.map((q) => q[1]);
-    const x0 = Math.min(...xs) - 3, x1 = Math.max(...xs) + 3, y0 = Math.min(...ys) - 3, y1 = Math.max(...ys) + 3;
+/** Fit the plan to the roof (with room around it to see the photo), or to the whole photo. */
+function fitView(whole = false) {
+    const all = S.roof.pts.concat(...S.obs.map(obsPoly), whole ? bgCorners() : []);
+    const xs = all.map((q) => q[0]), ys = all.map((q) => q[1]), m = whole ? 3 : 6;
+    const x0 = Math.min(...xs) - m, x1 = Math.max(...xs) + m, y0 = Math.min(...ys) - m, y1 = Math.max(...ys) + m;
     view = [x0, -y1, x1 - x0, y1 - y0];
     svg.setAttribute('viewBox', view.join(' '));
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 }
+/** Zoom the plan by f around a plan point (default: the middle). */
+function zoomPlan(f, at) {
+    if (!view) fitView();
+    const [x, y, w, h] = view, c = at ? [at[0], -at[1]] : [x + w / 2, y + h / 2];
+    const nw = Math.max(4, Math.min(400, w * f)), k = nw / w;
+    view = [c[0] - (c[0] - x) * k, c[1] - (c[1] - y) * k, nw, h * k];
+    svg.setAttribute('viewBox', view.join(' ')); renderPlan();
+}
+/** Plan metres per screen pixel. */
+function planScale() { const r = svg.getBoundingClientRect(); return Math.max(view[2] / (r.width || 1), view[3] / (r.height || 1)); }
 
 function heatColour(loss) {
     if (loss == null) return null;
@@ -331,7 +342,24 @@ function toPlan(evt) {
     const snap = (v) => Math.round(v / 0.05) * 0.05;
     return [snap(w.x), snap(-w.y)];
 }
-let drag = null;
+let drag = null, pan = null, panned = false;
+svg.addEventListener('wheel', (e) => { e.preventDefault(); zoomPlan(e.deltaY > 0 ? 1.2 : 1 / 1.2, toPlan(e)); }, { passive: false });
+// drag on an empty spot moves the plan (and the photo with it); a short click still works as a click
+svg.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    if (S.mode === 'movebg' || t.dataset.vertex !== undefined || t.dataset.obs !== undefined) return;
+    pan = { x: e.clientX, y: e.clientY, v: view.slice(), k: planScale(), id: e.pointerId }; panned = false;
+});
+svg.addEventListener('pointermove', (e) => {
+    if (!pan || drag) return;
+    const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+    if (!panned && Math.hypot(dx, dy) < 5) return;
+    if (!panned) { panned = true; svg.setPointerCapture(pan.id); svg.classList.add('panning'); }
+    view = [pan.v[0] - dx * pan.k, pan.v[1] - dy * pan.k, pan.v[2], pan.v[3]];
+    svg.setAttribute('viewBox', view.join(' ')); renderPlan();
+});
+const endPan = () => { if (pan) { pan = null; svg.classList.remove('panning'); if (panned) setTimeout(() => { panned = false; }, 0); } };
+svg.addEventListener('pointerup', endPan); svg.addEventListener('pointercancel', endPan);
 svg.addEventListener('pointerdown', (e) => {
     if (!INIT.canEdit) return;
     const t = e.target;
@@ -353,13 +381,13 @@ svg.addEventListener('pointermove', (e) => {
 });
 svg.addEventListener('pointerup', () => { if (drag) { const k = drag.kind; drag = null; if (k === 'bg') { clearTimeout(rebuildTimer); rebuildTimer = setTimeout(build3d, 50); } else changed({ geometry: true }); } });
 svg.addEventListener('click', (e) => {
-    if (!INIT.canEdit) return;
+    if (!INIT.canEdit || panned) return;
     const t = e.target;
     if (S.mode === 'scale') { scaleClick(toPlan(e)); return; }
     if (S.mode === 'draw') {
         const p = toPlan(e);
         if (S.drawPts.length >= 3 && Math.hypot(p[0] - S.drawPts[0][0], p[1] - S.drawPts[0][1]) < 0.5) return finishDraw();
-        S.drawPts.push(p); renderPlan(); return;
+        S.drawPts.push(p); renderPlan(); drawBar(); return;
     }
     if (t.dataset.panel) { // click a panel to take it away, click a free spot to put one there
         const k = t.dataset.panel, on = (S.chosen.has(k) || S.added.has(k)) && !S.removed.has(k);
@@ -376,12 +404,13 @@ svg.addEventListener('click', (e) => {
 });
 svg.addEventListener('dblclick', () => { if (S.mode === 'draw' && S.drawPts.length >= 3) finishDraw(); });
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && S.mode !== 'select') { S.mode = 'select'; S.drawPts = []; S.scalePts = []; $('plan').classList.remove('move-bg'); hint(''); renderPlan(); }
+    if (e.key === 'Escape' && S.mode !== 'select') { S.mode = 'select'; S.drawPts = []; S.scalePts = []; $('plan').classList.remove('move-bg'); hint(''); renderPlan(); drawBar(); }
+    if (S.mode === 'draw' && (e.key === 'Backspace' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) && document.activeElement === document.body) { e.preventDefault(); S.drawPts.pop(); renderPlan(); drawBar(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.selected !== null && document.activeElement === document.body) { S.obs = S.obs.filter((o) => o.id !== S.selected); S.selected = null; changed({ geometry: true }); }
 });
 function finishDraw() {
     if (S.drawPts.length >= 3) { S.roof.pts = polyArea(S.drawPts) < 0 ? S.drawPts.slice().reverse() : S.drawPts.slice(); }
-    S.drawPts = []; S.mode = 'select'; hint(''); view = null; changed({ geometry: true });
+    S.drawPts = []; S.mode = 'select'; hint(''); view = null; changed({ geometry: true }); drawBar();
 }
 function hint(t) { $('modeHint').textContent = t; }
 
@@ -478,7 +507,29 @@ $('btnRefill').addEventListener('click', () => { S.removed.clear(); S.added.clea
 ['dLat', 'dLng'].forEach((id) => $(id).addEventListener('change', () => { fetchYield(); changed({ geometry: true }); }));
 $('shapeRect').addEventListener('click', () => { S.roof.pts = rectPts(+$('rW').value || 12, +$('rD').value || 10); view = null; changed({ geometry: true }); });
 $('shapeL').addEventListener('click', () => { S.roof.pts = lShapePts(+$('rW').value || 12, +$('rD').value || 10); view = null; changed({ geometry: true }); });
-$('btnDraw').addEventListener('click', () => { switchView('plan'); S.mode = 'draw'; S.drawPts = []; hint('Click the roof corners. Click the first corner (or double-click) to finish. Esc cancels.'); renderPlan(); });
+$('btnDraw').addEventListener('click', () => {
+    switchView('plan'); S.mode = 'draw'; S.drawPts = [];
+    fitView(); renderPlan(); drawBar();
+    hint('Click the roof corners, then the first corner (or Finish). Drag to move the photo, wheel or + / − to zoom.');
+});
+/** Buttons on the plan while drawing: undo the last corner, start again, finish, cancel. */
+function drawBar() {
+    const bar = $('drawBar'); if (!bar) return;
+    bar.hidden = S.mode !== 'draw';
+    $('drawUndo').disabled = !S.drawPts.length; $('drawReset').disabled = !S.drawPts.length; $('drawDone').disabled = S.drawPts.length < 3;
+}
+if ($('drawBar')) {
+    $('drawUndo').addEventListener('click', () => { S.drawPts.pop(); renderPlan(); drawBar(); });
+    $('drawReset').addEventListener('click', () => { S.drawPts = []; renderPlan(); drawBar(); });
+    $('drawDone').addEventListener('click', () => finishDraw());
+    $('drawCancel').addEventListener('click', () => { S.mode = 'select'; S.drawPts = []; hint(''); renderPlan(); drawBar(); });
+}
+if ($('zoomBar')) {
+    $('zoomIn').addEventListener('click', () => zoomPlan(1 / 1.4));
+    $('zoomOut').addEventListener('click', () => zoomPlan(1.4));
+    $('zoomRoof').addEventListener('click', () => { fitView(); renderPlan(); });
+    $('zoomAll').addEventListener('click', () => { fitView(true); renderPlan(); });
+}
 const rotate = (deg) => {
     const c = centroid(S.roof.pts), k = Math.cos(deg * D2R), s = Math.sin(deg * D2R);
     const rot = ([x, y]) => [c[0] + (x - c[0]) * k - (y - c[1]) * s, c[1] + (x - c[0]) * s + (y - c[1]) * k];
@@ -978,6 +1029,8 @@ function pickSetup() {
 function switchView(v) {
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     $('plan').hidden = v !== 'plan'; $('view3d').hidden = v !== '3d';
+    if ($('zoomBar')) $('zoomBar').hidden = v !== 'plan';
+    if ($('drawBar')) $('drawBar').hidden = v !== 'plan' || S.mode !== 'draw';
     $('houseBar') && $('houseBar').classList.toggle('d-none', v !== '3d');
     if (v === '3d') { init3d(); build3d(); resize3d(); startLoop(); }
 }

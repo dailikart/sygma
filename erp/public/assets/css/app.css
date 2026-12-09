@@ -67,7 +67,7 @@ a.stage-step { cursor: pointer; }
 .app-tabbar a i { font-size: 20px; line-height: 1; }
 .app-tabbar a.on { color: var(--brand, #f59e0b); font-weight: 600; }
 @media (max-width: 991.98px) {
-    main { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+    main, main.p-3 { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; } /* .p-3 is !important too: needs the higher specificity */
     #liveToasts { bottom: 64px !important; }
     .js-checkin, #cpGo { padding: .55rem 1rem; font-size: 1rem; }
 }

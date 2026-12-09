@@ -24,7 +24,8 @@
             <?php elseif ((int) $r['distance_m'] <= $radius): ?><span class="badge text-bg-success">at the site · <?= \App\Controllers\Admin\FieldMaps::dist((int) $r['distance_m']) ?></span>
             <?php else: ?><span class="badge text-bg-danger">away · <?= \App\Controllers\Admin\FieldMaps::dist((int) $r['distance_m']) ?></span><?php endif ?></td>
         <td class="small text-muted"><?= $r['accuracy_m'] !== null ? '±' . (int) $r['accuracy_m'] . ' m' : '' ?></td>
-        <td><a target="_blank" href="https://www.google.com/maps/search/?api=1&query=<?= $r['latitude'] ?>,<?= $r['longitude'] ?>" class="small"><i class="bi bi-map"></i> Map</a></td>
+        <td class="text-nowrap"><a target="_blank" href="https://www.google.com/maps/search/?api=1&query=<?= $r['latitude'] ?>,<?= $r['longitude'] ?>" class="small"><i class="bi bi-map"></i> Map</a>
+            <?php if (! \App\Libraries\FieldMap::undoBlock($r, (int) auth()->id(), $manager)): ?><form method="post" action="<?= site_url('admin/checkins/' . $r['id'] . '/undo') ?>" class="d-inline ms-2" onsubmit="return confirm('Remove this check-in?')"><?= csrf_field() ?><button class="btn btn-link btn-sm p-0 text-danger small"><i class="bi bi-arrow-counterclockwise"></i> Undo</button></form><?php endif ?></td>
     </tr>
     <?php endforeach ?>
     <?php if (! $rows): ?><tr><td colspan="7" class="text-muted text-center py-4">No check-ins in this period. Field staff tap <b>Check in</b> on the lead, AMC visit or complaint page (or in Day Route) when they reach the site.</td></tr><?php endif ?>

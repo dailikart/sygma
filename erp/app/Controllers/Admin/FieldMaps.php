@@ -138,7 +138,9 @@ class FieldMaps extends AdminController
             if ($s['lat'] !== null) {
                 $prev = [$s['lat'], $s['lng']];
             }
-            $s['checked'] = (bool) db_connect()->table('checkins')->where(['kind' => $s['kind'], 'ref_id' => $s['ref'], 'user_id' => $uid])->where('created_at >=', $date . ' 00:00:00')->where('created_at <=', $date . ' 23:59:59')->countAllResults();
+            $ck = db_connect()->table('checkins')->where(['kind' => $s['kind'], 'ref_id' => $s['ref'], 'user_id' => $uid])->where('created_at >=', $date . ' 00:00:00')->where('created_at <=', $date . ' 23:59:59')->orderBy('id', 'DESC')->get()->getRowArray();
+            $s['checked'] = (bool) $ck;
+            $s['checkin'] = $ck && ! FieldMap::undoBlock($ck, (int) auth()->id(), $this->all()) ? (int) $ck['id'] : null;
         }
         unset($s);
 
@@ -206,7 +208,20 @@ class FieldMaps extends AdminController
         }
 
         return $this->render('map/checkins', ['rows' => $b->orderBy('k.id', 'DESC')->limit(1000)->get()->getResultArray(), 'from' => $from, 'to' => $to,
-            'staff' => $this->staff(), 'user' => $this->scopeUser(), 'radius' => (int) setting('Solar.checkinRadiusM') ?: 300]);
+            'staff' => $this->staff(), 'user' => $this->scopeUser(), 'radius' => (int) setting('Solar.checkinRadiusM') ?: 300, 'manager' => $this->all()]);
+    }
+
+    /** Undo a check-in made by mistake (POST). */
+    public function undo(int $id)
+    {
+        $this->requirePermission('map.view', 'map.all');
+        try {
+            $msg = FieldMap::undo($id, (int) auth()->id(), $this->all());
+        } catch (\RuntimeException|\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('message', $msg);
     }
 
     public static function dist(int $m): string

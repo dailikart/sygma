@@ -74,8 +74,10 @@ $init = [
     <div class="col-lg-3 rd-side<?= $viewer ? ' d-none' : '' ?>">
         <div class="card mb-3"><div class="card-header bg-white fw-semibold py-2"><i class="bi bi-house"></i> Roof</div><div class="card-body py-2">
             <div class="row g-2">
-                <div class="col-6"><label class="form-label small mb-0">Building height (m)</label><input id="rH" type="number" step="0.1" min="2" max="60" class="form-control form-control-sm"></div>
-                <div class="col-6"><label class="form-label small mb-0">Parapet wall (m)</label><input id="rPar" type="number" step="0.05" min="0" max="3" class="form-control form-control-sm"></div>
+                <div class="col-4"><label class="form-label small mb-0">Floors</label><select id="rFloors" class="form-select form-select-sm" title="Sets the building height (3.2 m a floor)">
+                    <?php foreach ([1 => 'Ground', 2 => 'G+1', 3 => 'G+2', 4 => 'G+3', 5 => 'G+4'] as $n => $t): ?><option value="<?= $n ?>"><?= $n ?> · <?= $t ?></option><?php endforeach ?></select></div>
+                <div class="col-4"><label class="form-label small mb-0">Height (m)</label><input id="rH" type="number" step="0.1" min="2" max="60" class="form-control form-control-sm"></div>
+                <div class="col-4"><label class="form-label small mb-0">Parapet (m)</label><input id="rPar" type="number" step="0.05" min="0" max="3" class="form-control form-control-sm"></div>
             </div>
             <div class="small text-muted mt-2 mb-1">Quick shape (metres)</div>
             <div class="input-group input-group-sm mb-2">

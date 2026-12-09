@@ -431,7 +431,7 @@ sel.add(new Option('Custom panel…', ''));
 function dimsForWatt(w) { return w >= 500 ? [2.278, 1.134] : w >= 400 ? [1.722, 1.134] : [1.65, 0.992]; }
 function loadForm(first = false) {
     if (first) { $('dLat').value = INIT.latitude ?? ''; $('dLng').value = INIT.longitude ?? ''; }
-    $('rH').value = S.roof.h; $('rPar').value = S.roof.parapet;
+    $('rH').value = S.roof.h; $('rPar').value = S.roof.parapet; showFloors();
     sel.value = S.p.itemId ? String(S.p.itemId) : '';
     $('pTarget').value = S.target || '';
     $('pWatt').value = S.p.watt; $('pLen').value = S.p.len; $('pWid').value = S.p.wid; $('pOrient').value = S.p.orient;
@@ -452,7 +452,10 @@ $('pTarget').addEventListener('change', () => {
     if ($('pTarget').value !== '' && v > 100 && v <= 500000) { $('pTarget').value = v = v / 1000; } // typed watts (3000) → 3 kW
     S.target = Number.isFinite(v) && v > 0 ? v : null; S.removed.clear(); S.added.clear(); changed({ geometry: true });
 });
-num('rH', (v) => { S.roof.h = Math.max(2, v); });
+num('rH', (v) => { S.roof.h = Math.max(2, v); showFloors(); });
+/** Floors follow the height (about 3.1 m a floor, as the 3D house draws them); choosing floors sets the height. */
+function showFloors() { const f = Math.min(5, Math.max(1, Math.round((+S.roof.h || 6) / 3.1))); const s = $('rFloors'); if (s) s.value = String(f); }
+if ($('rFloors')) $('rFloors').addEventListener('change', () => { S.roof.h = +(+$('rFloors').value * 3.2).toFixed(1); $('rH').value = S.roof.h; changed({ geometry: true }); });
 num('rPar', (v) => { S.roof.parapet = Math.max(0, v); });
 num('pWatt', (v) => {
     if (v < 50 || v > 1000) { // someone typed the system size (e.g. 5 for 5 kW) instead of one panel's watts

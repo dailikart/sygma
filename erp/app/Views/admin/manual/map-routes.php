@@ -43,6 +43,14 @@
     <li>The first check-in saves the customer's location, so AMC and service visits later can be found on the map.</li>
 </ol>
 
+<h4 id="undo-checkin">Checked in by mistake? Undo it</h4>
+<ul>
+    <li>On <span class="path">Day Route</span>, next to <strong>Checked in</strong>, tap <span class="btnname">Undo</span>. Or in <span class="path">Map &amp; Routes → Check-ins</span>, tap <span class="btnname">Undo</span> on that row.</li>
+    <li>Staff can undo their own check-ins on the same day. The manager can remove any check-in.</li>
+    <li>If that check-in saved the site's location, the location is cleared too, so the next real check-in saves the right spot.</li>
+    <li>Once the travel allowance for that day is approved or paid, check-ins of that day can no longer be removed.</li>
+</ul>
+
 <h4 id="places">Store, supplier, EB office and other places</h4>
 <ol class="steps">
     <li>Manager: <span class="path">Map &amp; Routes → Places</span> → add your store, main suppliers, the EB office, the bank (name and type is enough).</li>

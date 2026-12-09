@@ -175,14 +175,18 @@ export function pickWall(pts, panelAz, want) {
 }
 
 /**
- * @param o {pts (counter-clockwise), H, parapet, panels: [{c:[x,y]}], front, obs, az, wall, plain}
+ * @param o {pts (counter-clockwise), H, parapet, panels: [{c:[x,y]}], front, obs, az, wall, plain, real, face}
  * @returns {group, pick: Mesh[], flows: {name: {path, length}}, wall, lengths, labels: Sprite[], zone}
  */
 export function buildHouse(o) {
     const g = new THREE.Group();
     const pts = o.pts, n = pts.length, H = o.H, par = o.parapet || 0;
     const pick = [], flows = {}, labels = [], lengths = {};
-    const wall = pickWall(pts, o.az, o.wall);
+    // main door / front of the house: the side the owner chose (o.face, degrees from north), else the panels' side
+    const faceAz = Number.isFinite(+o.face) && o.face !== null && o.face !== '' ? +o.face : o.az;
+    const front = pickWall(pts, (faceAz + 180) % 360, null);
+    let wall = pickWall(pts, o.az, o.wall);
+    if (wall === front && !Number.isInteger(o.wall)) wall = pickWall(pts, (o.az + 90) % 360, null);   // keep the inverter off the front wall
     const A = pts[wall], B = pts[(wall + 1) % n];
     const L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], out = [u[1], -u[0]];
     const P = (s, off, h) => v3(A[0] + u[0] * s + out[0] * off, A[1] + u[1] * s + out[1] * off, h);
@@ -192,7 +196,6 @@ export function buildHouse(o) {
 
     // --- doors, windows, floor bands on every wall
     const floors = Math.max(1, Math.round(H / 3.1)), fh = H / floors;
-    const front = pickWall(pts, (o.az + 180) % 360, null);       // wall facing the panels' side: main door
     const PLINTH = 0.45;
     let doorAt = null;
     for (let i = 0; i < n; i++) {

@@ -40,7 +40,7 @@ const S = {
     mode: 'select',
     drawPts: [],
     dirty: false,
-    house: Object.assign({ on: true, wall: null, load: 1, flow: true, labels: true, zone: false }, saved.house || {}),
+    house: Object.assign({ on: true, wall: null, face: null, load: 1, flow: true, labels: true, zone: false }, saved.house || {}),
 };
 let nextObsId = S.obs.reduce((m, o) => Math.max(m, o.id || 0), 0) + 1;
 
@@ -783,7 +783,7 @@ function build3d() {
     });
     // the whole house: equipment, cables, earthing, lightning arrester, EB pole
     if (S.house.on && activePanels().length) {
-        R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain, real: !!tex });
+        R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain, real: !!tex, face: S.house.face });
         model.add(R.house.group);
         R.house.labels.forEach((l) => { l.visible = S.house.labels; });
         R.house.zone.visible = S.house.zone && !R.plain;
@@ -1005,6 +1005,10 @@ function houseControls() {
     bind('flowOn', 'flow', () => { R.dots.forEach((d) => { d.m.visible = false; }); render3d(); startLoop(); });
     bind('labelsOn', 'labels', () => { if (R.house) R.house.labels.forEach((l) => { l.visible = S.house.labels; }); render3d(); });
     bind('zoneOn', 'zone', () => { if (R.house) R.house.zone.visible = S.house.zone; render3d(); });
+    if ($('houseFace')) {
+        $('houseFace').value = S.house.face === null || S.house.face === undefined ? '' : String(S.house.face);
+        $('houseFace').addEventListener('change', () => { const v = $('houseFace').value; S.house.face = v === '' ? null : +v; S.house.wall = null; S.dirty = true; build3d(); startLoop(); });
+    }
     if ($('btnWall')) $('btnWall').addEventListener('click', () => { if (!R.house) return; S.house.wall = (R.house.wall + 1) % S.roof.pts.length; S.dirty = true; R.aimHouse = true; build3d(); startLoop(); });
     if ($('btnPresent')) $('btnPresent').addEventListener('click', () => { init3d(); if (R.box.requestFullscreen) R.box.requestFullscreen(); R.controls.autoRotate = true; R.controls.autoRotateSpeed = 0.7; startLoop(); });
     document.addEventListener('fullscreenchange', () => { if (!R) return; const fs = document.fullscreenElement === R.box; overlay().exit.hidden = !fs; if (!fs) { R.controls.autoRotate = false; } });

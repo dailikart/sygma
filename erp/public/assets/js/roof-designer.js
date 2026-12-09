@@ -1218,6 +1218,23 @@ function loadMaps() {
     return mapsReady;
 }
 let gmap = null;
+/** Google Maps reports key / billing problems only in the console: catch the error name and say what to fix. */
+(() => {
+    const FIX = {
+        BillingNotEnabledMapError: 'billing is not active on the key\'s Google Cloud project (check that its billing account is open, not closed).',
+        RefererNotAllowedMapError: 'the key does not allow this website. Credentials → your key → Websites: add ' + location.origin + '/*',
+        ApiTargetBlockedMapError: 'the key is not allowed to use the Maps JavaScript API. Credentials → your key → API restrictions: tick it.',
+        ApiNotActivatedMapError: 'the Maps JavaScript API is not enabled. APIs & Services → Library → Maps JavaScript API → Enable.',
+        InvalidKeyMapError: 'the key is not valid. Copy it again from Google Cloud → Credentials (Show key).',
+        ExpiredKeyMapError: 'the key is not valid. Copy it again from Google Cloud → Credentials (Show key).',
+    };
+    const orig = console.error.bind(console);
+    console.error = (...a) => {
+        const m = String(a[0] || '').match(/Google Maps JavaScript API error: (\w+)/);
+        if (m && $('mapMsg')) $('mapMsg').className = 'small text-danger fw-semibold mt-1', $('mapMsg').textContent = 'Google Maps refused the key: ' + (FIX[m[1]] || m[1]) + ' Changes take a few minutes.';
+        orig(...a);
+    };
+})();
 $('btnMap').addEventListener('click', async () => {
     if (!KEY) return needKey();
     const modal = window.bootstrap.Modal.getOrCreateInstance($('mapModal'));

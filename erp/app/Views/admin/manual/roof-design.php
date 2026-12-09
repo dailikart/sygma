@@ -36,7 +36,7 @@
     <li>Open <code>console.cloud.google.com</code>, create a project (e.g. "Sygma Solar Suite") and add a <strong>billing account</strong>. Google gives a free monthly allowance for each API; set a budget alert under Billing.</li>
     <li><span class="path">APIs &amp; Services → Library</span>: enable <strong>Maps JavaScript API</strong>, <strong>Places API (New)</strong>, <strong>Maps Static API</strong>, <strong>Solar API</strong> and <strong>Geocoding API</strong>.</li>
     <li><span class="path">APIs &amp; Services → Credentials → Create credentials → API key</span>. Edit the key: <em>Application restrictions → Websites</em>: add your ERP address, e.g. <code>https://sygma.instivision.com/*</code>. <em>API restrictions</em>: the five APIs above.</li>
-    <li>Paste the key in <span class="path">Administration → Settings → Google Maps (3D roof design)</span> and save. (On the demo site, where Settings is view-only, put <code>google.mapsKey = 'your-key'</code> in <code>.env</code> instead.)</li>
+    <li>Paste the key in <span class="path">Administration → Settings → Google Maps (3D roof design)</span> and save. (On the demo site, where Settings is view-only, put <code>google.mapsKey = 'your-key'</code> in the server's <code>.env</code> instead. With several companies it is used only by the demo company; every other company uses the key in its own Settings.)</li>
 </ol>
 <h4>The results</h4>
 <ul>

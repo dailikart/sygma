@@ -1125,6 +1125,8 @@ hasnt "technician sees only their own check-ins" "$(curl -s -b "$W/service1" "$B
 has "customer timeline shows the site visit" "$(curl -s -b "$A" "$B/admin/customers/$CU")" "Site visit check-in"
 # Travel allowance from the check-ins
 TV=$(curl -s -b "$A" "$B/admin/travel"); has "travel allowance lists the technician" "$TV" ">service1</a>"; has "…with an Approve button" "$TV" "Approve</button>"
+has "…flags the check-in made far from the site" "$TV" "1 away</span>"
+has "…and names it in the day route" "$(curl -s -b "$A" "$B/admin/travel?user=$SVU")" "away 6.6 km"
 eq "…not for the store" "$(code "$W/store1" admin/travel)" "403"
 hasnt "technician sees only their own travel" "$(curl -s -b "$W/service1" "$B/admin/travel")" "Whole team"
 r=$(post "$A" admin/travel admin/travel/rates -F rate=3.5 -F factor=1.3 -F return=1 -F "rates[$SVU]=4"); eq "own rate per km saved" "$(q "select value from settings where \`key\`='travelRates'")" "{\"$SVU\":4}"
@@ -1154,6 +1156,13 @@ has "places list shows the store" "$(curl -s -b "$A" "$B/admin/places")" "Main s
 has "day route offers check-in at another place" "$(curl -s -b "$W/suresh" "$B/admin/map/route")" "Check in at another place"
 has "check-in at the store saves its location" "$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=$PL -F lat=11.2751 -F lng=77.5871 -F acc=10)" "saved as the place location"
 eq "…on the place" "$(q "select concat(latitude,',',longitude) from field_places where id=$PL")" "11.275100,77.587100"
+has "Map shows saved places" "$(curl -s -b "$A" "$B/admin/map/data?layers=places")" "Main store"
+r=$(post "$A" admin/places admin/places -F name="Pin test office" -F type=office); PT=$(q "select id from field_places where name='Pin test office'")
+has "…a place without a location is in the Map's list to pin" "$(curl -s -b "$A" "$B/admin/map/missing")" "Pin test office"
+eq "…a technician cannot pin places" "$(ajax "$W/service1" admin/map/locate -F kind=place -F id=$PT -F lat=11.3 -F lng=77.6 -o /dev/null -w '%{http_code}')" "403"
+has "…the manager pins it on the map" "$(ajax "$A" admin/map/locate -F kind=place -F id=$PT -F lat=11.3 -F lng=77.6 | tr -d ' \n')" '"ok":true'
+eq "…saved on the place" "$(q "select concat(latitude,',',longitude) from field_places where id=$PT")" "11.300000,77.600000"
+r=$(post "$A" admin/places admin/places/$PT/delete)
 has "somewhere else without a note is refused" "$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=0 -F lat=11.2 -F lng=77.5)" "Type where you are"
 has "…with a note it is saved" "$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=0 -F note="Kerala Solar Traders pickup" -F lat=11.2 -F lng=77.5)" "Checked in at Kerala Solar Traders pickup"
 CK=$(curl -s -b "$A" "$B/admin/checkins?user=$SUU"); has "check-ins list names the store" "$CK" "Main store"; has "…and the typed place" "$CK" "Kerala Solar Traders pickup"

@@ -88,8 +88,17 @@ class FieldMap
     {
         $lat = (string) setting('Solar.officeLat');
         $lng = (string) setting('Solar.officeLng');
+        if (is_numeric($lat) && is_numeric($lng)) {
+            return [(float) $lat, (float) $lng];
+        }
+        // Not set in Settings: use a saved place of type "Office"
+        static $place = false;
+        if ($place === false) {
+            $place = db_connect()->table('field_places')->select('latitude, longitude')->where(['type' => 'office', 'active' => 1])
+                ->where('latitude IS NOT NULL', null, false)->orderBy('id')->get()->getRowArray();
+        }
 
-        return is_numeric($lat) && is_numeric($lng) ? [(float) $lat, (float) $lng] : null;
+        return $place ? [(float) $place['latitude'], (float) $place['longitude']] : null;
     }
 
     /** Map points. $userId null = whole team. */
@@ -107,6 +116,12 @@ class FieldMap
                 $out[] = ['layer' => 'leads', 'lat' => (float) $r['latitude'], 'lng' => (float) $r['longitude'], 'title' => $r['name'],
                     'sub' => trim($r['status'] . ' · ' . $r['city'] . ($r['next_followup_date'] ? ' · follow-up ' . date('d M', strtotime($r['next_followup_date'])) : ''), ' ·'),
                     'phone' => $r['phone'], 'url' => site_url('admin/leads/' . $r['id'])];
+            }
+        }
+        if (in_array('places', $layers, true)) {
+            foreach ($db->table('field_places')->where('active', 1)->where('latitude IS NOT NULL', null, false)->get()->getResultArray() as $r) {
+                $out[] = ['layer' => 'places', 'lat' => (float) $r['latitude'], 'lng' => (float) $r['longitude'], 'title' => $r['name'],
+                    'sub' => trim((self::PLACE_TYPES[$r['type']] ?? $r['type']) . ' · ' . (string) $r['address'], ' ·'), 'phone' => '', 'url' => site_url('admin/places')];
             }
         }
         if (in_array('projects', $layers, true) && $projects) {

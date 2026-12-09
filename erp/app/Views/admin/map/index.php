@@ -11,7 +11,7 @@
 </style>
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <div class="btn-group btn-group-sm fm-key" role="group">
-        <?php foreach (['leads' => ['Leads', '#f59e0b'], 'projects' => ['Projects', '#16a34a'], 'amc' => ['AMC / complaints', '#dc2626'], 'checkins' => ["Today's check-ins", '#7c3aed']] as $k => [$t, $c]): ?>
+        <?php foreach (['leads' => ['Leads', '#f59e0b'], 'projects' => ['Projects', '#16a34a'], 'amc' => ['AMC / complaints', '#dc2626'], 'places' => ['Places', '#0891b2'], 'checkins' => ["Today's check-ins", '#7c3aed']] as $k => [$t, $c]): ?>
             <?php if (($k === 'leads' && ! can('leads.view')) || ($k === 'projects' && ! can('projects.view')) || ($k === 'amc' && ! can('amc.view') && ! can('amc.manage'))) continue; ?>
             <input type="checkbox" class="btn-check fm-layer" id="ly_<?= $k ?>" value="<?= $k ?>" <?= $k !== 'checkins' ? 'checked' : '' ?>>
             <label class="btn btn-outline-secondary" for="ly_<?= $k ?>"><span style="background:<?= $c ?>"></span><?= $t ?> <b class="fm-n" data-k="<?= $k ?>"></b></label>
@@ -39,7 +39,7 @@
                 <?php elseif ($missing): ?>
                 <p class="mb-0 text-muted">They get a location at the first GPS check-in at the site.</p>
                 <?php else: ?>
-                <p class="mb-0 text-muted">Every lead and customer has a location.</p>
+                <p class="mb-0 text-muted">Every lead, customer and place has a location.</p>
                 <?php endif ?>
             </div>
         </div>
@@ -50,7 +50,7 @@
 <script src="<?= base_url('assets/vendor/leaflet/leaflet.js') ?>"></script>
 <script>
 (() => {
-    const COLORS = { leads: '#f59e0b', projects: '#16a34a', amc: '#dc2626', service: '#dc2626', checkins: '#7c3aed' };
+    const COLORS = { leads: '#f59e0b', projects: '#16a34a', amc: '#dc2626', service: '#dc2626', checkins: '#7c3aed', places: '#0891b2' };
     const office = <?= json_encode($office) ?>;
     const map = L.map('fmap').setView(office || [11.0, 78.0], office ? 11 : 7);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
@@ -94,7 +94,7 @@
     }
     function draw() {
         list.innerHTML = items.map((it, i) => `<button type="button" class="list-group-item list-group-item-action px-1 ${picking === i ? 'active' : ''}" data-i="${i}">
-            <i class="bi ${it.kind === 'lead' ? 'bi-person' : 'bi-house'}"></i> ${esc(it.name)}<br><small class="${picking === i ? '' : 'text-muted'}">${esc(it.address || 'no address')}</small></button>`).join('');
+            <i class="bi ${{ lead: 'bi-person', place: 'bi-shop' }[it.kind] || 'bi-house'}"></i> ${esc(it.name)}<br><small class="${picking === i ? '' : 'text-muted'}">${esc(it.address || 'no address')}</small></button>`).join('');
         list.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
             picking = +b.dataset.i; document.body.classList.add('fm-picking'); draw();
             document.getElementById('fmGeoMsg').textContent = 'Now click the place of "' + items[picking].name + '" on the map.';

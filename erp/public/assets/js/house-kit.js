@@ -51,8 +51,8 @@ export function grassTexture() {
 /** Painted cement plaster: light warm paint with fine grain. */
 export function plasterTexture() {
     return canvasTex('plaster', 256, (x, n) => {
-        x.fillStyle = '#efe6d2'; x.fillRect(0, 0, n, n);
-        speckle(x, 5000, n, ['rgba(0,0,0,0.035)', 'rgba(255,255,255,0.08)', 'rgba(120,100,70,0.04)'], 1, 2.5);
+        x.fillStyle = '#f4e6c8'; x.fillRect(0, 0, n, n);
+        speckle(x, 5000, n, ['rgba(0,0,0,0.03)', 'rgba(255,255,255,0.08)', 'rgba(150,110,60,0.04)'], 1, 2.5);
     });
 }
 /** Roof terrace: concrete / weathering-tile grey with grain. */
@@ -74,6 +74,19 @@ export function paverTexture() {
         speckle(x, 2500, n, ['rgba(0,0,0,0.06)', 'rgba(255,255,255,0.06)'], 1, 2);
     });
 }
+/** Exposed brick for the gate pillars and compound wall base. */
+export function brickTexture() {
+    return canvasTex('brick', 256, (x, n) => {
+        x.fillStyle = '#d9cbb4'; x.fillRect(0, 0, n, n);                       // mortar
+        const bh = n / 8, bw = n / 4;
+        for (let r = 0; r < 8; r++) for (let c = -1; c < 5; c++) {
+            const v = (Math.random() * 30) | 0;
+            x.fillStyle = `rgb(${168 + v},${82 + (v >> 1)},${52 + (v >> 2)})`;
+            x.fillRect(c * bw + (r % 2 ? bw / 2 : 0) + 2, r * bh + 2, bw - 4, bh - 4);
+        }
+        speckle(x, 1500, n, ['rgba(0,0,0,0.08)', 'rgba(255,255,255,0.05)'], 1, 2);
+    });
+}
 /** Sky: deep blue at the top fading to a hazy horizon. */
 export function skyTexture() {
     const c = document.createElement('canvas'); c.width = 4; c.height = 256;
@@ -84,6 +97,17 @@ export function skyTexture() {
 }
 
 const M = {
+    accent: new THREE.MeshStandardMaterial({ color: 0xc8643b, roughness: 0.85 }),      // terracotta feature wall
+    accentDark: new THREE.MeshStandardMaterial({ color: 0xa94f2c, roughness: 0.85 }),
+    rail: new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.45, metalness: 0.5 }), // balcony railing
+    slab: new THREE.MeshStandardMaterial({ color: 0xf6efe2, roughness: 0.9 }),
+    cwall: new THREE.MeshStandardMaterial({ color: 0xf1e7d3, roughness: 0.92 }),      // compound wall
+    gate: new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.4, metalness: 0.6 }),
+    lamp: new THREE.MeshStandardMaterial({ color: 0xfff7d6, roughness: 0.3, emissive: 0xfff1b8, emissiveIntensity: 0.35 }),
+    palmTrunk: new THREE.MeshStandardMaterial({ color: 0x8a7355, roughness: 1 }),
+    frond: new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 0.9, side: THREE.DoubleSide }),
+    nut: new THREE.MeshStandardMaterial({ color: 0x6b8e23, roughness: 0.8 }),
+    wood: new THREE.MeshStandardMaterial({ color: 0x7a4a2a, roughness: 0.6 }),
     frame: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 }),
     chajja: new THREE.MeshStandardMaterial({ color: 0xe3dccb, roughness: 0.9 }),
     step: new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 }),
@@ -220,6 +244,9 @@ export function buildHouse(o) {
         }
     }
 
+    // --- front of the house: terracotta feature block, balcony with railing (two floors and more)
+    if (!o.bare) addFacade(g, pts, front, H, par, floors, fh, PLINTH, doorAt);
+
     // --- equipment on the wall (left → right): DCDB, inverter, ACDB, net meter, main board
     const gap = Math.min(0.95, Math.max(0.55, (L - 1.4) / 5));
     const s0 = Math.max(0.9, L / 2 - gap * 2);
@@ -338,9 +365,117 @@ export function buildHouse(o) {
     flows.grid = wire;
 
     // --- garden: paved apron round the house, front path, shrubs and flower pots
-    if (!o.bare) addGarden(g, pts, doorAt, wall, L);
+    if (!o.bare) { addGarden(g, pts, doorAt, wall, L); addCompound(g, pts, front, doorAt, H); }
 
     return { group: g, pick, flows, wall, lengths, labels, zone, zoneR: zr, wallMid: P(L / 2, 0, 1.6), outDir: v3(out[0], out[1], 0).normalize(), laTop: v3(laBase[0], laBase[1], laBase[2] + mastH + 0.8) };
+}
+
+/** Front wall: a terracotta block from the ground to the parapet on one side, a balcony with a railing on the other. */
+function addFacade(g, pts, front, H, par, floors, fh, plinth, door) {
+    const n = pts.length, q = pts[front], r = pts[(front + 1) % n], dx = r[0] - q[0], dy = r[1] - q[1], len = Math.hypot(dx, dy);
+    if (len < 5) return;
+    const e = [dx / len, dy / len], ot = [e[1], -e[0]], ry = Math.atan2(dy, dx);
+    const at = (s, off, h) => v3(q[0] + e[0] * s + ot[0] * off, q[1] + e[1] * s + ot[1] * off, h);
+    const box = (w, h, d, mat, s, off, y, shadow = true) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.copy(at(s, off, y)); m.rotation.y = ry;
+        m.castShadow = shadow; m.receiveShadow = true; g.add(m); return m;
+    };
+    const doorS = door ? Math.hypot(door.base[0] - q[0], door.base[1] - q[1]) : len / 2;
+    // feature block on the side away from the door: thin terracotta cladding (windows stay in front of it) and a deep frame round it
+    const right = doorS < len / 2, a = right ? Math.max(doorS + 1.2, len * 0.58) : 0.15, b = right ? len - 0.15 : Math.min(doorS - 1.2, len * 0.42);
+    if (b - a > 1.6) {
+        const w = b - a, mid = (a + b) / 2, top = H + par;
+        box(w, top - plinth, 0.03, M.accent, mid, 0.015, plinth + (top - plinth) / 2, false);
+        box(0.3, top + 0.15 - plinth, 0.4, M.accentDark, a, 0.2, plinth + (top + 0.15 - plinth) / 2);
+        box(0.3, top + 0.15 - plinth, 0.4, M.accentDark, b, 0.2, plinth + (top + 0.15 - plinth) / 2);
+        box(w + 0.3, 0.3, 0.45, M.accentDark, mid, 0.22, top + 0.15);
+        for (let f = 1; f < floors; f++) box(w, 0.22, 0.35, M.accentDark, mid, 0.17, f * fh);   // floor ledges inside the frame
+    }
+    // balcony on each upper floor over the door side, with a black railing
+    if (floors > 1) {
+        const ba = right ? 0.3 : Math.max(b + 0.5, doorS - 2.4), bb = right ? Math.min(a - 0.5, doorS + 2.4) : len - 0.3, bw = bb - ba, dep = 1.2;
+        if (bw > 1.8) for (let f = 1; f < floors; f++) {
+            const y = f * fh, mid = (ba + bb) / 2;
+            box(bw, 0.16, dep, M.slab, mid, dep / 2, y);
+            box(bw + 0.04, 0.05, 0.05, M.rail, mid, dep - 0.03, y + 1.0);                     // hand rail
+            [0.35, 0.65].forEach((h) => box(bw, 0.03, 0.03, M.rail, mid, dep - 0.03, y + h, false));
+            for (let s = ba; s <= bb + 0.01; s += Math.max(0.5, bw / Math.ceil(bw / 0.6))) box(0.04, 1.0, 0.04, M.rail, s, dep - 0.03, y + 0.58, false);
+            [ba, bb].forEach((s) => { const side = box(0.04, 0.05, dep, M.rail, s, dep / 2, y + 1.0, false); side.rotation.y = ry; });
+            // balcony door (wood, glass top) behind the railing
+            const dS = mid;
+            box(1.1, 2.15, 0.06, M.wood, dS, 0.05, y + 0.08 + 1.08);
+            box(0.8, 0.7, 0.07, M.glass, dS, 0.06, y + 1.75, false);
+        }
+    }
+}
+
+/** Compound wall in front with brick pillars, a sliding gate in front of the path and lamps on the pillars; coconut trees. */
+function addCompound(g, pts, front, door, H) {
+    const n = pts.length, q = pts[front], r = pts[(front + 1) % n], dx = r[0] - q[0], dy = r[1] - q[1], len = Math.hypot(dx, dy);
+    if (len < 4) return;
+    const e = [dx / len, dy / len], ot = [e[1], -e[0]], ry = Math.atan2(dy, dx);
+    const at = (s, off, h) => v3(q[0] + e[0] * s + ot[0] * off, q[1] + e[1] * s + ot[1] * off, h);
+    const brick = brickTexture().clone(); brick.needsUpdate = true; brick.repeat.set(0.6, 1.2);
+    const bMat = new THREE.MeshStandardMaterial({ map: brick, roughness: 0.95 }); bMat.userData.own = true;
+    const box = (w, h, d, mat, s, off, y, rot = ry) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.copy(at(s, off, y)); m.rotation.y = rot;
+        m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+    };
+    const D = 7.3, ext = 3, gs = door ? Math.hypot(door.base[0] - q[0], door.base[1] - q[1]) : len / 2, gw = 3.2, wh = 1.15;
+    const segs = [[-ext, gs - gw / 2 - 0.3], [gs + gw / 2 + 0.3, len + ext]];
+    segs.forEach(([a, b]) => {
+        if (b - a < 0.2) return;
+        box(b - a, wh, 0.2, M.cwall, (a + b) / 2, D, wh / 2);
+        box(b - a + 0.06, 0.07, 0.28, M.coping || M.chajja, (a + b) / 2, D, wh + 0.035);
+        for (let s = a + 3; s < b - 1; s += 3) box(0.3, wh + 0.12, 0.3, M.cwall, s, D, (wh + 0.12) / 2);   // small piers
+    });
+    // side walls back towards the house
+    [-ext, len + ext].forEach((s) => { const sw = box(D - 1.5, wh, 0.2, M.cwall, s, 1.5 + (D - 1.5) / 2, wh / 2, ry + Math.PI / 2); sw.rotation.y = ry + Math.PI / 2; });
+    // gate pillars (exposed brick, cap, lamp) and the gate
+    [gs - gw / 2 - 0.25, gs + gw / 2 + 0.25].forEach((s) => {
+        box(0.5, 1.7, 0.5, bMat, s, D, 0.85);
+        box(0.62, 0.1, 0.62, M.chajja, s, D, 1.75);
+        box(0.22, 0.3, 0.22, M.lamp, s, D, 1.95);
+        box(0.3, 0.05, 0.3, M.rail, s, D, 2.12);
+    });
+    box(gw, 0.06, 0.06, M.gate, gs, D, 1.4); box(gw, 0.06, 0.06, M.gate, gs, D, 0.12);
+    for (let h = 0.25; h < 1.4; h += 0.16) box(gw - 0.1, 0.1, 0.035, M.gate, gs, D, h);           // horizontal slats
+    box(0.06, 1.35, 0.06, M.gate, gs, D, 0.75);                                                     // the two leaves meet here
+    // coconut trees: at the front corners, outside the compound line of the house
+    let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    [[-ext + 1.0, D - 1.3, 8.5], [len + ext - 1.0, D - 1.1, 9.5], [len + ext - 0.8, 2.0, 7.5]].forEach(([s, off, h]) => palm(g, at(s, off, 0), h, rnd));
+}
+
+function palm(g, base, h, rnd) {
+    const tree = new THREE.Group(); tree.position.copy(base); g.add(tree);
+    const lean = (rnd() - 0.5) * 0.25, dir = rnd() * Math.PI * 2, segs = 6;
+    let p = new THREE.Vector3(0, 0, 0);
+    for (let i = 0; i < segs; i++) {                       // slightly curved trunk in segments, thinner at the top
+        const len = h / segs, r0 = 0.2 - i * 0.015, r1 = 0.2 - (i + 1) * 0.015;
+        const t = (i + 0.5) / segs, ang = lean * t * 2;
+        const d = new THREE.Vector3(Math.sin(ang) * Math.cos(dir), Math.cos(ang), Math.sin(ang) * Math.sin(dir)).normalize();
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 10), M.palmTrunk);
+        m.position.copy(p).addScaledVector(d, len / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+        m.castShadow = true; tree.add(m); p = p.clone().addScaledVector(d, len);
+    }
+    const crown = new THREE.Group(); crown.position.copy(p); tree.add(crown);
+    const frondGeo = new THREE.PlaneGeometry(0.7, 3.2, 1, 6);
+    const pos = frondGeo.attributes.position;                  // taper to a point and droop
+    for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i) + 1.6, k = y / 3.2;
+        pos.setX(i, pos.getX(i) * (1 - k * 0.85) * (0.6 + Math.sin(k * Math.PI) * 0.6));
+        pos.setY(i, y); pos.setZ(i, -k * k * 1.4);
+    }
+    frondGeo.computeVertexNormals();
+    for (let i = 0; i < 11; i++) {
+        const f = new THREE.Mesh(frondGeo, M.frond);
+        f.rotation.set(-0.9 - rnd() * 0.5, (i / 11) * Math.PI * 2 + rnd() * 0.3, 0, 'YXZ');
+        f.castShadow = true; crown.add(f);
+    }
+    for (let i = 0; i < 5; i++) {
+        const c = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), M.nut);
+        c.position.set(Math.cos(i * 1.3) * 0.22, -0.25, Math.sin(i * 1.3) * 0.22); crown.add(c);
+    }
 }
 
 /** Apron, front path and planting. Shrubs keep clear of the equipment wall's middle and its pits. */

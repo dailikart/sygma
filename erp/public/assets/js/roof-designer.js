@@ -1268,11 +1268,25 @@ $('btnDetect').addEventListener('click', async () => {
     try {
         const u = `https://solar.googleapis.com/v1/buildingInsights:findClosest?location.latitude=${ll[0]}&location.longitude=${ll[1]}&requiredQuality=BASE&key=${encodeURIComponent(KEY)}`;
         const r = await fetch(u); const j = await r.json();
-        if (!r.ok) throw new Error(j.error && j.error.message ? j.error.message : 'HTTP ' + r.status);
+        if (!r.ok) throw new Error(solarError(r.status, j.error || {}));
         applyBuildingInsights(j);
     } catch (e) { hint(''); alert('Google Solar could not detect this roof: ' + e.message + '\n\nYou can still trace it over the satellite photo.'); }
     finally { $('btnDetect').disabled = false; }
 });
+/** Google's error reason → what to change in Google Cloud, in plain words. */
+function solarError(status, e) {
+    const reason = ((e.details || []).find((d) => d.reason) || {}).reason || '';
+    const fix = {
+        API_KEY_SERVICE_BLOCKED: 'the key is not allowed to use the Solar API. Google Cloud → Credentials → your key → API restrictions: tick "Solar API" and save.',
+        SERVICE_DISABLED: 'the Solar API is not switched on in the key\'s project. Google Cloud → APIs & Services → Library → Solar API → Enable.',
+        BILLING_DISABLED: 'billing is not active on the key\'s project. Google Cloud → Billing: link an active billing account to the project.',
+        API_KEY_HTTP_REFERRER_BLOCKED: 'the key does not allow this website. Google Cloud → Credentials → your key → Websites: add ' + location.origin + '/*',
+        API_KEY_INVALID: 'the key is not valid. Copy it again from Google Cloud → Credentials (Show key).',
+    }[reason];
+    if (fix) return fix + ' Changes take a few minutes.';
+    if (status === 404) return 'Google has no roof data for this building yet (coverage in India is partial).';
+    return (e.message || 'HTTP ' + status) + (reason ? ' (' + reason + ')' : '');
+}
 function applyBuildingInsights(j) {
     const ll = siteLatLng() || [j.center.latitude, j.center.longitude];
     const toXY = (p) => [(p.longitude - ll[1]) * 111320 * Math.cos(ll[0] * D2R), (p.latitude - ll[0]) * 110540];

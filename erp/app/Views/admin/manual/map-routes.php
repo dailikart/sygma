@@ -9,14 +9,14 @@
 
 <h4>Put sites on the map</h4>
 <ol class="steps">
-    <li>Set your office in <span class="path">Settings → More → Map &amp; routes</span> (latitude, longitude; right-click the office in Google Maps to copy them). The day route starts there.</li>
+    <li>Set your office in <span class="path">Settings → More → Map &amp; routes</span> (latitude, longitude; right-click the office in Google Maps to copy them). The day route starts there. Or add a place of type <em>Office</em> in <span class="path">Map &amp; Routes → Places</span>: it is used when Settings has no office.</li>
     <li><span class="path">Map &amp; Routes → Map</span> lists leads and customers <strong>without a location</strong>. Click one, then click its place on the map. Or click <span class="btnname">Find from addresses</span>: positions found from an address are approximate, so check them.</li>
     <li>Easiest: the <strong>first GPS check-in</strong> at a site without a location saves it as the site's location.</li>
 </ol>
 
 <h4>Map</h4>
 <ul>
-    <li>Orange = leads, green = projects (faded when completed), red = AMC visits due in 30 days and open complaints, purple = today's check-ins. Tick the layers to show.</li>
+    <li>Orange = leads, green = projects (faded when completed), red = AMC visits due in 30 days and open complaints, teal = your office, store and other places, purple = today's check-ins. Tick the layers to show.</li>
     <li>Click a marker: <em>Open</em>, <em>Call</em>, <em>Navigate</em> (Google Maps directions).</li>
 </ul>
 
@@ -56,6 +56,7 @@
     <li>Manager: <span class="path">Map &amp; Routes → Places</span> → add your store, main suppliers, the EB office, the bank (name and type is enough).</li>
     <li>Staff: on <span class="path">Day Route</span> or <span class="path">Check-ins</span>, <strong>Check in at another place</strong> → choose the place → (optional note, e.g. "picked up 10 panels") → <span class="btnname">Check in here</span>.</li>
     <li>Not in the list? Choose <em>Somewhere else – type it</em> and type where you are.</li>
+    <li>A place without a location shows on the Map after the first check-in there, or the manager pins it now: <span class="path">Map</span> → <em>Without a location</em> → click the place → click its spot on the map.</li>
     <li>The first check-in at a saved place saves its location. These trips count in the travel allowance too.</li>
 </ol>
 

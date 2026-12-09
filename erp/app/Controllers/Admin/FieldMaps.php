@@ -44,6 +44,9 @@ class FieldMaps extends AdminController
         if ($this->all() || can('customers.manage')) {
             $missing += $db->table('customers')->where('deleted_at', null)->where('latitude', null)->countAllResults();
         }
+        if ($this->all()) {
+            $missing += $db->table('field_places')->where('active', 1)->where('latitude', null)->countAllResults();
+        }
 
         return $this->render('map/index', ['staff' => $this->staff(), 'user' => $this->scopeUser(), 'missing' => $missing,
             'office' => FieldMap::office(), 'mapsKey' => (string) setting('Solar.googleMapsKey'), 'canLocate' => $this->canLocate()]);
@@ -52,7 +55,7 @@ class FieldMaps extends AdminController
     public function data()
     {
         $this->requirePermission('map.view', 'map.all');
-        $layers = array_filter(explode(',', (string) ($this->request->getGet('layers') ?: 'leads,projects,amc')));
+        $layers = array_filter(explode(',', (string) ($this->request->getGet('layers') ?: 'leads,projects,amc,places')));
         $pts    = FieldMap::points($layers, $this->scopeUser(), can('projects.view'));
         if (in_array('checkins', $layers, true)) {
             $b = db_connect()->table('checkins k')->select('k.*, u.username')->join('users u', 'u.id = k.user_id', 'left')->where('k.created_at >=', date('Y-m-d 00:00:00'));
@@ -95,6 +98,12 @@ class FieldMaps extends AdminController
             }
         }
 
+        if ($this->all()) {
+            foreach ($db->table('field_places')->select('id, name, address')->where('active', 1)->where('latitude', null)->orderBy('name')->get()->getResultArray() as $r) {
+                array_unshift($out, ['kind' => 'place', 'id' => (int) $r['id'], 'name' => $r['name'], 'address' => (string) $r['address']]);
+            }
+        }
+
         return $this->response->setJSON(['items' => $out]);
     }
 
@@ -109,10 +118,13 @@ class FieldMaps extends AdminController
         $id   = (int) $this->request->getPost('id');
         $lat  = (float) $this->request->getPost('lat');
         $lng  = (float) $this->request->getPost('lng');
-        if (! in_array($kind, ['lead', 'customer'], true) || ! $id || abs($lat) > 90 || abs($lng) > 180 || ($lat == 0 && $lng == 0)) {
+        if ($kind === 'place' && ! $this->all()) {
+            return $this->response->setStatusCode(403)->setJSON(['ok' => false]);
+        }
+        if (! in_array($kind, ['lead', 'customer', 'place'], true) || ! $id || abs($lat) > 90 || abs($lng) > 180 || ($lat == 0 && $lng == 0)) {
             return $this->response->setStatusCode(422)->setJSON(['ok' => false, 'error' => 'Invalid location']);
         }
-        db_connect()->table($kind === 'lead' ? 'leads' : 'customers')->where('id', $id)->update(['latitude' => round($lat, 6), 'longitude' => round($lng, 6)]);
+        db_connect()->table(['lead' => 'leads', 'customer' => 'customers', 'place' => 'field_places'][$kind])->where('id', $id)->update(['latitude' => round($lat, 6), 'longitude' => round($lng, 6)]);
 
         return $this->response->setJSON(['ok' => true, 'csrf' => csrf_hash()]);
     }

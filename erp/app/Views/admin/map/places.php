@@ -10,7 +10,7 @@
     <tr class="<?= $r['active'] ? '' : 'text-muted' ?>">
         <td class="fw-semibold"><?= esc($r['name']) ?><?= $r['active'] ? '' : ' <span class="badge text-bg-secondary">hidden</span>' ?><div class="small text-muted fw-normal"><?= esc((string) $r['address']) ?></div></td>
         <td><?= esc($T[$r['type']] ?? $r['type']) ?></td>
-        <td><?= $r['latitude'] !== null ? '<a target="_blank" class="small" href="https://www.google.com/maps/search/?api=1&query=' . $r['latitude'] . ',' . $r['longitude'] . '"><i class="bi bi-geo-alt-fill text-success"></i> Saved</a>' : '<span class="small text-muted">At the first check-in</span>' ?></td>
+        <td><?= $r['latitude'] !== null ? '<a target="_blank" class="small" href="https://www.google.com/maps/search/?api=1&query=' . $r['latitude'] . ',' . $r['longitude'] . '"><i class="bi bi-geo-alt-fill text-success"></i> Saved</a>' : '<span class="small text-muted">Not yet: saved at the first check-in' . (can('map.all') ? ', or <a href="' . site_url('admin/map') . '">pin it on the Map</a>' : '') . '</span>' ?></td>
         <?php if ($edit): ?><td class="text-end text-nowrap">
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick='plEdit(<?= json_encode($r, JSON_HEX_APOS | JSON_HEX_TAG) ?>)'><i class="bi bi-pencil"></i></button>
             <form method="post" action="<?= site_url('admin/places/' . $r['id'] . '/delete') ?>" class="d-inline" onsubmit="return confirm('Delete this place?')"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>

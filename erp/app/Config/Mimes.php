@@ -259,6 +259,8 @@ class Mimes
             'image/x-png',
         ],
         'webp' => 'image/webp',
+        'heic' => ['image/heic', 'image/heic-sequence'],
+        'heif' => ['image/heif', 'image/heif-sequence'],
         'tif'  => 'image/tiff',
         'tiff' => 'image/tiff',
         'css'  => [

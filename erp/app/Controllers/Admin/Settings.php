@@ -163,8 +163,11 @@ class Settings extends AdminController
                 continue;
             }
             $file = $this->request->getFile($field);
+            if ($error = \App\Libraries\UploadLimits::error($file, ucfirst($field))) {
+                return $this->back($error);
+            }
             if ($file && $file->isValid() && ! $file->hasMoved()) {
-                $ext = strtolower($file->getClientExtension() ?: $file->guessExtension());
+                $ext = \App\Libraries\UploadLimits::extension($file);
                 if (! in_array($ext, ['png', 'jpg', 'jpeg'], true) || $file->getSizeByUnit('mb') > 2) {
                     return $this->back(ucfirst($field) . ': use a PNG or JPG image up to 2 MB.');
                 }

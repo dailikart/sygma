@@ -113,6 +113,7 @@ class Queue extends BaseQueue
     public array $jobHandlers = [
         'email'    => \App\Jobs\EmailJob::class,
         'whatsapp' => \App\Jobs\WhatsAppJob::class,
+        'push'     => \App\Jobs\PushJob::class,
     ];
 
 }

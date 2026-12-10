@@ -22,6 +22,24 @@
     <?php endif ?>
 </div>
 
+<?php if (can('map.all') && \App\Libraries\Features::on('map')):
+    try { $ft = db_connect()->table('field_days d')->select('d.*, u.username')->join('users u', 'u.id = d.user_id')->where('d.day', date('Y-m-d'))->orderBy('d.status', 'DESC')->orderBy('u.username')->get()->getResultArray(); } catch (\Throwable $e) { $ft = null; }
+    if ($ft !== null): ?>
+<div class="card mb-4"><div class="card-header bg-white fw-semibold d-flex align-items-center"><i class="bi bi-signpost-split me-2" style="color:var(--brand)"></i> Field staff travel today
+    <a class="ms-auto small" href="<?= site_url('admin/track/team') ?>">Open travel dashboard</a></div>
+<?php if (! $ft): ?><div class="card-body small text-muted">Nobody has started their day yet. Field staff tap <b>Start my day</b> in the Sygma Field app (or the Check-in tab).</div>
+<?php else: ?><div class="list-group list-group-flush">
+<?php foreach ($ft as $f): $onR = $f['status'] === 'on'; ?>
+    <a class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="<?= site_url('admin/track/day?user=' . $f['user_id']) ?>">
+        <span class="badge <?= $onR ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= $onR ? 'On route' : 'Ended' ?></span>
+        <span class="fw-semibold"><?= esc($f['username']) ?></span>
+        <span class="small text-muted">since <?= date('h:i A', strtotime((string) $f['started_at'])) ?><?= $onR && $f['last_at'] ? ' · seen ' . date('h:i A', strtotime((string) $f['last_at'])) : '' ?></span>
+        <span class="ms-auto fw-bold"><?= number_format((float) $f['km'], 1) ?> km</span>
+    </a>
+<?php endforeach ?></div><?php endif ?>
+</div>
+<?php endif; endif ?>
+
 <?php if (isset($invTotals)): $all = '&from=2000-01-01&to=' . date('Y-m-d'); $other = (int) ($clientsByMode[''] ?? 0); ?>
 <div class="card mb-4"><div class="card-header bg-white fw-semibold d-flex">Clients &amp; invoices <span class="ms-auto small text-muted fw-normal">all invoices, excluding cancelled</span></div><div class="card-body"><div class="row g-3">
     <?= $card('Cash clients', (int) ($clientsByMode['cash'] ?? 0), 'bi-cash-coin', 'admin/invoices?finance=cash' . $all, 'success') ?>

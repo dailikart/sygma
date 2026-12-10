@@ -101,4 +101,24 @@ class AppManifest extends BaseController
 
         return (string) ob_get_clean();
     }
+
+    /** "Sygma Field" Android app for field staff: install page (no Play Store needed). */
+    public function fieldApp()
+    {
+        helper('app');
+        $file = ROOTPATH . 'downloads/sygma-field.apk';
+
+        return view('field_app', ['size' => is_file($file) ? round(filesize($file) / 1048576, 1) : 0,
+            'address' => preg_replace('#^https?://#', '', rtrim(site_url('/'), '/')), 'company' => (string) setting('Solar.companyName')]);
+    }
+
+    public function fieldAppDownload()
+    {
+        $file = ROOTPATH . 'downloads/sygma-field.apk';
+        if (! is_file($file)) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        return $this->response->download($file, null)->setFileName('Sygma-Field.apk')->setContentType('application/vnd.android.package-archive');
+    }
 }

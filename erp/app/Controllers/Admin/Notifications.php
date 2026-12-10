@@ -9,7 +9,10 @@ class Notifications extends AdminController
         $rows = db_connect()->table('notifications')->where('user_id', auth()->id())
             ->orderBy('id', 'DESC')->limit(100)->get()->getResultArray();
 
-        return $this->render('notifications', ['rows' => $rows]);
+        $devices = db_connect()->tableExists('push_subscriptions')
+            ? db_connect()->table('push_subscriptions')->where('user_id', auth()->id())->countAllResults() : 0;
+
+        return $this->render('notifications', ['rows' => $rows, 'devices' => $devices]);
     }
 
     /** Live pop-up: notifications newer than ?after=<id>. */
@@ -24,6 +27,46 @@ class Notifications extends AdminController
         }
 
         return $this->response->setJSON(['latest' => $max, 'new' => $new]);
+    }
+
+    /** Saves this phone / browser for push notifications (sent by the page after the user allows them). */
+    public function pushSubscribe()
+    {
+        $in   = $this->request->getJSON(true) ?? [];
+        $end  = (string) ($in['endpoint'] ?? '');
+        $keys = $in['keys'] ?? [];
+        if (! preg_match('#^https://[^\s]+$#', $end) || strlen($end) > 2000 || empty($keys['p256dh']) || empty($keys['auth'])) {
+            return $this->response->setStatusCode(422)->setJSON(['ok' => false]);
+        }
+        $db  = db_connect();
+        $md5 = md5($end);
+        $row = ['user_id' => auth()->id(), 'endpoint' => $end, 'endpoint_md5' => $md5,
+            'p256dh' => substr((string) $keys['p256dh'], 0, 200), 'auth' => substr((string) $keys['auth'], 0, 100),
+            'device' => mb_substr((string) ($in['device'] ?? ''), 0, 120), 'fail_count' => 0];
+        if ($db->table('push_subscriptions')->where('endpoint_md5', $md5)->countAllResults()) {
+            $db->table('push_subscriptions')->where('endpoint_md5', $md5)->update($row);
+        } else {
+            $db->table('push_subscriptions')->insert($row + ['created_at' => date('Y-m-d H:i:s')]);
+        }
+
+        return $this->response->setJSON(['ok' => true]);
+    }
+
+    /** Turns notifications off for this phone / browser. */
+    public function pushUnsubscribe()
+    {
+        $end = (string) (($this->request->getJSON(true) ?? [])['endpoint'] ?? '');
+        db_connect()->table('push_subscriptions')->where(['endpoint_md5' => md5($end), 'user_id' => auth()->id()])->delete();
+
+        return $this->response->setJSON(['ok' => true]);
+    }
+
+    /** "Send a test" button: a notification to all of this user's phones. */
+    public function pushTest()
+    {
+        \App\Libraries\Notifier::users([(int) auth()->id()], 'Test notification', 'Phone notifications are working.', 'admin/notifications');
+
+        return $this->response->setJSON(['ok' => true, 'devices' => db_connect()->table('push_subscriptions')->where('user_id', auth()->id())->countAllResults()]);
     }
 
     public function open($id)

@@ -70,6 +70,15 @@ $routes->get('saas/support/(:segment)', 'SaasSupport::login/$1');
 $routes->get('branding/(:segment)', 'Admin\Settings::branding/$1');
 // Install on phone (PWA): manifest and home-screen icons.
 $routes->get('manifest.webmanifest', 'AppManifest::manifest');
+// Sygma Field Android app (token login; GPS tracking with the screen locked)
+$routes->post('api/field/login', 'FieldApp::login');
+$routes->post('api/field/logout', 'FieldApp::logout');
+$routes->get('api/field/status', 'FieldApp::status');
+$routes->post('api/field/start', 'FieldApp::start');
+$routes->post('api/field/points', 'FieldApp::points');
+$routes->post('api/field/end', 'FieldApp::end');
+$routes->get('field-app', 'AppManifest::fieldApp');
+$routes->get('field-app/download', 'AppManifest::fieldAppDownload');
 $routes->get('app-icon/(:segment)', 'AppManifest::icon/$1');
 // Quotation link sent to the customer (no login; long random token).
 $routes->get('quote/(:segment)', 'PublicQuote::show/$1');
@@ -97,6 +106,9 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('notifications/poll', 'Notifications::poll');
     $routes->get('notifications/(:num)', 'Notifications::open/$1');
     $routes->post('notifications/read-all', 'Notifications::readAll');
+    $routes->post('notifications/push-subscribe', 'Notifications::pushSubscribe');
+    $routes->post('notifications/push-unsubscribe', 'Notifications::pushUnsubscribe');
+    $routes->post('notifications/push-test', 'Notifications::pushTest');
     $routes->get('profile', 'Profile::index');
     $routes->post('profile', 'Profile::update');
     $routes->get('files/(:num)', 'Files::show/$1');
@@ -273,6 +285,13 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('places', 'Places::index');
     $routes->post('places', 'Places::save');
     $routes->post('places/(:num)/delete', 'Places::delete/$1');
+    $routes->get('track', 'Track::index');
+    $routes->post('track/start', 'Track::start');
+    $routes->post('track/points', 'Track::points');
+    $routes->post('track/end', 'Track::end');
+    $routes->get('track/team', 'Track::team');
+    $routes->get('track/day', 'Track::day');
+    $routes->post('track/settings', 'Track::settings');
     $routes->get('travel', 'Travel::index');
     $routes->post('travel/approve', 'Travel::approve');
     $routes->post('travel/rates', 'Travel::rates');

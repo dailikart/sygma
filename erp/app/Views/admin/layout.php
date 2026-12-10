@@ -11,7 +11,7 @@
     <link href="<?= base_url("assets/vendor/bootstrap-icons/bootstrap-icons.min.css") ?>" rel="stylesheet">
     <link href="<?= asset('assets/css/app.css') ?>" rel="stylesheet">
 </head>
-<body data-theme="<?= esc((string) setting('Solar.theme')) ?>">
+<body data-theme="<?= esc((string) setting('Solar.theme')) ?>"<?php if (auth()->loggedIn()): ?> data-push-base="<?= site_url('admin/notifications') ?>" data-push-key="<?= esc(\App\Libraries\WebPush::supported() ? \App\Libraries\WebPush::publicKey() : '') ?>" data-csrf="<?= csrf_hash() ?>" data-push-icon="<?= site_url('app-icon/192.png') ?>" data-push-badge="<?= base_url('favicon.png') ?>"<?php if (($trackable = (can('map.view') || can('map.all')) && \App\Libraries\Features::on('map'))): ?> data-track-base="<?= site_url('admin/track') ?>" data-track="<?= \App\Libraries\FieldTrack::isOn((int) auth()->id()) ? 'on' : 'off' ?>"<?php endif ?><?php endif ?>>
 <div class="d-flex">
     <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
         <div class="sidebar-brand d-flex align-items-center justify-content-between">
@@ -37,6 +37,7 @@
             <?php endif ?>
             <h1 class="h6 mb-0 text-truncate"><?= $this->renderSection('title', true) ?: 'Dashboard' ?></h1>
             <div class="ms-auto d-flex align-items-center gap-2">
+                <?php if (! empty($trackable) && \App\Libraries\FieldTrack::isOn((int) auth()->id())): ?><a href="<?= site_url('admin/track') ?>" class="btn btn-sm btn-success rounded-pill px-2 trk-chip" title="Your travel is being recorded"><span class="spinner-grow spinner-grow-sm" style="width:.6rem;height:.6rem"></span> <span class="d-none d-sm-inline">On route</span></a><?php endif ?>
                 <a href="<?= site_url('admin/manual/' . \App\Controllers\Admin\Manual::topicFor(uri_string())) ?>" class="btn btn-sm btn-light" title="Help for this screen (User Manual)"><i class="bi bi-question-circle"></i> <span class="d-none d-sm-inline">Help</span></a>
                 <?php $unread = unread_notifications() ?>
                 <a href="<?= site_url('admin/notifications') ?>" class="btn btn-sm btn-light position-relative" title="Notifications">
@@ -91,23 +92,11 @@
 <script src="<?= base_url("assets/vendor/bootstrap/js/bootstrap.bundle.min.js") ?>"></script>
 <?php if (auth()->loggedIn()): ?>
 <div class="toast-container position-fixed bottom-0 end-0 p-3" id="liveToasts" style="z-index:1090"></div>
-<script>
-// Live alerts (hot leads, WhatsApp, tasks): checks every 30 s and pops up new notifications.
-(() => {
-  let last = 0; const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  const tick = async () => { try {
-    const r = await fetch('<?= site_url('admin/notifications/poll') ?>?after=' + last, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }); if (! r.ok) return; const d = await r.json();
-    if (last) d.new.forEach(n => { const el = document.createElement('div'); el.className = 'toast show border-0 shadow';
-      el.innerHTML = '<div class="toast-header"><i class="bi bi-bell-fill me-2" style="color:var(--brand)"></i><strong class="me-auto">' + esc(n.title) + '</strong><button type="button" class="btn-close"></button></div>' + (n.message ? '<div class="toast-body"><a href="' + esc(n.url) + '">' + esc(n.message) + '</a></div>' : '<div class="toast-body"><a href="' + esc(n.url) + '">Open</a></div>');
-      el.querySelector('.btn-close').onclick = () => el.remove(); document.getElementById('liveToasts').appendChild(el);
-      if ('Notification' in window && Notification.permission === 'granted') { const x = new Notification(n.title, { body: n.message || '' }); x.onclick = () => { window.focus(); location.href = n.url; }; } });
-    last = d.latest; } catch (e) {} };
-  tick(); setInterval(tick, 30000);
-  if ('Notification' in window && Notification.permission === 'default') document.addEventListener('click', () => Notification.requestPermission(), { once: true });
-})();
-</script>
+<script src="<?= asset('assets/js/push.js') ?>"></script>
+<?php if (! empty($trackable)): ?><script src="<?= asset('assets/js/track.js') ?>"></script><?php endif ?>
 <?php endif ?>
 <script src="<?= asset('assets/js/app.js') ?>"></script>
+<script src="<?= asset('assets/js/mobile.js') ?>"></script>
 <script src="<?= base_url('assets/js/searchable-select.js') ?>"></script>
 <?= $this->renderSection('scripts') ?>
 </body>

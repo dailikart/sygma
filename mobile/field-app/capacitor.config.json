@@ -1,0 +1,8 @@
+{
+  "appId": "com.sygmasolarsuite.field",
+  "appName": "Sygma Field",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" },
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}

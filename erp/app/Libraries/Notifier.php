@@ -19,12 +19,15 @@ class Notifier
 
         $db  = db_connect();
         $now = date('Y-m-d H:i:s');
+        $ids = [];
         foreach ($userIds as $uid) {
             $db->table('notifications')->insert([
                 'user_id' => $uid, 'title' => $title, 'message' => $message,
                 'link' => $link, 'created_at' => $now,
             ]);
+            $ids[$uid] = (int) $db->insertID();
         }
+        self::push($ids, $title, $message);
 
         // Emails go through the queue so the page does not wait for SMTP.
         $emails = $db->table('auth_identities')
@@ -34,6 +37,33 @@ class Notifier
             ->get()->getResultArray();
         foreach ($emails as $e) {
             self::queueEmail($e['secret'], $title, $message . ($link ? "\n\nOpen: " . site_url($link) : ''));
+        }
+    }
+
+    /**
+     * Phone notification (free Web Push) for users who turned it on. Tapping it opens the
+     * notification (marks it read, then goes to its page).
+     *
+     * @param array<int, int> $ids user id => notification id
+     */
+    private static function push(array $ids, string $title, string $message): void
+    {
+        try {
+            if (! db_connect()->tableExists('push_subscriptions')) {
+                return;
+            }
+            $users = array_column(db_connect()->table('push_subscriptions')->select('user_id')->distinct()
+                ->whereIn('user_id', array_keys($ids))->get()->getResultArray(), 'user_id');
+            foreach ($users as $uid) {
+                $msg = ['title' => $title, 'body' => $message, 'url' => site_url('admin/notifications/' . $ids[(int) $uid]), 'tag' => 'n' . $ids[(int) $uid]];
+                if (setting('Solar.emailUseQueue')) {
+                    service('queue')->push('emails', 'push', ['users' => [(int) $uid], 'message' => $msg]);
+                } else {
+                    WebPush::toUsers([(int) $uid], $msg);
+                }
+            }
+        } catch (Throwable $e) {
+            log_message('error', 'Could not send phone notification: ' . $e->getMessage());
         }
     }
 

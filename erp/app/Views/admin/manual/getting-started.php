@@ -24,12 +24,20 @@
 </table>
 
 <h4>Using it on a phone – install it like an app</h4>
-<p>Tap <i class="bi bi-list"></i> (top left) to open the menu. Delivery and installation teams can take photos straight from the phone camera when they upload.</p>
+<p>On a phone the CRM looks like an Android app: a coloured bar on top with <i class="bi bi-arrow-left"></i> Back, tabs at the bottom (tap <i class="bi bi-grid"></i> <strong>Menu</strong> for every screen), lists shown as cards, a <strong>Filters</strong> button that opens the extra search choices, and a round <strong>+</strong> button at the bottom right to add a new lead, invoice and so on. Delivery and installation teams can take photos straight from the phone camera when they upload.</p>
 <ol class="steps">
     <li><strong>Android (Chrome):</strong> open the CRM, log in, then your name (top right) → <span class="btnname">Install app on this device</span>, or Chrome menu ⋮ → <em>Install app</em>.</li>
     <li><strong>iPhone / iPad (Safari):</strong> tap the Share button → <em>Add to Home Screen</em>.</li>
     <li>The CRM now opens from its own icon (your logo), full screen, without the browser bar. Long-press the icon for shortcuts: My Tasks, New Lead, Complaints.</li>
 </ol>
+<h4>Phone notifications (free)</h4>
+<ol class="steps">
+    <li>Tap <span class="btnname">Turn on</span> on the strip at the bottom, or open the bell <i class="bi bi-bell"></i> → <span class="btnname">Turn on for this device</span>, and choose <em>Allow</em>.</li>
+    <li>New leads, WhatsApp messages, tasks and other alerts now arrive on the phone even when the app is closed. Tap one to open that page. <span class="btnname">Send a test</span> checks it.</li>
+    <li><strong>iPhone:</strong> first add the app to the Home Screen (above, iOS 16.4 or newer) and open it from there; Safari tabs cannot get notifications.</li>
+    <li>Do this on each phone or computer. <span class="btnname">Turn off</span> stops them on that device. If it says <em>Blocked</em>, allow notifications for the app in the phone's settings.</li>
+</ol>
+<p class="small text-muted">They go through the phone's own push service (Google, Apple, Mozilla): no SMS or other charges.</p>
 <p class="small text-muted">It still needs internet; with no signal it shows "You are offline – try again" instead of a browser error. Nothing about customers is stored on the phone.</p>
 
 <h4>Good habits</h4>

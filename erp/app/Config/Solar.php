@@ -34,6 +34,10 @@ class Solar extends BaseConfig
 
     /** Google Maps browser key for the 3D roof designer (map search, satellite, Solar API). Can also be set as google.mapsKey in .env. */
     public string $googleMapsKey  = '';
+
+    /** Web Push (free phone notifications): this company's own VAPID keys, made on first use. */
+    public string $pushPublicKey  = '';
+    public string $pushPrivateKey = '';
     public string $invoicePrefix  = 'INV';
     public string $receiptPrefix  = 'RCT';
     public string $projectPrefix  = 'PRJ';
@@ -135,6 +139,7 @@ class Solar extends BaseConfig
     public string $officeLng      = '';
     public int $checkinRadiusM    = 300;
     // Travel (petrol) allowance from GPS check-ins
+    public int $trackStopMin       = 10;      // GPS tracking: standing still this many minutes = a stop
     public string $travelRate       = '3.5';   // ₹ per km (default for everyone)
     public string $travelRoadFactor = '1.3';   // road km = straight line × this
     public bool $travelReturn       = true;    // count the way back to the office

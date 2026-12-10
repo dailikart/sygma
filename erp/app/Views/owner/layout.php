@@ -71,8 +71,12 @@ document.addEventListener('submit', e => { const b = e.target.querySelector('[da
     document.getElementById('leadToasts').appendChild(el);
     el.querySelector('.btn-close').onclick = () => el.remove();
     if ('Notification' in window && Notification.permission === 'granted') {
-      const n = new Notification('New lead: ' + l.name, { body: (l.phone || '') + ' · ' + l.source, icon: '<?= base_url('logo-sm.png') ?>' });
-      n.onclick = () => { window.focus(); location.href = l.url; };
+      // Android does not allow `new Notification()`: use the service worker when there is one.
+      const opts = { body: (l.phone || '') + ' · ' + l.source, icon: '<?= base_url('logo-sm.png') ?>', tag: 'lead' + (l.id || l.url), data: { url: l.url } };
+      (navigator.serviceWorker ? navigator.serviceWorker.getRegistration() : Promise.resolve(null)).then((reg) => {
+        if (reg) return reg.showNotification('New lead: ' + l.name, opts);
+        const n = new Notification('New lead: ' + l.name, opts); n.onclick = () => { window.focus(); location.href = l.url; };
+      }).catch(() => {});
     }
   };
   const tick = async () => {

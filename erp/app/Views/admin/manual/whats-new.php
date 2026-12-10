@@ -1,5 +1,26 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-android2"></i> Sygma Field app and the team travel dashboard</h4>
+<ul>
+    <li><strong>Sygma Field</strong> Android app for field staff, installed from your own site (<em>My Team → Field app for staff</em>), no Play Store: log in once, <span class="btnname">Start my day</span>, <span class="btnname">End my day</span>. Records the route with the screen off. More: <a href="<?= site_url('admin/manual/map-routes') ?>#field-app">Map &amp; routes</a>.</li>
+    <li><strong>My Team</strong> travel dashboard: all routes on one map and, per person, Office → A → B … with km, driving time and time spent at each place; updates every minute. A <em>Field staff travel today</em> box on the Dashboard.</li>
+</ul>
+
+<h4><i class="bi bi-signpost-split"></i> Automatic travel tracking for field staff</h4>
+<ul>
+    <li><strong>Check-in</strong> tab → <span class="btnname">Start my day</span> once at the office; the route is recorded by itself. Staying 10 minutes or more in one place makes a stop (A → B → C …), each named from your sites, places, check-ins or the area name.</li>
+    <li><strong>Travel Report</strong>: map of the route, km of each leg with the place names and times, time at each stop, total km. <strong>My Team</strong> for managers: who is on route now and km so far.</li>
+    <li>The travel allowance uses the km actually driven on tracked days.</li>
+    <li>Phone tabs are now just <strong>Home</strong>, <strong>My Team</strong> (managers) / <strong>My Tasks</strong>, <strong>Check-in</strong> and <strong>Menu</strong>; Travel allowance and the rest are in the Menu. More: <a href="<?= site_url('admin/manual/map-routes') ?>#tracking">Map &amp; routes</a>.</li>
+</ul>
+
+<h4><i class="bi bi-phone-vibrate"></i> Phone notifications and an app-style phone view</h4>
+<ul>
+    <li><strong>Phone notifications</strong>, free: new leads, WhatsApp messages and tasks arrive on the phone even when the app is closed. Turn them on from the strip at the bottom or the bell <i class="bi bi-bell"></i> page (<span class="btnname">Turn on for this device</span>, <span class="btnname">Send a test</span>). Android pop-ups while the app is open work again. More: <a href="<?= site_url('admin/manual/getting-started') ?>">Getting started</a>.</li>
+    <li><strong>Phone view</strong>: coloured app bar, lists as easy-to-tap cards, <strong>Filters</strong> button, round <strong>+</strong> button to add. Computers and tablets look the same as before.</li>
+    <li>Logging in again after being away no longer shows a page of code like <code>{"latest":0,"new":[]}</code>; it opens the dashboard.</li>
+</ul>
+
 <h4><i class="bi bi-house-up"></i> Sloped roofs and a clean 3D model</h4>
 <ul>
     <li><strong>Roof type</strong> in the Roof box: Flat, One slope, Gable (2 slopes) or Hip (slopes on all sides), with the slope in degrees. The 3D shows the real roof shape, the ridge and hip lines, and the panels lying flat on the roof face. <strong>Panels on</strong> chooses the face (best for the sun by default); the tilt and facing follow that face, and the generation is worked out for it.</li>

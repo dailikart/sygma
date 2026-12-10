@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sygma Field</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar"><img src="logo.png" alt=""><div><b>Sygma Field</b><small id="hCompany"></small></div><button id="menuBtn" class="ghost hidden" aria-label="Menu">⋮</button></header>
+<div id="menu" class="menu hidden">
+  <button data-act="crm">Open the full CRM</button>
+  <button data-act="battery">Battery setting (keep tracking on)</button>
+  <button data-act="logout" class="danger">Log out</button>
+</div>
+
+<!-- 1. Log in (once) -->
+<section id="login" class="page hidden">
+  <h1>Log in</h1>
+  <label>Company web address<input id="lAddr" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="yourcompany.sygmasolarsuite.com"></label>
+  <label>Email<input id="lEmail" type="email" autocapitalize="off" autocomplete="username"></label>
+  <label>Password<input id="lPass" type="password" autocomplete="current-password"></label>
+  <button id="lGo" class="big green">Log in</button>
+  <p class="msg" id="lMsg"></p>
+  <p class="hint">Same email and password as the CRM. You stay logged in on this phone.</p>
+</section>
+
+<!-- 2. My day -->
+<section id="day" class="page hidden">
+  <p class="hello" id="dHello"></p>
+  <div class="card center">
+    <div id="dState" class="state"></div>
+    <div id="dKm" class="km">0.0 km</div>
+    <button id="dStart" class="big green hidden">▶ Start my day</button>
+    <button id="dEnd" class="big red hidden">■ End my day</button>
+    <p class="msg" id="dMsg"></p>
+  </div>
+  <div id="dLegs"></div>
+  <p class="hint" id="dHint"></p>
+</section>
+
+<div id="tip" class="sheet hidden">
+  <h2>One-time setting</h2>
+  <p>Some phones (Xiaomi, Redmi, Vivo, Oppo, Realme, Samsung) stop apps to save battery. So that your travel is recorded with the screen off:</p>
+  <ol><li>Tap <b>Open setting</b></li><li>Battery → <b>No restrictions</b> (or <i>Unrestricted</i> / <i>Allow background activity</i>)</li><li>Location → <b>Allow all the time</b> if asked</li></ol>
+  <button id="tipOpen" class="big">Open setting</button>
+  <button id="tipOk" class="ghost wide">Done</button>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -63,10 +63,33 @@
 <h4 id="phone">On the phone</h4>
 <ul>
     <li>Open your Sygma address in Chrome (Android) or Safari (iPhone), sign in, then <em>Profile menu → Install app on this device</em> (or "Add to Home screen"). It opens like an app.</li>
-    <li>Tabs at the bottom: <strong>Home</strong>, <strong>Day Route</strong>, <strong>Check-ins</strong>, <strong>Tasks</strong>, <strong>Travel</strong> and <strong>Menu</strong> for everything else.</li>
+    <li>Tabs at the bottom: <strong>Home</strong>, <strong>My Team</strong> (managers) or <strong>My Tasks</strong>, <strong>Check-in</strong> and <strong>Menu</strong> for everything else (Day Route, Travel allowance, Places…).</li>
     <li>Allow location when asked; keep GPS on during field work.</li>
 </ul>
 <p class="small text-muted">GPS needs the site opened over https (your normal Sygma address) and location turned on in the phone. Indoors the accuracy can be 50–100 m.</p>
+
+<h4 id="tracking">Automatic travel tracking (Start my day)</h4>
+<p>Field staff tap once in the morning; the app records the whole day's route by itself.</p>
+<h5 id="field-app">Sygma Field app (Android) – recommended</h5>
+<ol class="steps">
+    <li>On the staff member's phone, open <code><?= esc(preg_replace('#^https?://#', '', rtrim(site_url('field-app'), '/'))) ?></code> in Chrome (or <em>My Team → Field app for staff</em>) and tap <span class="btnname">Download the app</span>. Allow <em>Install unknown apps</em> for Chrome once and install. No Play Store needed.</li>
+    <li>Open <strong>Sygma Field</strong>, type the company web address shown on that page, the CRM email and password, and allow Location and Notifications. They stay logged in.</li>
+    <li>Every day: <span class="btnname">Start my day</span> at the office, phone in the pocket, <span class="btnname">End my day</span> at the end. The route is recorded <strong>with the screen off</strong> too; a "Sygma Field – on route" notification shows while it records. No signal? Points wait on the phone and are sent later.</li>
+    <li>Xiaomi / Redmi / Vivo / Oppo / Realme phones: after the first Start the app shows a one-time step: Battery → <em>No restrictions</em>, so the phone does not stop the tracking.</li>
+</ol>
+<h5>In the browser (iPhone, or without the app)</h5>
+<ol class="steps">
+    <li>At the office: <strong>Check-in</strong> tab → <span class="btnname">Start my day</span> (allow location). A green <em>On route</em> mark shows at the top while it records.</li>
+    <li>Travel as usual and keep the app open (the <em>Keep the screen on</em> switch helps). Every place where you stay <strong>10 minutes or more</strong> becomes a stop: A (start) → B → C → D… Short halts in traffic or at signals are not stops.</li>
+    <li>Each stop is named by itself: the office, a saved place (store, supplier, EB office), a check-in you made there, a lead or customer site nearby, or else the area / street name from OpenStreetMap.</li>
+    <li>In the evening: <span class="btnname">End my day</span>. Nothing is recorded before Start or after End.</li>
+</ol>
+<ul>
+    <li><strong>Travel Report</strong> (Menu → Map &amp; Routes): the map of the route with A, B, C… pins, and the breakup: A → B with the place names, times and km of each leg, how long they stayed at each stop, and the day's total km. Print it from there.</li>
+    <li><strong>My Team</strong> (managers, also a box on the Dashboard): everyone's route of the day on one map, who is on route now and when last seen, and for each person the breakup <em>Office → A, A → B, …</em> with km, driving time and how long they stayed at each place, and the total. It updates every minute. Change the stop time (10 minutes) at the bottom of that page.</li>
+    <li>Days tracked this way use the <strong>km actually driven</strong> in the travel allowance below, instead of the straight-line estimate from check-ins.</li>
+    <li>A phone browser can stop giving the location while the screen is locked. That part of the leg is then worked out from where the person was before and after (straight line × road factor) and the leg is marked <em>partly estimated</em>. With the Sygma Field app this does not happen.</li>
+</ul>
 
 <h4 id="travel">Travel (petrol) allowance</h4>
 <p>Pay your marketing and service staff for the kilometres they really travel, worked out from their GPS check-ins. No separate tracking app is needed: they only check in at each site as above.</p>

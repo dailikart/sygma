@@ -1,19 +1,10 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
-<h4><i class="bi bi-image"></i> Panels on your own photo of the house</h4>
+<h4><i class="bi bi-house-up"></i> Sloped roofs and a clean 3D model</h4>
 <ul>
-    <li>3D designer → <span class="btnname">On photo</span> tab: take a photo of the house from the road (or upload one), click <span class="btnname">Mark the wall</span> and click the 4 corners of one wall. The panels and structure are drawn into the photo from the same angle as the camera, so the house and everything around it stay real. <span class="btnname">Download picture</span> saves it for WhatsApp or the quotation. Free, no Google service used. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
-</ul>
-
-<h4><i class="bi bi-camera"></i> 3D "Real look" with your own photos of the house</h4>
-<ul>
-    <li>3D view → <strong>Real look</strong>: the drawn doors, windows, balcony and garden go away; the walls are plain and you put a real photo on each wall. Under the 3D view, each wall (North, East…) has <span class="btnname">Take / upload</span>: on the phone it opens the camera. The panels, inverter, cables and earthing still show on top, so the customer sees the solar system on their own house. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
-</ul>
-
-<h4><i class="bi bi-person-walking"></i> Street View of the site</h4>
-<ul>
-    <li>3D designer: the <span class="btnname">Street</span> tab (next to Plan and 3D view) shows Google Street View of the site inside the app, looking from the nearest road towards the house. It uses the company's Google Maps key and Google bills each view (Dynamic Street View), so it loads only when the tab is opened.</li>
-    <li>Without a key, or to see it bigger, <i class="bi bi-person-walking"></i> next to the map button opens Street View in Google Maps in a new tab: a plain link, no key, no charge. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+    <li><strong>Roof type</strong> in the Roof box: Flat, One slope, Gable (2 slopes) or Hip (slopes on all sides), with the slope in degrees. The 3D shows the real roof shape, the ridge and hip lines, and the panels lying flat on the roof face. <strong>Panels on</strong> chooses the face (best for the sun by default); the tilt and facing follow that face, and the generation is worked out for it.</li>
+    <li><span class="btnname">Detect roof</span> sets the roof type and slope from Google Solar (one sloped part = one slope, two = gable, more = hip).</li>
+    <li>3D: <strong>Plain model</strong> (new default) shows a clean grey building like a design tool; choose <em>House with doors &amp; windows</em> for the earlier look. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
 </ul>
 
 <h4><i class="bi bi-zoom-in"></i> Zoom and move the roof plan; undo while drawing</h4>

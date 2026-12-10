@@ -443,9 +443,26 @@ class Auth extends ShieldAuth
     public function loginRedirect(): string
     {
         $session = session();
-        $url     = $session->getTempdata('beforeLoginUrl') ?? setting('Auth.redirects')['login'];
+        $url     = $session->getTempdata('beforeLoginUrl');
+
+        // A page polls in the background (notifications, leads, WhatsApp, maps).
+        // When the session runs out, that request is saved as the "page to return to",
+        // and the user would land on raw JSON after logging in. Skip such URLs.
+        if (! is_string($url) || $url === '' || self::isBackgroundUrl($url)) {
+            $url = setting('Auth.redirects')['login'];
+        }
 
         return $this->getUrl($url);
+    }
+
+    /**
+     * True for URLs that return data for scripts, not pages for people.
+     */
+    public static function isBackgroundUrl(string $url): bool
+    {
+        $path = rtrim((string) parse_url($url, PHP_URL_PATH), '/');
+
+        return (bool) preg_match('#/(poll|yield|json|map/data|map/missing)$#', $path);
     }
 
     /**

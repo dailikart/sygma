@@ -35,8 +35,18 @@
     <button id="dEnd" class="big red hidden">■ End my day</button>
     <p class="msg" id="dMsg"></p>
   </div>
-  <div id="dLegs"></div>
   <p class="hint" id="dHint"></p>
+
+  <!-- Today's route: only the tasks the person chose (Go today), best order -->
+  <h3 class="sec">Today's visits</h3>
+  <a id="dNavAll" class="big blue hidden" href="#">➤ Navigate (best route)</a>
+  <div id="dRoute"></div>
+
+  <!-- All tasks from the office: tap Go today on the ones you will do -->
+  <details id="dTasksBox" class="tasks hidden"><summary id="dTasksSum">My tasks</summary><div id="dTasks"></div></details>
+
+  <h3 class="sec" id="dLegsH">My travel today</h3>
+  <div id="dLegs"></div>
 </section>
 
 <div id="tip" class="sheet hidden">

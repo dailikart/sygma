@@ -1139,7 +1139,9 @@ SVU=$(q "select id from users where username='service1'")
 VV=$(q "select id from amc_visits where status<>'done' order by id limit 1"); CU=$(q "select a.customer_id from amc_visits v join amc_contracts a on a.id=v.amc_contract_id where v.id=$VV")
 mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE amc_visits SET assigned_to=$SVU, due_date=CURDATE() WHERE id=$VV; UPDATE customers SET latitude=NULL, longitude=NULL WHERE id=$CU" 2>/dev/null
 CUN=$(q "select name from customers where id=$CU")
-RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "technician's day route lists today's AMC visit" "$RT" "$CUN"; has "…with a Check in button" "$RT" "js-checkin"
+RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "technician's day route lists today's AMC visit" "$RT" "$CUN"; hasnt "…no Check in button until chosen for today" "$RT" "js-checkin"
+r=$(post "$W/service1" admin/map/route admin/map/pick -F key=amc_visit:$VV -F on=1)
+RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "…Go today: Check in button" "$RT" "js-checkin"
 has "first check-in at a site without a location saves it" "$(ajax "$W/service1" admin/checkins -F kind=amc_visit -F ref=$VV -F lat=11.341 -F lng=77.7172 -F acc=12)" "saved as the site location"
 eq "…on the customer" "$(q "select concat(latitude,',',longitude) from customers where id=$CU")" "11.341000,77.717200"
 has "check-in 56 m away counts as at the site" "$(ajax "$W/service1" admin/checkins -F kind=amc_visit -F ref=$VV -F lat=11.3415 -F lng=77.7172 -F acc=10)" "56 m from the saved site location."
@@ -1218,6 +1220,19 @@ has "start my day without GPS is refused" "$(tj start '{}')" "NoGPSlocation"
 has "start my day" "$(tj start '{"lat":11.2751,"lng":77.5871,"acc":10}')" '"ok":true'
 has "…pages now record the route" "$(curl -s -b "$W/suresh" "$B/admin/tasks")" 'data-track="on"'
 mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "DELETE FROM gps_points WHERE day_id IN (SELECT id FROM field_days WHERE user_id=$SUU)" 2>/dev/null
+# Today's visits: an installation assigned to suresh, next to the supplier stop of the simulated day
+SGCU=$(q "select customer_id from projects where id=$SGP")
+IN=$(q "select min(s.id) from project_stages s join projects p on p.id=s.project_id where s.stage='installation' and p.id<>$SGP and p.customer_id<>$SGCU")
+INP=$(q "select project_id from project_stages where id=$IN"); INC=$(q "select customer_id from projects where id=$INP"); INN=$(q "select name from customers where id=$INC")
+INS=$(q "select concat(status,'|',ifnull(assigned_to,'NULL'),'|',ifnull(planned_date,'NULL'),'|',(select status from projects where id=$INP),'|',ifnull((select latitude from customers where id=$INC),'NULL'),'|',ifnull((select longitude from customers where id=$INC),'NULL')) from project_stages where id=$IN")
+mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE project_stages SET status='pending', assigned_to=$SUU, planned_date=CURDATE() WHERE id=$IN; UPDATE projects SET status='active' WHERE id=$INP; UPDATE customers SET latitude=11.2006, longitude=77.5005 WHERE id=$INC" 2>/dev/null
+RT=$(curl -s -b "$W/suresh" "$B/admin/map/route"); has "assigned installation is in My tasks" "$RT" "$INN"; has "…with Go today" "$RT" "Go today"
+hasnt "…not in the navigation until chosen" "$RT" "destination=11.2006"
+r=$(post "$W/suresh" admin/map/route admin/map/pick -F key=stage:$IN -F on=1)
+eq "Go today saves the choice" "$(q "select count(*) from field_picks where user_id=$SUU and day=curdate() and kind='stage' and ref_id=$IN")" "1"
+RT=$(curl -s -b "$W/suresh" "$B/admin/map/route"); has "…now numbered in today's route with navigation" "$RT" "Navigate (best route)"; has "…to the chosen site" "$RT" "destination=11.2006%2C77.5005"
+r=$(post "$W/suresh" admin/map/route admin/map/pick -F key=stage:999999 -F on=1); has "…a task not assigned to you cannot be chosen" "$(flash "$W/suresh" admin/map/route)" "not in your list"
+TK=$(curl -s -b "$W/suresh" "$B/admin/track"); has "Check-in tab shows today's visits" "$TK" "Today's visits</b>"; has "…with best-route navigation" "$TK" "Navigate (best route)"
 # 2 h 40 min ago: store (12 min) → survey site (35 min, with a 6-minute traffic halt on the way) → supplier (20 min)
 PTS=$(php -r '$t=time()-9600; $o=[]; $at=function($la,$ln,$m)use(&$t,&$o){for($s=0;$s<=$m*60;$s+=120){$o[]=["lat"=>$la,"lng"=>$ln,"acc"=>10,"t"=>$t];$t+=120;}};
  $go=function($a,$b,$min,$jam=false)use(&$t,&$o){$n=$min*2;for($i=1;$i<=$n;$i++){$t+=30;$f=$i/$n;$o[]=["lat"=>$a[0]+($b[0]-$a[0])*$f,"lng"=>$a[1]+($b[1]-$a[1])*$f,"acc"=>8,"t"=>$t];if($jam&&$i==intdiv($n,2)){for($k=0;$k<6;$k++){$t+=60;$o[]=end($o);$o[count($o)-1]["t"]=$t;}}}};
@@ -1227,6 +1242,8 @@ TD=$(curl -s -b "$A" "$B/admin/track/day?user=$SUU")
 has "day report: leg A → B" "$TD" "A → B"; has "…leg B → C" "$TD" "B → C"; hasnt "…a 6-minute traffic halt is not a stop" "$TD" "C → D"
 has "…start named from the check-in at the store" "$TD" "Main store"; has "…stop named after the survey customer" "$TD" "$SGC"; has "…and the supplier" "$TD" "Kerala Solar Traders pickup"
 has "…how long they stayed" "$TD" "stayed 34 min"
+eq "staying 20 min near the chosen site marks it visited by itself" "$(q "select count(*) from checkins where user_id=$SUU and kind='stage' and ref_id=$IN and note like '%(GPS)'")" "1"
+TM=$(curl -s -b "$A" "$B/admin/track/team"); has "My Team: chosen vs visited" "$TM" "1 chosen"; has "…visited" "$TM" "1 visited</span>"; has "…petrol allowance from the km" "$TM" "Petrol allowance: km ×"
 has "manager's My Team shows the person on route" "$(curl -s -b "$A" "$B/admin/track/team")" "bi-broadcast\"></i> On route"
 eq "…field staff cannot open My Team" "$(code "$W/suresh" admin/track/team)" "403"
 has "end my day" "$(tj end '{}')" '"ok":true'
@@ -1243,6 +1260,10 @@ has "app login: role without map access refused" "$(fa -d '{"email":"store1@e2e.
 FL=$(fa -d '{"email":"suresh@e2e.test","password":"Passw0rd!x","device":"e2e"}' "$B/api/field/login"); FT=$(echo "$FL" | php -r 'echo json_decode(stream_get_contents(STDIN),true)["token"]??"";')
 has "app login gives a token and today's state" "$FL" '"name":"suresh"'
 eq "…no token, no data" "$(curl -s -o /dev/null -w '%{http_code}' "$B/api/field/status")" "401"
+FS=$(fa "$B/api/field/status"); has "app shows today's visits" "$FS" '"tasks":[{'; has "…the chosen one visited by GPS" "$FS" '"auto":true'
+has "app: Go today on a task not yours is refused" "$(fa -d '{"key":"stage:999999","on":true}' "$B/api/field/pick")" "notinyourlist"
+has "app: Not today" "$(fa -d '{"key":"stage:'$IN'","on":false}' "$B/api/field/pick")" '"ok":true'
+IFS='|' read -r a b c d e f <<<"$INS"; mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE project_stages SET status='$a', assigned_to=$b, planned_date=$( [ "$c" = NULL ] && echo NULL || echo "'$c'") WHERE id=$IN; UPDATE projects SET status='$d' WHERE id=$INP; UPDATE customers SET latitude=$e, longitude=$f WHERE id=$INC" 2>/dev/null
 has "app: Start my day" "$(fa -d '{"lat":11.2751,"lng":77.5871,"acc":8}' "$B/api/field/start")" '"on":true'
 has "app: points while the screen is locked" "$(fa -d '{"points":[{"lat":11.29,"lng":77.59,"acc":9,"t":'"$(date +%s)"'}]}' "$B/api/field/points")" '"saved":1'
 has "…shows on the manager's travel dashboard" "$(curl -s -b "$A" "$B/admin/track/team")" "On route"
@@ -1250,7 +1271,7 @@ has "…and on the dashboard" "$(curl -s -b "$A" "$B/admin")" "Field staff trave
 has "app: End my day" "$(fa -d '{}' "$B/api/field/end")" '"on":false'
 has "app: log out" "$(fa -d '{}' "$B/api/field/logout")" '"ok":true'
 eq "…token no longer works" "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $FT" "$B/api/field/status")" "401"
-RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "route marks the visit as checked in" "$RT" "Checked in"; has "…with a Google Maps navigation link" "$RT" "https://www.google.com/maps/dir/?api=1"
+RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "route marks the visit as visited" "$RT" "Visited "
 has "technician's map shows their AMC visit" "$(curl -s -b "$W/service1" "$B/admin/map/data?layers=amc")" "$CUN"
 has "…marketing sees no AMC layer" "$(curl -s -b "$M" "$B/admin/map/data?layers=amc" | tr -d ' \n')" '{"points":[]}'
 eq "marketing sets a lead's location on the map" "$(ajax "$M" admin/map/locate -F kind=lead -F id=$QL -F lat=11.25 -F lng=77.5 | tr -d ' \n' | grep -o '"ok":true')" '"ok":true'

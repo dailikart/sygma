@@ -133,12 +133,38 @@ class FieldApp extends BaseController
         return $this->json(['ok' => true] + $this->state((int) $u->id));
     }
 
+    /** Tick / untick "Go today" on a task: {key: "kind:ref", on: true|false}. */
+    public function pick()
+    {
+        if (! $u = $this->who()) {
+            return $this->denied();
+        }
+        $in = $this->in();
+        [$kind, $ref] = array_pad(explode(':', (string) ($in['key'] ?? '')), 2, 0);
+        if (! isset(\App\Libraries\FieldMap::KINDS[$kind]) || ! FieldTrack::pick((int) $u->id, date('Y-m-d'), $kind, (int) $ref, ! empty($in['on']))) {
+            return $this->json(['ok' => false, 'error' => 'This task is not in your list.'], 422);
+        }
+
+        return $this->json(['ok' => true] + $this->state((int) $u->id));
+    }
+
     /** What the app shows: on / off, km, and today's stops in plain words. */
     private function state(int $uid, bool $stops = true): array
     {
         $day = FieldTrack::today($uid);
         $out = ['on' => $day && $day['status'] === 'on', 'started' => $day ? date('h:i A', strtotime((string) $day['started_at'])) : null,
             'ended' => $day && $day['ended_at'] ? date('h:i A', strtotime((string) $day['ended_at'])) : null, 'km' => $day ? (float) $day['km'] : 0.0];
+        if ($stops) {
+            // Tasks from the office; the chosen ones (Go today) in a short driving order with navigation.
+            $uid   = (int) $uid;
+            $route = FieldTrack::route($uid, date('Y-m-d'));
+            $order = array_flip(array_map(static fn ($v) => $v['key'], $route['stops']));
+            $tasks = FieldTrack::visits($uid, date('Y-m-d'));
+            usort($tasks, static fn ($a, $b) => [$a['visited'] === null ? 0 : 1, $order[$a['key']] ?? 999] <=> [$b['visited'] === null ? 0 : 1, $order[$b['key']] ?? 999]);
+            $out['tasks'] = array_map(static fn ($v) => ['key' => $v['key'], 'what' => $v['what'], 'name' => $v['name'], 'phone' => (string) $v['phone'], 'address' => $v['address'],
+                'nav' => $v['nav'], 'picked' => $v['picked'], 'visited' => $v['visited'], 'auto' => $v['auto']], $tasks);
+            $out['navAll'] = $route['nav'][0] ?? null;
+        }
         if ($stops && $day) {
             $r = FieldTrack::analyse((int) $day['id']);
             $out['km']   = (float) $r['km'];

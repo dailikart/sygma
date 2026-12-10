@@ -82,6 +82,10 @@ class FieldTrack
         if ($lat !== null && $lng !== null && self::validPoint($lat, $lng)) {
             self::save($day, [['lat' => $lat, 'lng' => $lng, 'acc' => $acc, 't' => time()]]);
         }
+        try {
+            self::autoVisit($userId);
+        } catch (Throwable $e) {
+        }
         $km = self::analyse((int) $day['id'], false)['km'];
         db_connect()->table('field_days')->where('id', $day['id'])->update(['status' => 'ended', 'ended_at' => date('Y-m-d H:i:s'), 'km' => $km]);
 
@@ -100,8 +104,13 @@ class FieldTrack
         }
         $n = self::save($day, $points);
         if ($n) {
-            $km = self::analyse((int) $day['id'], false)['km'];
-            db_connect()->table('field_days')->where('id', $day['id'])->update(['km' => $km]);
+            $r = self::analyse((int) $day['id'], false);
+            db_connect()->table('field_days')->where('id', $day['id'])->update(['km' => $r['km']]);
+            try {
+                self::autoVisit($userId, $r);
+            } catch (Throwable $e) {
+                log_message('warning', 'Auto visit: ' . $e->getMessage());
+            }
         }
 
         return $n;
@@ -394,5 +403,163 @@ class FieldTrack
         }
 
         return $out;
+    }
+
+    /**
+     * A person's field tasks for a day, from what the office assigned (site surveys, deliveries, installations,
+     * AMC visits, complaints, lead follow-ups). The person ticks "Go today" on the ones they will do: only those
+     * are in the day's navigation and count as planned. Visited = checked in (by hand or automatically).
+     * Tasks visited today stay in the list even when no longer open (e.g. the stage was completed).
+     *
+     * @return list<array> each with kind, ref, what, name, phone, address, lat, lng, url, nav, picked, visited (time or null), auto
+     */
+    public static function visits(int $userId, string $date): array
+    {
+        $db   = db_connect();
+        $done = [];
+        foreach ($db->table('checkins')->select('kind, ref_id, created_at, note')->where('user_id', $userId)->where('ref_id IS NOT NULL', null, false)
+            ->where('created_at >=', $date . ' 00:00:00')->where('created_at <=', $date . ' 23:59:59')->orderBy('created_at')->get()->getResultArray() as $c) {
+            $done[$c['kind'] . ':' . $c['ref_id']] ??= ['at' => $c['created_at'], 'auto' => str_ends_with((string) $c['note'], '(GPS)')];
+        }
+        $picks = self::picks($userId, $date);
+        $list  = FieldMap::stops($userId, $date);
+        $seen  = [];
+        foreach ($list as $v) {
+            $seen[$v['kind'] . ':' . $v['ref']] = true;
+        }
+        foreach (array_keys($done + $picks) as $k) { // chosen or visited, but no longer open / due that day
+            [$kind, $ref] = explode(':', $k);
+            if (isset($seen[$k]) || $kind === 'place' || $kind === 'customer' || ! isset(FieldMap::KINDS[$kind])) {
+                continue;
+            }
+            if ($site = FieldMap::site($kind, (int) $ref)) {
+                $list[] = ['kind' => $kind, 'ref' => (int) $ref, 'what' => $kind === 'stage' ? (FieldMap::FIELD_STAGES[$site['stage']] ?? 'Project work') : FieldMap::KINDS[$kind],
+                    'name' => (string) $site['name'], 'phone' => null, 'address' => '', 'customer_id' => $site['customer_id'], 'lead_id' => $site['lead_id'],
+                    'lat' => $site['latitude'] !== null ? (float) $site['latitude'] : null, 'lng' => $site['longitude'] !== null ? (float) $site['longitude'] : null, 'url' => ''];
+            }
+        }
+        foreach ($list as &$v) {
+            $k = $v['kind'] . ':' . $v['ref'];
+            $v['key']     = $k;
+            $v['visited'] = isset($done[$k]) ? date('h:i A', strtotime($done[$k]['at'])) : null;
+            $v['auto']    = isset($done[$k]) && $done[$k]['auto'];
+            $v['picked']  = isset($picks[$k]) || isset($done[$k]);
+            $v['nav']     = $v['lat'] !== null ? 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' . $v['lat'] . ',' . $v['lng']
+                : ($v['address'] !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($v['name'] . ', ' . $v['address']) : null);
+        }
+        unset($v);
+
+        return $list;
+    }
+
+    /** Keys ("kind:ref") of the tasks a person chose for a day. */
+    public static function picks(int $userId, string $date): array
+    {
+        try {
+            $rows = db_connect()->table('field_picks')->select('kind, ref_id')->where(['user_id' => $userId, 'day' => $date])->get()->getResultArray();
+        } catch (Throwable $e) { // before the database update
+            return [];
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $out[$r['kind'] . ':' . $r['ref_id']] = true;
+        }
+
+        return $out;
+    }
+
+    /** Tick / untick "Go today" on a task. Only tasks of the person (or already visited) can be chosen. */
+    public static function pick(int $userId, string $date, string $kind, int $ref, bool $on): bool
+    {
+        $db = db_connect();
+        $w  = ['user_id' => $userId, 'day' => $date, 'kind' => $kind, 'ref_id' => $ref];
+        if (! $on) {
+            $db->table('field_picks')->where($w)->delete();
+
+            return true;
+        }
+        foreach (FieldMap::stops($userId, $date) as $s) {
+            if ($s['kind'] === $kind && $s['ref'] === $ref) {
+                $db->table('field_picks')->ignore(true)->insert($w + ['created_at' => date('Y-m-d H:i:s')]);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Today's route: chosen tasks not yet visited, in a short driving order from where the person is
+     * (last GPS point of the day, else the office), with Google Maps links (free, no key).
+     *
+     * @return array{stops: list<array>, nav: list<string>, from: ?array}
+     */
+    public static function route(int $userId, string $date, ?array $from = null): array
+    {
+        if ($from === null && $date === date('Y-m-d') && ($d = self::today($userId)) && $d['last_lat'] !== null && $d['status'] === 'on') {
+            $from = [(float) $d['last_lat'], (float) $d['last_lng']];
+        }
+        $from ??= FieldMap::office();
+        $go = FieldMap::order($from, array_values(array_filter(self::visits($userId, $date), static fn ($v) => $v['picked'] && $v['visited'] === null)));
+
+        return ['stops' => $go, 'nav' => \App\Controllers\Admin\FieldMaps::navLinks($from, $go), 'from' => $from];
+    }
+
+    /**
+     * Marks planned visits as visited by themselves: a stop of the stop time or longer within the check-in
+     * radius of the client's site makes a check-in ("… (GPS)"), so the visit shows as done everywhere.
+     * Returns how many were marked.
+     */
+    public static function autoVisit(int $userId, ?array $r = null): int
+    {
+        $day = self::today($userId);
+        if (! $day) {
+            return 0;
+        }
+        $r    ??= self::analyse((int) $day['id'], false);
+        $radius = (int) setting('Solar.checkinRadiusM') ?: 300;
+        $min    = self::stopMinutes();
+        $stops  = array_values(array_filter($r['stops'], static fn ($s) => $s['kind'] !== 'start' && $s['minutes'] >= $min));
+        if (! $stops) {
+            return 0;
+        }
+        $n = 0;
+        foreach (self::visits($userId, $day['day']) as $v) {
+            if ($v['visited'] !== null || $v['lat'] === null) {
+                continue;
+            }
+            foreach ($stops as $s) {
+                $d = FieldMap::metres($s['lat'], $s['lng'], $v['lat'], $v['lng']);
+                if ($d <= $radius) {
+                    try {
+                        FieldMap::checkin($userId, $v['kind'], $v['ref'], $s['lat'], $s['lng'], null, 'Visited, stayed ' . $s['minutes'] . ' min (GPS)');
+                        // the check-in time is when they arrived, not now
+                        $db = db_connect();
+                        $db->table('checkins')->where('id', $db->insertID())->update(['created_at' => date('Y-m-d H:i:s', (int) $s['arrive'])]);
+                        $n++;
+                    } catch (Throwable $e) {
+                        log_message('warning', 'Auto visit failed: ' . $e->getMessage());
+                    }
+                    break;
+                }
+            }
+        }
+
+        return $n;
+    }
+
+    /**
+     * Chosen / visited / not yet for a person's day. Tasks not chosen are not counted as missed:
+     * the person decided to do them another day.
+     */
+    public static function visitSummary(int $userId, string $date): array
+    {
+        $v      = self::visits($userId, $date);
+        $chosen = array_values(array_filter($v, static fn ($x) => $x['picked']));
+        $left   = array_values(array_filter($chosen, static fn ($x) => $x['visited'] === null));
+
+        return ['tasks' => count($v), 'chosen' => count($chosen), 'visited' => count($chosen) - count($left), 'left' => $left,
+            'done' => array_values(array_filter($chosen, static fn ($x) => $x['visited'] !== null))];
     }
 }

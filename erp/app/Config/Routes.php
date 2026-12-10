@@ -77,6 +77,7 @@ $routes->get('api/field/status', 'FieldApp::status');
 $routes->post('api/field/start', 'FieldApp::start');
 $routes->post('api/field/points', 'FieldApp::points');
 $routes->post('api/field/end', 'FieldApp::end');
+$routes->post('api/field/pick', 'FieldApp::pick');
 $routes->get('field-app', 'AppManifest::fieldApp');
 $routes->get('field-app/download', 'AppManifest::fieldAppDownload');
 $routes->get('app-icon/(:segment)', 'AppManifest::icon/$1');
@@ -279,6 +280,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('map/missing', 'FieldMaps::missing');
     $routes->post('map/locate', 'FieldMaps::locate');
     $routes->get('map/route', 'FieldMaps::route');
+    $routes->post('map/pick', 'FieldMaps::pick');
     $routes->get('checkins', 'FieldMaps::checkins');
     $routes->post('checkins', 'FieldMaps::checkin');
     $routes->post('checkins/(:num)/undo', 'FieldMaps::undo/$1');

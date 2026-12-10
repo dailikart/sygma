@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\UploadLimits;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\RequestInterface;
@@ -77,17 +78,21 @@ abstract class AdminController extends BaseController
     protected function storeUpload(string $field, string $folder): ?string
     {
         $file = $this->request->getFile($field);
+        if ($error = UploadLimits::error($file, $file?->getClientName() ?: 'File')) {
+            throw new \RuntimeException($error);
+        }
         if ($file === null || ! $file->isValid() || $file->hasMoved()) {
             return null;
         }
-        $allowed = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'heic'];
-        if (! in_array(strtolower($file->getExtension() ?: $file->guessExtension()), $allowed, true)) {
+        // Use the file name's extension: detecting by content returned nothing for
+        // iPhone HEIC photos, so they were rejected as "not an image".
+        if (! in_array(UploadLimits::extension($file), UploadLimits::DOC_EXTENSIONS, true)) {
             throw new \RuntimeException('Only images (JPG, PNG, WEBP, HEIC) and PDF files can be uploaded.');
         }
         if ($file->getSizeByUnit('mb') > 10) {
             throw new \RuntimeException('File is larger than 10 MB.');
         }
-        $name = $file->getRandomName();
+        $name = bin2hex(random_bytes(10)) . '_' . time() . '.' . UploadLimits::extension($file);
         $file->move(upload_path() . $folder, $name);
 
         return $folder . '/' . $name;

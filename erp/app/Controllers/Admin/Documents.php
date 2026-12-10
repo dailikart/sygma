@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Admin;
 
+use App\Libraries\UploadLimits;
 use App\Libraries\Workflow;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
@@ -26,29 +27,38 @@ class Documents extends AdminController
         $typeIds = [];
         $types   = array_column($db->table('document_types')->get()->getResultArray(), 'name', 'id');
         foreach ((array) ($this->request->getFiles()['type_files'] ?? []) as $typeId => $file) {
-            if ($file && $file->isValid() && isset($types[$typeId])) {
+            if ($file && $file->getError() !== UPLOAD_ERR_NO_FILE && isset($types[$typeId])) {
                 $files[]           = $file;
                 $titles[]          = $types[$typeId];
                 $typeIds[count($files) - 1] = (int) $typeId;
             }
         }
 
-        $saved = 0;
+        // Check every chosen file first, so one bad file does not leave half the batch saved.
+        $ready = [];
         foreach ($files as $i => $file) {
             $title = trim((string) ($titles[$i] ?? ''));
+            if ($error = UploadLimits::error($file, $title ?: ($file?->getClientName() ?: 'File'))) {
+                return $this->back($error);
+            }
             if (! $file || ! $file->isValid() || $file->hasMoved()) {
                 continue;
             }
             if ($title === '') {
                 return $this->back('Give every document a title.');
             }
-            $ext = strtolower($file->getClientExtension() ?: $file->guessExtension());
-            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'heic', 'pdf'], true)) {
+            $ext = UploadLimits::extension($file);
+            if (! in_array($ext, UploadLimits::DOC_EXTENSIONS, true)) {
                 return $this->back('"' . $title . '": only images and PDF files are allowed.');
             }
             if ($file->getSizeByUnit('mb') > 10) {
                 return $this->back('"' . $title . '" is larger than 10 MB.');
             }
+            $ready[$i] = [$file, $title, $ext];
+        }
+
+        $saved = 0;
+        foreach ($ready as $i => [$file, $title, $ext]) {
             // Stored under the title, e.g. customers/12/Aadhaar-card-1699999999.pdf
             $slug = trim(preg_replace('/[^A-Za-z0-9]+/', '-', $title), '-') ?: 'document';
             $name = $slug . '-' . time() . $i . '.' . $ext;

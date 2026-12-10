@@ -1033,6 +1033,7 @@ function pickSetup() {
 function switchView(v) {
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     $('plan').hidden = v !== 'plan'; $('view3d').hidden = v !== '3d';
+    if ($('viewStreet')) { $('viewStreet').hidden = v !== 'street'; if (v === 'street') showStreet(); }
     if ($('zoomBar')) $('zoomBar').hidden = v !== 'plan';
     if ($('drawBar')) $('drawBar').hidden = v !== 'plan' || S.mode !== 'draw';
     $('houseBar') && $('houseBar').classList.toggle('d-none', v !== '3d');
@@ -1315,6 +1316,40 @@ let gmap = null;
         orig(...a);
     };
 })();
+// Street View inside the designer (Google Maps JavaScript, billed per view on the company's key; loads only when the tab is opened)
+let pano = null, panoAt = '';
+const streetLink = (la, ln) => 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + la + ',' + ln;
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function streetMsg(html) { const m = $('streetMsg'); m.hidden = !html; m.innerHTML = html || ''; }
+async function showStreet() {
+    const la = parseFloat($('dLat').value), ln = parseFloat($('dLng').value);
+    if (!Number.isFinite(la) || !Number.isFinite(ln)) { streetMsg('Set the site location first (latitude and longitude, or the map button).'); return; }
+    const free = `<a class="btn btn-sm btn-outline-primary mt-2" target="_blank" rel="noopener" href="${streetLink(la, ln)}"><i class="bi bi-box-arrow-up-right"></i> Open in Google Maps</a>`;
+    if (!KEY) { streetMsg('Street View inside the app needs a Google Maps key in Settings.<br>' + free); return; }
+    const at = la.toFixed(6) + ',' + ln.toFixed(6);
+    if (pano && panoAt === at) return;
+    streetMsg('Loading Street View…');
+    try {
+        const maps = await loadMaps();
+        const { StreetViewService, StreetViewPanorama, StreetViewSource } = await maps.importLibrary('streetView');
+        const site = { lat: la, lng: ln };
+        const r = await new StreetViewService().getPanorama({ location: site, radius: 150, preference: 'nearest', sources: [StreetViewSource.OUTDOOR] }).catch(() => null);
+        if (!r || !r.data || !r.data.location) { streetMsg('Google has no Street View within 150 m of this site.<br>' + free); return; }
+        const p = r.data.location.latLng, pl = p.lat(), pn = p.lng();
+        // look from the road towards the house
+        const y = Math.sin((ln - pn) * D2R) * Math.cos(la * D2R), x = Math.cos(pl * D2R) * Math.sin(la * D2R) - Math.sin(pl * D2R) * Math.cos(la * D2R) * Math.cos((ln - pn) * D2R);
+        const heading = (Math.atan2(y, x) * R2D + 360) % 360;
+        const opts = { pano: r.data.location.pano, pov: { heading, pitch: 8 }, zoom: 0, addressControl: true, fullscreenControl: true, motionTracking: false };
+        if (!pano) pano = new StreetViewPanorama($('streetPano'), opts); else { pano.setPano(opts.pano); pano.setPov(opts.pov); }
+        panoAt = at; streetMsg('');
+    } catch (e) { streetMsg('Street View could not load: ' + esc(e.message || String(e)) + '<br>' + free); }
+}
+// Street View at the site: a plain Google Maps link (no key, no charge), opens in a new tab
+$('btnStreet') && $('btnStreet').addEventListener('click', () => {
+    const la = parseFloat($('dLat').value), ln = parseFloat($('dLng').value);
+    if (!Number.isFinite(la) || !Number.isFinite(ln)) { alert('Set the site location first (latitude and longitude).'); return; }
+    window.open(streetLink(la, ln), '_blank', 'noopener');
+});
 $('btnMap').addEventListener('click', async () => {
     if (!KEY) return needKey();
     const modal = window.bootstrap.Modal.getOrCreateInstance($('mapModal'));

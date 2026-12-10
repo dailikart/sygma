@@ -1208,6 +1208,32 @@ has "…and the reason is shown" "$(flash "$A" admin/checkins)" "already approve
 TV=$(curl -s -b "$A" "$B/admin/travel?user=$SUU&from=$(date -d '-2 days' +%F)&to=$(date -d '+1 day' +%F)"); has "travel day shows the survey and the store" "$TV" "Main store"
 r=$(post "$A" admin/places admin/places/$PL/delete); eq "a place with check-ins is hidden, not deleted" "$(q "select active from field_places where id=$PL")" "0"
 has "phones get the app tab bar" "$(curl -s -b "$W/suresh" "$B/admin")" 'class="app-tabbar'
+# Automatic travel tracking: Start my day → GPS points → stops, legs with km and names → End my day
+HM=$(curl -s -b "$W/suresh" "$B/admin"); has "field staff tabs: Home, My Tasks, Check-in, Menu" "$(echo "$HM" | grep -o '<span>[A-Za-z -]*</span>' | tr -d '\n')" "<span>Home</span><span>My Tasks</span><span>Check-in</span><span>Menu</span>"
+has "manager tabs: Home, My Team, Check-in, Menu" "$(curl -s -b "$A" "$B/admin" | grep -o '<span>[A-Za-z -]*</span>' | tr -d '\n')" "<span>Home</span><span>My Team</span><span>Check-in</span><span>Menu</span>"
+has "Check-in tab offers Start my day" "$(curl -s -b "$W/suresh" "$B/admin/track")" "data-track-start"
+SCT=$(echo "$HM" | grep -o 'data-csrf="[^"]*"' | sed 's/.*="//;s/"//')
+tj() { curl -s -b "$W/suresh" -c "$W/suresh" -H "X-CSRF-TOKEN: $SCT" -H 'Content-Type: application/json' -H 'X-Requested-With: XMLHttpRequest' --data "$2" "$B/admin/track/$1" | tr -d ' \n'; }
+has "start my day without GPS is refused" "$(tj start '{}')" "NoGPSlocation"
+has "start my day" "$(tj start '{"lat":11.2751,"lng":77.5871,"acc":10}')" '"ok":true'
+has "…pages now record the route" "$(curl -s -b "$W/suresh" "$B/admin/tasks")" 'data-track="on"'
+mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "DELETE FROM gps_points WHERE day_id IN (SELECT id FROM field_days WHERE user_id=$SUU)" 2>/dev/null
+# 2 h 40 min ago: store (12 min) → survey site (35 min, with a 6-minute traffic halt on the way) → supplier (20 min)
+PTS=$(php -r '$t=time()-9600; $o=[]; $at=function($la,$ln,$m)use(&$t,&$o){for($s=0;$s<=$m*60;$s+=120){$o[]=["lat"=>$la,"lng"=>$ln,"acc"=>10,"t"=>$t];$t+=120;}};
+ $go=function($a,$b,$min,$jam=false)use(&$t,&$o){$n=$min*2;for($i=1;$i<=$n;$i++){$t+=30;$f=$i/$n;$o[]=["lat"=>$a[0]+($b[0]-$a[0])*$f,"lng"=>$a[1]+($b[1]-$a[1])*$f,"acc"=>8,"t"=>$t];if($jam&&$i==intdiv($n,2)){for($k=0;$k<6;$k++){$t+=60;$o[]=end($o);$o[count($o)-1]["t"]=$t;}}}};
+ $S=[11.2751,77.5871];$V=[11.30,77.60];$K=[11.2,77.5]; $at($S[0],$S[1],12); $go($S,$V,10,true); $at($V[0],$V[1],35); $go($V,$K,25); $at($K[0],$K[1],20); echo json_encode(["points"=>$o]);')
+has "phone sends its route" "$(tj points "$PTS")" '"on":true'
+TD=$(curl -s -b "$A" "$B/admin/track/day?user=$SUU")
+has "day report: leg A → B" "$TD" "A → B"; has "…leg B → C" "$TD" "B → C"; hasnt "…a 6-minute traffic halt is not a stop" "$TD" "C → D"
+has "…start named from the check-in at the store" "$TD" "Main store"; has "…stop named after the survey customer" "$TD" "$SGC"; has "…and the supplier" "$TD" "Kerala Solar Traders pickup"
+has "…how long they stayed" "$TD" "stayed 34 min"
+has "manager's My Team shows the person on route" "$(curl -s -b "$A" "$B/admin/track/team")" "On route since"
+eq "…field staff cannot open My Team" "$(code "$W/suresh" admin/track/team)" "403"
+has "end my day" "$(tj end '{}')" '"ok":true'
+eq "…day km = the driven track (≈18.6 km)" "$(q "select (km between 17.5 and 20)+0 from field_days where user_id=$SUU and day=curdate()")" "1"
+has "…no more points after the day ends" "$(tj points '{"points":[{"lat":11.3,"lng":77.6,"t":'"$(date +%s)"'}]}')" '"saved":0'
+hasnt "…pages stop recording" "$(curl -s -b "$W/suresh" "$B/admin/tasks")" 'data-track="on"'
+has "travel allowance uses the tracked km" "$(curl -s -b "$A" "$B/admin/travel?user=$SUU")" "GPS-tracked route"
 RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "route marks the visit as checked in" "$RT" "Checked in"; has "…with a Google Maps navigation link" "$RT" "https://www.google.com/maps/dir/?api=1"
 has "technician's map shows their AMC visit" "$(curl -s -b "$W/service1" "$B/admin/map/data?layers=amc")" "$CUN"
 has "…marketing sees no AMC layer" "$(curl -s -b "$M" "$B/admin/map/data?layers=amc" | tr -d ' \n')" '{"points":[]}'

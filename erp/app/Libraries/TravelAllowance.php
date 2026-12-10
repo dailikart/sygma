@@ -6,6 +6,7 @@ namespace App\Libraries;
  * Travel (petrol) allowance from GPS check-ins.
  *
  * Each day of a person: office → check-in 1 → check-in 2 → … → office (the return only when it is switched on).
+ * Days tracked with "Start my day" use the km actually driven (GPS track) instead.
  * Straight-line distance between the points × the road factor (roads are longer than a straight line, 1.3 by
  * default) gives the km; km × the person's rate per km gives the amount.
  */
@@ -69,7 +70,22 @@ class TravelAllowance
             }
             $out[$d] = ['visits' => count($list), 'first' => substr($list[0]['created_at'], 11, 5), 'last' => substr(end($list)['created_at'], 11, 5),
                 'km' => round($m * $cfg['factor'] / 1000, 1), 'back_km' => round($back * $cfg['factor'] / 1000, 1), 'stops' => $stops,
-                'away' => count(array_filter($stops, static fn ($x) => $x['away'] !== null))];
+                'away' => count(array_filter($stops, static fn ($x) => $x['away'] !== null)), 'tracked' => false];
+        }
+        // Days with automatic tracking (Start my day): the km actually driven replaces the check-in estimate.
+        try {
+            foreach (FieldTrack::kmByDay($userId, $from, $to) as $d => $km) {
+                if ($km <= 0) {
+                    continue;
+                }
+                $out[$d] ??= ['visits' => 0, 'first' => '', 'last' => '', 'back_km' => 0, 'stops' => [], 'away' => 0];
+                $out[$d]['km']      = round($km, 1);
+                $out[$d]['back_km'] = 0;
+                $out[$d]['tracked'] = true;
+            }
+            ksort($out);
+        } catch (\Throwable $e) {
+            // tracking tables not there yet (database update pending)
         }
 
         return $out;
@@ -85,6 +101,13 @@ class TravelAllowance
             $b->where('user_id', $userId);
         }
         $ids = array_map('intval', array_column($b->get()->getResultArray(), 'user_id'));
+        if ($db->tableExists('field_days')) {
+            $t = $db->table('field_days')->distinct()->select('user_id')->where('day >=', $from)->where('day <=', $to)->where('km >', 0);
+            if ($userId) {
+                $t->where('user_id', $userId);
+            }
+            $ids = array_merge($ids, array_map('intval', array_column($t->get()->getResultArray(), 'user_id')));
+        }
         foreach (self::claims($from, $to, $userId) as $c) {
             $ids[] = (int) $c['user_id'];
         }

@@ -12,6 +12,9 @@ $menu = [
         ['Chat Inbox', 'admin/whatsapp', ['leads.view']],
     ]],
     ['Map & Routes', null, 'bi-geo-alt', ['map.view', 'map.all'], [
+        ['Check-in / My Day', 'admin/track', ['map.view', 'map.all']],
+        ['My Team (travel today)', 'admin/track/team', ['map.all']],
+        ['Travel Report', 'admin/track/day', ['map.view', 'map.all']],
         ['Map', 'admin/map', ['map.view', 'map.all']],
         ['Day Route', 'admin/map/route', ['map.view', 'map.all']],
         ['Check-ins', 'admin/checkins', ['map.view', 'map.all']],
@@ -122,7 +125,7 @@ $showLocked = \App\Libraries\Saas::enabled() && can('settings.manage');
 $lockedKey  = static fn (?string $url): ?string => $showLocked && $url !== null ? \App\Libraries\Features::blockedKey($url) : null;
 $lockLink   = static fn (string $key): string => site_url('admin/plan?f=' . rawurlencode($key));
 $current = trim(uri_string(), '/');
-$isActive = static fn (string $url) => $current === $url || ($url !== 'admin' && str_starts_with($current . '/', $url . '/'));
+$isActive = static fn (string $url) => $current === $url || ($url !== 'admin' && $url !== 'admin/track' && str_starts_with($current . '/', $url . '/'));
 ?>
 <ul class="nav flex-column sidebar-nav">
 <?php foreach ($menu as $i => $m): ?>

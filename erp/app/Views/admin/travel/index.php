@@ -68,10 +68,16 @@ $off   = $cfg['office'];
     <tr>
         <td class="text-nowrap"><?= date('D, d M', strtotime($d)) ?></td>
         <td class="text-end"><?= $x['visits'] ?></td>
-        <td class="text-nowrap"><?= date('h:i A', strtotime($x['first'])) ?> – <?= date('h:i A', strtotime($x['last'])) ?></td>
+        <td class="text-nowrap"><?= $x['first'] !== '' ? date('h:i A', strtotime($x['first'])) . ' – ' . date('h:i A', strtotime($x['last'])) : '' ?></td>
+        <?php if (! empty($x['tracked'])): ?>
+        <td class="small"><a href="<?= site_url('admin/track/day?' . http_build_query(['user' => $user, 'date' => $d])) ?>"><i class="bi bi-geo-alt"></i> GPS-tracked route (km actually driven)</a></td>
+        <td class="text-end fw-semibold"><?= number_format($x['km'], 1) ?></td>
+        <td></td>
+        <?php else: ?>
         <td class="small"><?= $off ? 'Office' : '' ?><?php foreach ($x['stops'] as $i => $s): ?><?= $off || $i ? ' → ' : '' ?><span title="<?= esc($kinds[$s['kind']] ?? $s['kind']) ?> at <?= date('h:i A', strtotime($s['time'])) ?>"><?= esc($s['name'] ?: ($kinds[$s['kind']] ?? $s['kind'])) ?></span><?= $s['away'] !== null ? ' <span class="badge text-bg-danger">away ' . \App\Controllers\Admin\FieldMaps::dist($s['away']) . '</span>' : '' ?><?= $off || $i ? ' <span class="text-muted">(' . $s['leg_km'] . ' km)</span>' : '' ?><?php endforeach ?><?= $off && $cfg['return'] ? ' → Office <span class="text-muted">(' . $x['back_km'] . ' km)</span>' : '' ?></td>
         <td class="text-end fw-semibold"><?= number_format($x['km'], 1) ?></td>
         <td class="text-nowrap"><a href="<?= esc($nav) ?>" target="_blank" class="small"><i class="bi bi-map"></i> Map</a></td>
+        <?php endif ?>
     </tr>
     <?php endforeach ?>
     <?php if (! $detail): ?><tr><td colspan="6" class="text-muted text-center py-3">No check-ins in this period.</td></tr><?php endif ?>

@@ -44,7 +44,7 @@ class Manual extends AdminController
         'tally'           => ['Tally export', 'bi-arrow-left-right', 'Accounts', 'Accounts', ['admin/tally']],
         'administration'  => ['Users, roles & settings', 'bi-shield-lock', 'Administration', 'Super Admin', ['admin/users', 'admin/roles', 'admin/settings', 'admin/user-log', 'admin/document-types', 'admin/whatsapp-templates', 'admin/message-log', 'admin/maintenance']],
         'whatsapp-inbox'  => ['Chat inbox: WhatsApp, Messenger, Instagram', 'bi-whatsapp', 'Sales', 'Marketing / Sales, Super Admin', ['admin/whatsapp']],
-        'map-routes'      => ['Map, day route, GPS check-in & travel allowance', 'bi-geo-alt', 'Service', 'Marketing, Service, Installers, Admin', ['admin/map', 'admin/checkins', 'admin/travel']],
+        'map-routes'      => ['Map, day route, GPS check-in & travel allowance', 'bi-geo-alt', 'Service', 'Marketing, Service, Installers, Admin', ['admin/map', 'admin/checkins', 'admin/travel', 'admin/track']],
         'email-whatsapp'  => ['Email & WhatsApp setup', 'bi-envelope-at', 'Administration', 'Super Admin', []],
         'troubleshooting' => ['Problems & solutions', 'bi-life-preserver', 'Help', 'Everyone', []],
     ];

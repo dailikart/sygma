@@ -276,6 +276,13 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('places', 'Places::index');
     $routes->post('places', 'Places::save');
     $routes->post('places/(:num)/delete', 'Places::delete/$1');
+    $routes->get('track', 'Track::index');
+    $routes->post('track/start', 'Track::start');
+    $routes->post('track/points', 'Track::points');
+    $routes->post('track/end', 'Track::end');
+    $routes->get('track/team', 'Track::team');
+    $routes->get('track/day', 'Track::day');
+    $routes->post('track/settings', 'Track::settings');
     $routes->get('travel', 'Travel::index');
     $routes->post('travel/approve', 'Travel::approve');
     $routes->post('travel/rates', 'Travel::rates');

@@ -147,3 +147,4 @@ a.stage-step { cursor: pointer; }
     .sidebar.offcanvas-lg { --bs-offcanvas-width: 84vw; }
     .sidebar-nav .nav-link { padding: .7rem 1.25rem; }
 }
+.trk-chip { border: 2px solid #fff; display: inline-flex; align-items: center; gap: 4px; }

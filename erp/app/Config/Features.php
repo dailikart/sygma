@@ -178,7 +178,7 @@ class Features extends BaseConfig
             'title'       => 'Map & routes',
             'description' => 'Leads, projects and service jobs on a map, day route for field staff, GPS check-in at visits, travel (petrol) allowance from check-ins.',
             'permissions' => ['map'],
-            'routes'      => ['admin/map', 'admin/checkins', 'admin/travel', 'admin/places'],
+            'routes'      => ['admin/map', 'admin/checkins', 'admin/travel', 'admin/places', 'admin/track'],
             'settings'    => ['Map & routes'],
         ],
     ];

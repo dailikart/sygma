@@ -40,7 +40,7 @@ const S = {
     mode: 'select',
     drawPts: [],
     dirty: false,
-    house: Object.assign({ on: true, wall: null, face: null, load: 1, flow: true, labels: true, zone: false }, saved.house || {}),
+    house: Object.assign({ on: true, wall: null, face: null, realLook: false, wallPhotos: {}, load: 1, flow: true, labels: true, zone: false }, saved.house || {}),
 };
 let nextObsId = S.obs.reduce((m, o) => Math.max(m, o.id || 0), 0) + 1;
 
@@ -783,12 +783,13 @@ function build3d() {
     });
     // the whole house: equipment, cables, earthing, lightning arrester, EB pole
     if (S.house.on && activePanels().length) {
-        R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain, real: !!tex, face: S.house.face });
+        R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain, real: !!tex || S.house.realLook, bare: !!S.house.realLook, face: S.house.face });
         model.add(R.house.group);
         R.house.labels.forEach((l) => { l.visible = S.house.labels; });
         R.house.zone.visible = S.house.zone && !R.plain;
         if (!R.plain) makeDots();
     }
+    if (S.house.realLook) addWallPhotos(model, ccw, H + par);
     // camera target / framing
     const c = centroid(pts), ext = Math.max(...pts.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1]))) + 4;
     R.target.copy(v3(c[0], c[1], H));
@@ -995,6 +996,72 @@ function tick(now) {
     render3d();
     requestAnimationFrame(tick);
 }
+// ------------------------------------------------------------------ real look: the owner's own photos on the walls
+const COMPASS = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
+/** Walls of the outline with the way each one faces (key = facing rounded to 45°). */
+function wallList(ccw = ccwPts()) {
+    const out = [];
+    ccw.forEach((q, i) => {
+        const r = ccw[(i + 1) % ccw.length], dx = r[0] - q[0], dy = r[1] - q[1], len = Math.hypot(dx, dy);
+        if (len < 1) return;
+        const az = (Math.atan2(dy / len, -dx / len) * R2D + 360) % 360, key = Math.round(az / 45) % 8 * 45;
+        out.push({ i, q, r, len, az, key, name: COMPASS[key / 45] });
+    });
+    return out;
+}
+function ccwPts() { const p = S.roof.pts.slice(); return polyArea(p) < 0 ? p.reverse() : p; }
+const wallTex = new Map();
+function photoTexture(ph, onLoad) {
+    if (wallTex.has(ph.id)) return wallTex.get(ph.id);
+    const t = new THREE.TextureLoader().load(ph.url, () => { t.userData.ok = true; onLoad(); });
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; wallTex.set(ph.id, t);
+    return t;
+}
+function addWallPhotos(model, ccw, height) {
+    const used = new Set();
+    wallList(ccw).sort((a, b) => b.len - a.len).forEach((w) => {
+        const id = S.house.wallPhotos[w.key], ph = id && S.photos.find((p) => p.id === +id);
+        if (!ph || used.has(w.key)) return; used.add(w.key);   // the longest wall on that side gets the photo
+        const tex = photoTexture(ph, () => { if (R) { build3d(); } });
+        if (!tex.userData.ok) return;
+        const t = tex.clone(); t.needsUpdate = true;
+        const img = tex.image, a = img.width / img.height, A = w.len / height;   // fill the wall, crop the rest (centre)
+        if (a > A) { t.repeat.set(A / a, 1); t.offset.set((1 - A / a) / 2, 0); } else { t.repeat.set(1, a / A); t.offset.set(0, (1 - a / A) / 2); }
+        const mat = new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); mat.userData.own = true;   // the photo has its own light and shade
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w.len, height), mat);
+        const nx = (w.r[1] - w.q[1]) / w.len, ny = -(w.r[0] - w.q[0]) / w.len;
+        m.position.copy(v3((w.q[0] + w.r[0]) / 2 + nx * 0.03, (w.q[1] + w.r[1]) / 2 + ny * 0.03, height / 2));
+        m.lookAt(m.position.clone().add(v3(nx, ny, 0)));
+        m.receiveShadow = true; model.add(m);
+    });
+}
+function renderWallPhotos() {
+    const box = $('wallPhotos'); if (!box) return;
+    box.hidden = !S.house.realLook || $('view3d').hidden;
+    if (box.hidden) return;
+    const seen = new Set(), rows = wallList().sort((a, b) => b.len - a.len).filter((w) => !seen.has(w.key) && seen.add(w.key)).sort((a, b) => a.key - b.key);
+    box.innerHTML = '<div class="fw-semibold mb-1"><i class="bi bi-camera"></i> Photos on the walls</div>' + rows.map((w) => {
+        const ph = S.photos.find((p) => p.id === +S.house.wallPhotos[w.key]);
+        return `<div class="d-flex align-items-center gap-2 mb-1"><span style="min-width:150px">${w.name} wall · ${w.len.toFixed(1)} m</span>` +
+            (ph ? `<img src="${ph.url}" alt="" style="height:30px;width:44px;object-fit:cover;border-radius:3px">` : '') +
+            (INIT.canEdit ? `<label class="btn btn-sm btn-outline-primary py-0 mb-0"><i class="bi bi-camera"></i> ${ph ? 'Change' : 'Take / upload'}<input type="file" accept="image/*" capture="environment" hidden data-wall="${w.key}"></label>` +
+            (ph ? `<button type="button" class="btn btn-sm btn-outline-secondary py-0" data-wall-off="${w.key}" title="Take the photo off this wall">×</button>` : '') : '') + '</div>';
+    }).join('') + '<div class="text-muted">Stand back and take the whole wall, straight on, ground to the top of the parapet. The photo fills the wall; edges beyond the wall are cut off.</div>';
+}
+function wallPhotoControls() {
+    const box = $('wallPhotos'); if (!box) return;
+    box.addEventListener('change', async (e) => {
+        const inp = e.target.closest('[data-wall]'); if (!inp || !inp.files[0]) return;
+        const key = +inp.dataset.wall, file = inp.files[0]; inp.value = '';
+        hint('Uploading the wall photo…');
+        try { const ph = await upload(file, 'site'); S.photos.push(ph); S.house.wallPhotos[key] = ph.id; S.dirty = true; renderPhotos(); renderWallPhotos(); build3d(); hint(''); }
+        catch (err) { hint(''); alert(err.message); }
+    });
+    box.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-wall-off]'); if (!b) return;
+        delete S.house.wallPhotos[+b.dataset.wallOff]; S.dirty = true; renderWallPhotos(); build3d();
+    });
+}
 function startLoop() { if (R && !R.looping && R.house && (S.house.flow || R.controls.autoRotate) && !R.box.hidden) { R.looping = true; requestAnimationFrame(tick); } }
 function houseControls() {
     const sync = () => {
@@ -1002,6 +1069,8 @@ function houseControls() {
     };
     const bind = (id, key, fn) => { const e = $(id); if (!e) return; e.checked = !!S.house[key]; e.addEventListener('change', () => { S.house[key] = e.checked; S.dirty = true; fn(); sync(); }); };
     bind('houseOn', 'on', () => { R.aimHouse = S.house.on; build3d(); flowInfo(); startLoop(); if (!S.house.on) showCard(null); });
+    bind('realOn', 'realLook', () => { S.house.wallPhotos = S.house.wallPhotos || {}; renderWallPhotos(); build3d(); startLoop(); });
+    wallPhotoControls(); renderWallPhotos();
     bind('flowOn', 'flow', () => { R.dots.forEach((d) => { d.m.visible = false; }); render3d(); startLoop(); });
     bind('labelsOn', 'labels', () => { if (R.house) R.house.labels.forEach((l) => { l.visible = S.house.labels; }); render3d(); });
     bind('zoneOn', 'zone', () => { if (R.house) R.house.zone.visible = S.house.zone; render3d(); });
@@ -1037,6 +1106,7 @@ function switchView(v) {
     if ($('zoomBar')) $('zoomBar').hidden = v !== 'plan';
     if ($('drawBar')) $('drawBar').hidden = v !== 'plan' || S.mode !== 'draw';
     $('houseBar') && $('houseBar').classList.toggle('d-none', v !== '3d');
+    if ($('wallPhotos')) { if (v === '3d') renderWallPhotos(); else $('wallPhotos').hidden = true; }
     if (v === '3d') { init3d(); build3d(); resize3d(); startLoop(); }
 }
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));

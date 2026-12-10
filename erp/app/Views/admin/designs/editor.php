@@ -176,6 +176,7 @@ $init = [
                 <div class="form-check form-switch small ms-2 mb-0" id="heatWrap"><input class="form-check-input" type="checkbox" id="heatOn"><label class="form-check-label" for="heatOn">Shading colours</label></div>
                 <div id="houseBar" class="d-none d-flex flex-wrap align-items-center gap-2 small">
                     <div class="form-check form-switch mb-0" title="The whole house: inverter, DCDB, ACDB, net meter, cables, earthing, lightning arrester"><input class="form-check-input" type="checkbox" id="houseOn"><label class="form-check-label" for="houseOn">House &amp; equipment</label></div>
+                    <div class="form-check form-switch mb-0" title="Plain walls with your own photos on them, the real satellite photo on the roof and ground"><input class="form-check-input" type="checkbox" id="realOn"><label class="form-check-label" for="realOn">Real look</label></div>
                     <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="flowOn"><label class="form-check-label" for="flowOn">Power flow</label></div>
                     <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="labelsOn"><label class="form-check-label" for="labelsOn">Labels</label></div>
                     <div class="form-check form-switch mb-0" title="Area protected by the lightning arrester"><input class="form-check-input" type="checkbox" id="zoneOn"><label class="form-check-label" for="zoneOn">LA zone</label></div>
@@ -202,6 +203,7 @@ $init = [
                 <div id="view3d" class="rd-3d" hidden></div>
                 <div id="viewStreet" class="rd-3d" hidden><div id="streetPano" class="w-100 h-100"></div><div id="streetMsg" class="position-absolute top-50 start-50 translate-middle text-center small bg-white rounded p-3 shadow-sm" style="max-width:340px" hidden></div></div>
             </div>
+            <div class="card-footer bg-light py-2 small" id="wallPhotos" hidden></div>
             <div class="card-footer bg-white py-2" id="sunBar">
                 <div class="d-flex flex-wrap align-items-center gap-2 small">
                     <i class="bi bi-sun text-warning"></i>

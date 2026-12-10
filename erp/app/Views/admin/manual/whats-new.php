@@ -1,5 +1,10 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-camera"></i> 3D "Real look" with your own photos of the house</h4>
+<ul>
+    <li>3D view → <strong>Real look</strong>: the drawn doors, windows, balcony and garden go away; the walls are plain and you put a real photo on each wall. Under the 3D view, each wall (North, East…) has <span class="btnname">Take / upload</span>: on the phone it opens the camera. The panels, inverter, cables and earthing still show on top, so the customer sees the solar system on their own house. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-person-walking"></i> Street View of the site</h4>
 <ul>
     <li>3D designer: the <span class="btnname">Street</span> tab (next to Plan and 3D view) shows Google Street View of the site inside the app, looking from the nearest road towards the house. It uses the company's Google Maps key and Google bills each view (Dynamic Street View), so it loads only when the tab is opened.</li>

@@ -171,6 +171,7 @@ $init = [
                 <ul class="nav nav-pills nav-sm">
                     <li class="nav-item"><button class="nav-link py-1 active" type="button" data-view="plan"><i class="bi bi-grid"></i> Plan</button></li>
                     <li class="nav-item"><button class="nav-link py-1" type="button" data-view="3d"><i class="bi bi-badge-3d"></i> 3D view</button></li>
+                    <li class="nav-item"><button class="nav-link py-1" type="button" data-view="street" title="Google Street View of the site, inside the app"><i class="bi bi-person-walking"></i> Street</button></li>
                 </ul>
                 <div class="form-check form-switch small ms-2 mb-0" id="heatWrap"><input class="form-check-input" type="checkbox" id="heatOn"><label class="form-check-label" for="heatOn">Shading colours</label></div>
                 <div id="houseBar" class="d-none d-flex flex-wrap align-items-center gap-2 small">
@@ -199,6 +200,7 @@ $init = [
                     <button type="button" class="btn btn-sm btn-light" id="drawCancel"><i class="bi bi-x-lg"></i> Cancel</button>
                 </div>
                 <div id="view3d" class="rd-3d" hidden></div>
+                <div id="viewStreet" class="rd-3d" hidden><div id="streetPano" class="w-100 h-100"></div><div id="streetMsg" class="position-absolute top-50 start-50 translate-middle text-center small bg-white rounded p-3 shadow-sm" style="max-width:340px" hidden></div></div>
             </div>
             <div class="card-footer bg-white py-2" id="sunBar">
                 <div class="d-flex flex-wrap align-items-center gap-2 small">

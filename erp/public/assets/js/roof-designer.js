@@ -40,7 +40,7 @@ const S = {
     mode: 'select',
     drawPts: [],
     dirty: false,
-    house: Object.assign({ on: true, wall: null, face: null, load: 1, flow: true, labels: true, zone: false }, saved.house || {}),
+    house: Object.assign({ on: true, wall: null, face: null, style: 'plain', load: 1, flow: true, labels: true, zone: false }, saved.house || {}),
 };
 let nextObsId = S.obs.reduce((m, o) => Math.max(m, o.id || 0), 0) + 1;
 
@@ -117,6 +117,89 @@ function sunVec3(alt, az) { return new THREE.Vector3(Math.sin(az * D2R) * Math.c
 /** Horizontal shadow displacement (plan metres) per metre of height. */
 function shadowStep(alt, az) { const k = 1 / Math.tan(Math.max(alt, 1) * D2R); return [-Math.sin(az * D2R) * k, -Math.cos(az * D2R) * k]; }
 
+
+// ------------------------------------------------------------------ roof shapes: flat, one slope (shed), gable, hip
+// A sloped roof is the lowest of a set of planes, each rising inwards from an eave edge at the roof slope:
+// shed = one plane, gable = the two long sides, hip = every side. Works on any convex outline (Detect roof gives one).
+const ROOF_TYPES = { flat: 'Flat (RCC terrace)', shed: 'One slope', gable: 'Gable (2 slopes)', hip: 'Hip (4 slopes)' };
+function ccwRoof() { const p = S.roof.pts.slice(); return polyArea(p) < 0 ? p.reverse() : p; }
+function isConvex(p) {
+    let sign = 0;
+    for (let i = 0; i < p.length; i++) {
+        const a = p[i], b = p[(i + 1) % p.length], c = p[(i + 2) % p.length];
+        const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+        if (Math.abs(cr) < 1e-6) continue;
+        if (sign && Math.sign(cr) !== sign) return false; sign = Math.sign(cr);
+    }
+    return true;
+}
+/** The roof's planes (null for a flat roof): [{n, c, az}] with height = H + k·(n·P − c). */
+let roofCache = { key: '', val: null };
+function roofShape() {
+    const type = S.roof.type || 'flat', pitch = Math.max(0, Math.min(60, +S.roof.pitch || 0));
+    const key = JSON.stringify([S.roof.pts, type, pitch, S.roof.ridge, S.roof.slopeAz, S.roof.h]);
+    if (roofCache.key === key) return roofCache.val;
+    let val = null;
+    const P = ccwRoof();
+    if (type !== 'flat' && pitch > 0.5 && P.length >= 3) {
+        const k = Math.tan(pitch * D2R), planes = [];
+        const edges = P.map((q, i) => { const r = P[(i + 1) % P.length], L = Math.hypot(r[0] - q[0], r[1] - q[1]); return { q, r, L, e: [(r[0] - q[0]) / (L || 1), (r[1] - q[1]) / (L || 1)] }; }).filter((x) => x.L > 0.3);
+        const fromEdge = (x) => { const n = [-x.e[1], x.e[0]]; return { n, c: dot(n, x.q) }; };          // inward normal (CCW)
+        if (type === 'shed' || !isConvex(P)) {
+            const az = (+S.roof.slopeAz || 180) * D2R, f = [Math.sin(az), Math.cos(az)];              // slopes down towards az
+            const low = Math.max(...P.map((q) => dot(q, f)));
+            planes.push({ n: [-f[0], -f[1]], c: -low });
+        } else if (type === 'gable') {
+            const long = edges.slice().sort((a, b) => b.L - a.L)[0];
+            let u = long.e; if (S.roof.ridge) u = [-u[1], u[0]];                                        // ridge along the long side, or turned 90°
+            edges.filter((x) => Math.abs(x.e[0] * u[1] - x.e[1] * u[0]) < 0.42).forEach((x) => planes.push(fromEdge(x)));
+            if (planes.length < 2) edges.forEach((x) => planes.push(fromEdge(x)));
+        } else edges.forEach((x) => planes.push(fromEdge(x)));
+        planes.forEach((pl) => { pl.az = (Math.atan2(-pl.n[0], -pl.n[1]) * R2D + 360) % 360; });
+        // each plane's face: where it is the lowest
+        planes.forEach((pl, i) => {
+            let poly = P.slice();
+            planes.forEach((o, j) => { if (j !== i && poly.length) poly = clipHalf(poly, [pl.n[0] - o.n[0], pl.n[1] - o.n[1]], pl.c - o.c); });
+            pl.face = poly; pl.area = poly.length > 2 ? Math.abs(polyArea(poly)) : 0;
+        });
+        val = { k, pitch, planes: planes.filter((pl) => pl.area > 0.05), type: (type !== 'shed' && !isConvex(P)) ? 'shed' : type };
+    }
+    roofCache = { key, val };
+    return val;
+}
+/** Keep the part of a convex polygon where a·P ≤ b. */
+function clipHalf(poly, a, b) {
+    const out = [], f = (q) => dot(a, q) - b;
+    for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], q = poly[(i + 1) % poly.length], fp = f(p), fq = f(q);
+        if (fp <= 1e-9) out.push(p);
+        if ((fp < -1e-9 && fq > 1e-9) || (fp > 1e-9 && fq < -1e-9)) { const t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    }
+    return out;
+}
+/** Height above the eaves of the roof surface at a plan point (0 for a flat roof). */
+function roofRise(P) {
+    const sh = roofShape(); if (!sh) return 0;
+    let m = Infinity; sh.planes.forEach((pl) => { m = Math.min(m, dot(pl.n, P) - pl.c); });
+    return Math.max(0, sh.k * (Number.isFinite(m) ? m : 0));
+}
+/** The roof face the panels go on: the chosen one, else the one facing nearest south (north of the equator) with room. */
+function panelFace() {
+    const sh = roofShape(); if (!sh) return null;
+    const faces = sh.planes.filter((pl) => pl.area > 2);
+    if (!faces.length) return null;
+    if (Number.isInteger(S.roof.face) && sh.planes[S.roof.face] && sh.planes[S.roof.face].area > 2) return sh.planes[S.roof.face];
+    const sunAz = lat() >= 0 ? 180 : 0, off = (az) => Math.abs(((az - sunAz + 540) % 360) - 180);
+    return faces.slice().sort((a, b) => (off(a.az) - off(b.az)) * 3 + (b.area - a.area) / 10)[0];
+}
+/** On a sloped roof the panels lie on the face: its slope and facing. */
+function syncSlope() {
+    const f = panelFace(); if (!f) return false;
+    const before = S.p.tilt + '/' + S.p.az;
+    S.p.tilt = Math.round(roofShape().pitch); S.p.az = Math.round(f.az); S.p.front = 0.1; S.p.gapAuto = false; S.p.gap = Math.min(+S.p.gap || 0.02, 0.05);
+    if (before !== S.p.tilt + '/' + S.p.az) setTimeout(() => { fetchYield(); facingCompare(); }, 0);   // generation for the face's own slope and facing
+    return true;
+}
 // ------------------------------------------------------------------ panel layout
 function panelDims() {
     const p = S.p, portrait = p.orient === 'portrait';
@@ -146,8 +229,9 @@ function autoGap(rise) {
 function rowGap() { const { rise } = panelDims(); return S.p.gapAuto ? autoGap(rise) : Math.max(0, +S.p.gap || 0); }
 
 function layout() {
-    const roof = S.roof.pts;
+    let roof = S.roof.pts;
     if (roof.length < 3) { S.panels = []; return; }
+    if (syncSlope()) roof = panelFace().face;
     const { a, d } = panelDims();
     const { r, b } = frame();
     const setback = Math.max(0, +S.p.setback || 0), clear = Math.max(0, +S.p.clear || 0);
@@ -274,6 +358,8 @@ function renderPlan() {
     for (let y = Math.floor(vy); y <= vy + vh; y++) el('line', { x1: vx, y1: y, x2: vx + vw, y2: y, class: y % 5 ? '' : 'major' }, g);
     // roof
     if (S.roof.pts.length >= 3) el('polygon', { points: ptsAttr(S.roof.pts), class: 'roof' });
+    const rs = S.roof.pts.length >= 3 ? roofShape() : null;
+    if (rs) rs.planes.forEach((pl) => { if (pl.face.length > 2) el('polygon', { points: ptsAttr(pl.face), class: 'roof-face' + (pl === panelFace() ? ' on' : '') }); });
     // shadows at the chosen month / time
     const sp = sunPos(+S.sun.month, +S.sun.hour);
     if (sp.alt > 1 && S.roof.pts.length >= 3) {
@@ -460,7 +546,7 @@ sel.add(new Option('Custom panel…', ''));
 function dimsForWatt(w) { return w >= 500 ? [2.278, 1.134] : w >= 400 ? [1.722, 1.134] : [1.65, 0.992]; }
 function loadForm(first = false) {
     if (first) { $('dLat').value = INIT.latitude ?? ''; $('dLng').value = INIT.longitude ?? ''; }
-    $('rH').value = S.roof.h; $('rPar').value = S.roof.parapet; showFloors();
+    $('rH').value = S.roof.h; $('rPar').value = S.roof.parapet; showFloors(); if (typeof showRoofType === 'function' && $('rType')) showRoofType();
     sel.value = S.p.itemId ? String(S.p.itemId) : '';
     $('pTarget').value = S.target || '';
     $('pWatt').value = S.p.watt; $('pLen').value = S.p.len; $('pWid').value = S.p.wid; $('pOrient').value = S.p.orient;
@@ -486,6 +572,28 @@ num('rH', (v) => { S.roof.h = Math.max(2, v); showFloors(); });
 function showFloors() { const f = Math.min(5, Math.max(1, Math.round((+S.roof.h || 6) / 3.1))); const s = $('rFloors'); if (s) s.value = String(f); }
 if ($('rFloors')) $('rFloors').addEventListener('change', () => { S.roof.h = +(+$('rFloors').value * 3.2).toFixed(1); $('rH').value = S.roof.h; changed({ geometry: true }); });
 num('rPar', (v) => { S.roof.parapet = Math.max(0, v); });
+// roof shape
+function showRoofType() {
+    const t = S.roof.type || 'flat', sh = roofShape();
+    if (!$('rType')) return;
+    $('rType').value = t; $('rPitch').value = S.roof.pitch || 15;
+    $('rSlopeRow').hidden = t === 'flat';
+    $('rRidge').hidden = t !== 'gable'; $('rSlopeAz').closest('div').hidden = t !== 'shed';
+    $('rSlopeAz').value = String(Math.round(((+S.roof.slopeAz || 180) % 360) / 45) * 45 % 360);
+    const f = $('rFace'); f.innerHTML = '<option value="">Best for the sun</option>' + (sh ? sh.planes.map((pl, i) => pl.area > 2 ? `<option value="${i}">${COMPASS8[Math.round(pl.az / 45) % 8]} face · ${pl.area.toFixed(0)} m²</option>` : '').join('') : '');
+    f.value = Number.isInteger(S.roof.face) ? String(S.roof.face) : '';
+    $('rNote').textContent = t !== 'flat' && sh && sh.type !== t ? 'This outline is not a simple shape, so it is shown with one slope. Use a 4-sided outline for gable / hip.' : '';
+    ['pTilt', 'pAz', 'pFront'].forEach((id) => { $(id).disabled = !!sh; });
+    $('rPar').disabled = !!sh;
+}
+const COMPASS8 = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
+if ($('rType')) {
+    $('rType').addEventListener('change', () => { S.roof.type = $('rType').value; if (S.roof.type !== 'flat') { S.roof.pitch = S.roof.pitch || 15; S.roof.parapet = 0; $('rPar').value = 0; } else { S.p.front = 0.6; S.p.gapAuto = true; } S.roof.face = null; S.removed.clear(); S.added.clear(); changed({ geometry: true }); loadForm(); showRoofType(); });
+    num('rPitch', (v) => { S.roof.pitch = Math.max(1, Math.min(45, v)); setTimeout(() => loadForm(), 0); });
+    $('rSlopeAz').addEventListener('change', () => { S.roof.slopeAz = +$('rSlopeAz').value; S.roof.face = null; changed({ geometry: true }); loadForm(); showRoofType(); });
+    $('rRidge').addEventListener('click', () => { S.roof.ridge = !S.roof.ridge; S.roof.face = null; changed({ geometry: true }); loadForm(); showRoofType(); });
+    $('rFace').addEventListener('change', () => { S.roof.face = $('rFace').value === '' ? null : +$('rFace').value; S.removed.clear(); S.added.clear(); changed({ geometry: true }); loadForm(); });
+}
 num('pWatt', (v) => {
     if (v < 50 || v > 1000) { // someone typed the system size (e.g. 5 for 5 kW) instead of one panel's watts
         alert('Watt is the rating of ONE panel, for example 545 or 630 – not the system size.\n\nThe system size is worked out for you: panels × watt ÷ 1000 (e.g. 30 × 630 W = 18.9 kW). To make a smaller system, remove panels on the plan or draw a smaller area.');
@@ -676,9 +784,52 @@ const MAT = {
     trunk: new THREE.MeshStandardMaterial({ color: 0x7c5a3a, roughness: 1 }),
     leaf: new THREE.MeshStandardMaterial({ color: 0x3f7d3a, roughness: 1 }),
     panel: new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35, metalness: 0.25 }),
+    slope: new THREE.MeshStandardMaterial({ color: 0x6b7078, roughness: 0.8, side: THREE.DoubleSide }),
+    ridge: new THREE.LineBasicMaterial({ color: 0x2b2f36 }),
+    plainWall: new THREE.MeshStandardMaterial({ color: 0xd9dcdf, roughness: 0.9 }),
     frame: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5, metalness: 0.5 }),
 };
 const v3 = (x, y, h) => new THREE.Vector3(x, h, -y);
+/** Sloped roof in 3D: one mesh per face (satellite photo on it when shown), wall infill up to the roof, dark edge lines. */
+function addSlopedRoof(model, ccw, H, shape, tex) {
+    const z = (P) => H + roofRise(P);
+    const b = S.bg, Wm = b ? b.w * b.mpp : 1, Hm = b ? b.h * b.mpp : 1, r = b ? -(b.rot || 0) * D2R : 0;
+    const uvOf = (P) => {
+        if (!tex) return [P[0] * 0.35, P[1] * 0.35];
+        const dx = P[0] - b.cx, dy = P[1] - b.cy;
+        return [(dx * Math.cos(r) - dy * Math.sin(r)) / Wm + 0.5, (dx * Math.sin(r) + dy * Math.cos(r)) / Hm + 0.5];
+    };
+    const mat = tex ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, side: THREE.DoubleSide }) : MAT.slope;
+    if (tex) mat.userData.own = true;
+    const lines = [];
+    shape.planes.forEach((pl) => {
+        const F = pl.face; if (F.length < 3) return;
+        const pos = [], uv = [];
+        for (let i = 1; i < F.length - 1; i++) [F[0], F[i], F[i + 1]].forEach((P) => { const v = v3(P[0], P[1], z(P) + 0.01); pos.push(v.x, v.y, v.z); uv.push(...uvOf(P)); });
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; model.add(m); R.casters.push(m);
+        F.forEach((P, i) => { const Q = F[(i + 1) % F.length]; const a = v3(P[0], P[1], z(P) + 0.03), c = v3(Q[0], Q[1], z(Q) + 0.03); lines.push(a.x, a.y, a.z, c.x, c.y, c.z); });
+    });
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+    model.add(new THREE.LineSegments(lg, MAT.ridge));
+    // walls under the roof on the sides that are not eaves (gable ends, the high side of a one-slope roof)
+    ccw.forEach((q, i) => {
+        const n = ccw[(i + 1) % ccw.length], L = Math.hypot(n[0] - q[0], n[1] - q[1]); if (L < 0.05) return;
+        const N = 48, pts = []; let top = 0;
+        for (let j = 0; j <= N; j++) { const P = [q[0] + (n[0] - q[0]) * j / N, q[1] + (n[1] - q[1]) * j / N], h = roofRise(P); top = Math.max(top, h); pts.push([P, h]); }
+        if (top < 0.03) return;
+        const pos = [], uv = [];
+        for (let j = 0; j < N; j++) {
+            const [P0, h0] = pts[j], [P1, h1] = pts[j + 1], s0 = L * j / N, s1 = L * (j + 1) / N;
+            const A = v3(P0[0], P0[1], H), B = v3(P1[0], P1[1], H), C = v3(P1[0], P1[1], H + h1), D = v3(P0[0], P0[1], H + h0);
+            [[A, s0, 0], [B, s1, 0], [C, s1, h1], [A, s0, 0], [C, s1, h1], [D, s0, h0]].forEach(([v, a, c]) => { pos.push(v.x, v.y, v.z); uv.push(a * 0.5, (H + c) * 0.5); });
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, S.house.style === 'home' ? MAT.wall : MAT.plainWall); m.material.side = THREE.DoubleSide; m.castShadow = true; m.receiveShadow = true; model.add(m);
+    });
+}
 function build3d() {
     init3d();
     const { model } = R;
@@ -689,10 +840,10 @@ function build3d() {
     if (pts.length < 3) { render3d(); return; }
     const ccw = polyArea(pts) > 0 ? pts : pts.slice().reverse();
     // building
-    const shape = new THREE.Shape(ccw.map(([x, y]) => new THREE.Vector2(x, y)));
-    const bg = new THREE.ExtrudeGeometry(shape, { depth: H, bevelEnabled: false });
+    const outline = new THREE.Shape(ccw.map(([x, y]) => new THREE.Vector2(x, y)));
+    const bg = new THREE.ExtrudeGeometry(outline, { depth: H, bevelEnabled: false });
     bg.rotateX(-Math.PI / 2);
-    const building = new THREE.Mesh(bg, [MAT.top, MAT.wall]);
+    const building = new THREE.Mesh(bg, [MAT.top, S.house.style === 'home' ? MAT.wall : MAT.plainWall]);
     building.castShadow = true; building.receiveShadow = true; model.add(building);
     // top-view photo on the ground and on the roof (Google imagery is shown live only, never saved in the picture)
     const tex = bgTexture();
@@ -710,10 +861,13 @@ function build3d() {
         }
         rg.rotateX(-Math.PI / 2);
         const rmesh = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
-        rmesh.position.y = H + 0.012; rmesh.receiveShadow = true; model.add(rmesh);
+        rmesh.position.y = H + 0.012; rmesh.receiveShadow = true; if (!roofShape()) model.add(rmesh); else rg.dispose();
     }
-    // parapet walls (outside the roof edge)
-    const par = +S.roof.parapet || 0, thk = 0.23;
+    // sloped roof: the faces, the gable / shed walls under them and the ridge and hip lines
+    const shape = roofShape();
+    if (shape) addSlopedRoof(model, ccw, H, shape, tex);
+    // parapet walls (outside the roof edge); a sloped roof has none
+    const par = shape ? 0 : +S.roof.parapet || 0, thk = 0.23;
     if (par > 0.01) {
         ccw.forEach((q, i) => {
             const n = ccw[(i + 1) % ccw.length], dx = n[0] - q[0], dy = n[1] - q[1], L = Math.hypot(dx, dy);
@@ -741,10 +895,10 @@ function build3d() {
         let m;
         if (o.type === 'room') {
             m = new THREE.Mesh(new THREE.BoxGeometry(o.w, o.h, o.d), MAT.room);
-            m.position.copy(v3(o.x, o.y, H + o.h / 2)); m.rotation.y = (o.rot || 0) * D2R;
+            m.position.copy(v3(o.x, o.y, H + roofRise([o.x, o.y]) + o.h / 2)); m.rotation.y = (o.rot || 0) * D2R;
         } else if (o.type === 'tank') {
             m = new THREE.Mesh(new THREE.CylinderGeometry(o.w / 2, o.w / 2, o.h, 24), MAT.tank);
-            m.position.copy(v3(o.x, o.y, H + o.h / 2));
+            m.position.copy(v3(o.x, o.y, H + roofRise([o.x, o.y]) + o.h / 2));
         } else {
             const g = new THREE.Group();
             const trunkH = o.h * 0.45;
@@ -767,13 +921,13 @@ function build3d() {
         let mat = MAT.panel;
         if (heat && S.sim.perPanel[p.key] != null) { mat = MAT.panel.clone(); mat.color = new THREE.Color(heatColour(S.sim.perPanel[p.key])); mat.userData.own = true; }
         const m = new THREE.Mesh(geo, mat);
-        m.position.copy(v3(p.c[0], p.c[1], H + front + rise / 2 + 0.02));
+        m.position.copy(shape ? v3(p.c[0], p.c[1], H + roofRise(p.c) + 0.12) : v3(p.c[0], p.c[1], H + front + rise / 2 + 0.02));
         m.rotation.set(t, Math.PI - A, 0, 'YXZ');
         m.castShadow = true; m.receiveShadow = true; m.userData.key = p.key; m.userData.card = 'panels';
         model.add(m); R.casters.push(m); R.panelMeshes.set(p.key, m);
         // two posts: low edge and high edge
         [[-1, front], [1, front + rise]].forEach(([side, hgt]) => {
-            if (hgt < 0.05) return;
+            if (hgt < 0.05 || shape) return;     // on a sloped roof the panels are clamped flush, no legs
             const off = (side * (s * Math.cos(t))) / 2 * 0.85;
             const post = new THREE.Mesh(postGeo, MAT.frame);
             post.scale.y = hgt; post.position.copy(v3(p.c[0] + b[0] * off, p.c[1] + b[1] * off, H + hgt / 2));
@@ -783,7 +937,7 @@ function build3d() {
     });
     // the whole house: equipment, cables, earthing, lightning arrester, EB pole
     if (S.house.on && activePanels().length) {
-        R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain, real: !!tex, face: S.house.face });
+        R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain, real: !!tex, face: S.house.face, bare: S.house.style !== 'home', rise: shape ? roofRise : null });
         model.add(R.house.group);
         R.house.labels.forEach((l) => { l.visible = S.house.labels; });
         R.house.zone.visible = S.house.zone && !R.plain;
@@ -876,7 +1030,7 @@ function facingCompare() {
 const LOW_TILT = 15;   // above this, more wind load and wider row gaps
 function bestAngle() {
     const box = $('bestAngleBox');
-    if (S.google && S.google.pitch > 8) { box.innerHTML = '<span class="text-muted">Sloped roof: the panels lie on the roof, so they keep the roof\'s own facing and slope.</span>'; return; }
+    if (roofShape()) { box.innerHTML = '<span class="text-muted">Sloped roof: the panels lie on the roof, so they keep the roof\'s own facing and slope.</span>'; return; }
     let best = null, low = null;
     for (let az = 90; az <= 270; az += 5) for (let t = 0; t <= 40; t += 1) {
         const s = sunScore(az, t);
@@ -1005,6 +1159,10 @@ function houseControls() {
     bind('flowOn', 'flow', () => { R.dots.forEach((d) => { d.m.visible = false; }); render3d(); startLoop(); });
     bind('labelsOn', 'labels', () => { if (R.house) R.house.labels.forEach((l) => { l.visible = S.house.labels; }); render3d(); });
     bind('zoneOn', 'zone', () => { if (R.house) R.house.zone.visible = S.house.zone; render3d(); });
+    if ($('houseStyle')) {
+        $('houseStyle').value = S.house.style === 'home' ? 'home' : 'plain';
+        $('houseStyle').addEventListener('change', () => { S.house.style = $('houseStyle').value; S.dirty = true; build3d(); startLoop(); });
+    }
     if ($('houseFace')) {
         $('houseFace').value = S.house.face === null || S.house.face === undefined ? '' : String(S.house.face);
         $('houseFace').addEventListener('change', () => { const v = $('houseFace').value; S.house.face = v === '' ? null : +v; S.house.wall = null; S.dirty = true; build3d(); startLoop(); });
@@ -1435,9 +1593,12 @@ function applyBuildingInsights(j) {
     S.roof.pts = pts;
     const main = segs.slice().sort((a, b) => (b.stats?.areaMeters2 || 0) - (a.stats?.areaMeters2 || 0))[0];
     const pitch = main ? main.pitchDegrees || 0 : 0;
+    // roof shape from Google: one sloped part = one slope, two = gable, more = hip; flat otherwise
     if (main && pitch > 8) {
-        S.p.tilt = Math.round(pitch); S.p.az = Math.round((main.azimuthDegrees || 180) / 5) * 5; S.p.front = 0.15; S.p.gapAuto = false; S.p.gap = 0.02;
-    }
+        S.roof.type = segs.length === 1 ? 'shed' : segs.length === 2 ? 'gable' : 'hip';
+        S.roof.pitch = Math.round(pitch); S.roof.slopeAz = Math.round(main.azimuthDegrees || 180); S.roof.face = null; S.roof.ridge = false;
+        S.roof.parapet = 0; S.p.gap = 0.02;
+    } else S.roof.type = 'flat';
     if (sp.panelHeightMeters && sp.panelWidthMeters && !S.p.itemId) { S.p.len = sp.panelHeightMeters; S.p.wid = sp.panelWidthMeters; }
     const cfg = (sp.solarPanelConfigs || []).slice(-1)[0];
     S.google = {

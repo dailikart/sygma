@@ -175,7 +175,7 @@ export function pickWall(pts, panelAz, want) {
 }
 
 /**
- * @param o {pts (counter-clockwise), H, parapet, panels: [{c:[x,y]}], front, obs, az, wall, plain, real, face}
+ * @param o {pts (counter-clockwise), H, parapet, panels: [{c:[x,y]}], front, obs, az, wall, plain, real, face, bare, rise}
  * @returns {group, pick: Mesh[], flows: {name: {path, length}}, wall, lengths, labels: Sprite[], zone}
  */
 export function buildHouse(o) {
@@ -198,7 +198,7 @@ export function buildHouse(o) {
     const floors = Math.max(1, Math.round(H / 3.1)), fh = H / floors;
     const PLINTH = 0.45;
     let doorAt = null;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n && !o.bare; i++) {   // plain model (bare): no doors, windows or floor bands
         const q = pts[i], r = pts[(i + 1) % n], dx = r[0] - q[0], dy = r[1] - q[1], len = Math.hypot(dx, dy);
         if (len < 1.2) continue;
         const e = [dx / len, dy / len], ot = [e[1], -e[0]], ry = Math.atan2(dy, dx);
@@ -281,19 +281,20 @@ export function buildHouse(o) {
     const inside = (s, off) => [A[0] + u[0] * s - out[0] * off, A[1] + u[1] * s - out[1] * off];
     let near = null, nd = Infinity;
     o.panels.forEach((p) => { const d = Math.hypot(p.c[0] - A[0], p.c[1] - A[1]); if (d < nd) { nd = d; near = p; } });
+    const rise = o.rise || (() => 0), rY = (X, d = 0) => H + rise(X) + 0.08 + d;   // roof surface (sloped roofs rise inwards)
     const roofY = H + 0.08, overY = H + par + 0.12, drop = 0.45;
     if (near) {
         // wall-frame coordinates of the panel
         const rel = [near.c[0] - A[0], near.c[1] - A[1]], sp = rel[0] * u[0] + rel[1] * u[1], op = -(rel[0] * out[0] + rel[1] * out[1]);
-        const pts3 = [v3(near.c[0], near.c[1], H + (o.front || 0) + 0.05), v3(near.c[0], near.c[1], roofY)];
+        const pts3 = [v3(near.c[0], near.c[1], (o.rise ? rY(near.c, 0.05) : H + (o.front || 0) + 0.05)), v3(near.c[0], near.c[1], rY(near.c))];
         const c1 = inside(sp, op), c2 = inside(drop, op), c3 = inside(drop, 0.35);
-        pts3.push(v3(c1[0], c1[1], roofY), v3(c2[0], c2[1], roofY), v3(c3[0], c3[1], roofY), v3(c3[0], c3[1], overY), P(drop, 0.1, overY),
+        pts3.push(v3(c1[0], c1[1], rY(c1)), v3(c2[0], c2[1], rY(c2)), v3(c3[0], c3[1], rY(c3)), v3(c3[0], c3[1], overY), P(drop, 0.1, overY),
             P(drop, 0.1, pos.dcdb.y + pos.dcdb.h / 2 + 0.35), P(pos.dcdb.s, 0.1, pos.dcdb.y + pos.dcdb.h / 2 + 0.35), top('dcdb'));
         const t = tube(pts3, M.dc, 0.035); add(item('dccable', t.mesh));
         flows.dc = t; lengths.dc = t.length;
         // structure earthing strip: alongside the conduit, then down to the DC earth pit
         const e1 = inside(sp + 0.3, op), e2 = inside(drop + 0.25, op), e3 = inside(drop + 0.25, 0.35);
-        const et = tube([v3(e1[0], e1[1], H + 0.1), v3(e1[0], e1[1], roofY - 0.04), v3(e2[0], e2[1], roofY - 0.04), v3(e3[0], e3[1], roofY - 0.04), v3(e3[0], e3[1], overY - 0.05),
+        const et = tube([v3(e1[0], e1[1], H + 0.1), v3(e1[0], e1[1], rY(e1, -0.04)), v3(e2[0], e2[1], rY(e2, -0.04)), v3(e3[0], e3[1], rY(e3, -0.04)), v3(e3[0], e3[1], overY - 0.05),
             P(drop + 0.25, 0.06, overY - 0.05), P(drop + 0.25, 0.06, 0.05), P(drop + 0.25, 1.4, 0.05)], M.earth, 0.02);
         add(item('earthing', et.mesh)); lengths.earthDc = et.length;
     }
@@ -327,7 +328,7 @@ export function buildHouse(o) {
 
     // --- lightning arrester: on the staircase room if there is one, else the far corner of the equipment wall
     const room = (o.obs || []).find((x) => x.type === 'room');
-    const laBase = room ? [room.x, room.y, H + room.h] : (() => { const c = inside(L - 0.5, 0.5); return [c[0], c[1], H]; })();
+    const laBase = room ? [room.x, room.y, H + (o.rise ? o.rise([room.x, room.y]) : 0) + room.h] : (() => { const c = inside(L - 0.5, 0.5); return [c[0], c[1], H + (o.rise ? o.rise(c) : 0)]; })();
     const mastH = 3;
     const la = new THREE.Group();
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, mastH, 10), M.la); mast.position.y = mastH / 2; la.add(mast);
@@ -341,7 +342,7 @@ export function buildHouse(o) {
     const sLa = L - 0.35, dIn = inside(sLa, 0.35);
     const dPts = [v3(laBase[0], laBase[1], laBase[2] + 0.05)];
     if (room) dPts.push(v3(laBase[0] + room.w / 2 + 0.05, laBase[1], laBase[2] + 0.05), v3(laBase[0] + room.w / 2 + 0.05, laBase[1], roofY - 0.03));
-    dPts.push(v3(dIn[0], dIn[1], roofY - 0.03), v3(dIn[0], dIn[1], overY), P(sLa, 0.06, overY), P(sLa, 0.06, 0.05), P(sLa, 1.4, 0.05));
+    dPts.push(v3(dIn[0], dIn[1], rY(dIn, -0.03)), v3(dIn[0], dIn[1], overY), P(sLa, 0.06, overY), P(sLa, 0.06, 0.05), P(sLa, 1.4, 0.05));
     const down = tube(dPts, M.laDown, 0.02); add(item('la', down.mesh)); lengths.laDown = down.length;
     pit(sLa, 'earthing', 'LA earth');
     // protection zone (shown on request)

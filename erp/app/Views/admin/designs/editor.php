@@ -78,6 +78,15 @@ $init = [
                     <?php foreach ([1 => 'Ground', 2 => 'G+1', 3 => 'G+2', 4 => 'G+3', 5 => 'G+4'] as $n => $t): ?><option value="<?= $n ?>"><?= $n ?> · <?= $t ?></option><?php endforeach ?></select></div>
                 <div class="col-4"><label class="form-label small mb-0">Height (m)</label><input id="rH" type="number" step="0.1" min="2" max="60" class="form-control form-control-sm"></div>
                 <div class="col-4"><label class="form-label small mb-0">Parapet (m)</label><input id="rPar" type="number" step="0.05" min="0" max="3" class="form-control form-control-sm"></div>
+                <div class="col-12"><label class="form-label small mb-0">Roof type</label><select id="rType" class="form-select form-select-sm">
+                    <option value="flat">Flat (RCC terrace)</option><option value="shed">One slope (sheet / lean-to)</option><option value="gable">Gable (2 slopes)</option><option value="hip">Hip (slopes on all sides)</option></select></div>
+            </div>
+            <div class="row g-2 mt-0" id="rSlopeRow" hidden>
+                <div class="col-4"><label class="form-label small mb-0">Slope °</label><input id="rPitch" type="number" step="1" min="1" max="45" class="form-control form-control-sm"></div>
+                <div class="col-4"><label class="form-label small mb-0">Slopes down to</label><select id="rSlopeAz" class="form-select form-select-sm"><option value="0">North</option><option value="45">North-east</option><option value="90">East</option><option value="135">South-east</option><option value="180">South</option><option value="225">South-west</option><option value="270">West</option><option value="315">North-west</option></select></div>
+                <div class="col-4 d-flex align-items-end"><button type="button" id="rRidge" class="btn btn-sm btn-outline-secondary w-100" title="Turn the ridge 90°"><i class="bi bi-arrow-repeat"></i> Ridge</button></div>
+                <div class="col-8"><label class="form-label small mb-0">Panels on</label><select id="rFace" class="form-select form-select-sm"></select></div>
+                <div class="col-12 small text-warning-emphasis" id="rNote"></div>
             </div>
             <div class="small text-muted mt-2 mb-1">Quick shape (metres)</div>
             <div class="input-group input-group-sm mb-2">
@@ -177,6 +186,7 @@ $init = [
                     <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="flowOn"><label class="form-check-label" for="flowOn">Power flow</label></div>
                     <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="labelsOn"><label class="form-check-label" for="labelsOn">Labels</label></div>
                     <div class="form-check form-switch mb-0" title="Area protected by the lightning arrester"><input class="form-check-input" type="checkbox" id="zoneOn"><label class="form-check-label" for="zoneOn">LA zone</label></div>
+                    <select id="houseStyle" class="form-select form-select-sm py-0" style="width:auto" title="Plain model: clean grey building like a design tool. House: doors, windows, balcony and garden."><option value="plain">Plain model</option><option value="home">House with doors &amp; windows</option></select>
                     <label class="d-flex align-items-center gap-1 mb-0" title="Which way the main door and front of the house face (the road side)">Front <select id="houseFace" class="form-select form-select-sm py-0" style="width:auto"><option value="">Auto (sun side)</option><option value="0">North</option><option value="90">East</option><option value="180">South</option><option value="270">West</option><option value="45">North-east</option><option value="135">South-east</option><option value="225">South-west</option><option value="315">North-west</option></select></label>
                     <button type="button" class="btn btn-sm btn-outline-secondary py-0" id="btnWall" title="Put the inverter and boxes on the next wall"><i class="bi bi-arrow-repeat"></i> Wall</button>
                     <button type="button" class="btn btn-sm btn-outline-primary py-0" id="btnPresent" title="Full screen, slowly turning, for showing the customer"><i class="bi bi-easel"></i> Present</button>

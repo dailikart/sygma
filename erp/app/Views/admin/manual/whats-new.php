@@ -1,5 +1,12 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-house-up"></i> Sloped roofs and a clean 3D model</h4>
+<ul>
+    <li><strong>Roof type</strong> in the Roof box: Flat, One slope, Gable (2 slopes) or Hip (slopes on all sides), with the slope in degrees. The 3D shows the real roof shape, the ridge and hip lines, and the panels lying flat on the roof face. <strong>Panels on</strong> chooses the face (best for the sun by default); the tilt and facing follow that face, and the generation is worked out for it.</li>
+    <li><span class="btnname">Detect roof</span> sets the roof type and slope from Google Solar (one sloped part = one slope, two = gable, more = hip).</li>
+    <li>3D: <strong>Plain model</strong> (new default) shows a clean grey building like a design tool; choose <em>House with doors &amp; windows</em> for the earlier look. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-zoom-in"></i> Zoom and move the roof plan; undo while drawing</h4>
 <ul>
     <li>3D: <strong>Front</strong> (next to House &amp; equipment) sets which way the main door and the front of the house face, e.g. North for a north-facing house. Auto puts the front on the sun side as before.</li>

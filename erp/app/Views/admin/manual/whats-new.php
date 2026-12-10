@@ -1,5 +1,10 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-person-walking"></i> Street View of the site</h4>
+<ul>
+    <li>In the 3D designer, <i class="bi bi-person-walking"></i> next to the map button opens Google Street View at the site location in a new tab, to see the house front, road, EB pole and neighbours. It is a plain Google Maps link: no key, no charge. More: <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-zoom-in"></i> Zoom and move the roof plan; undo while drawing</h4>
 <ul>
     <li>3D: <strong>Front</strong> (next to House &amp; equipment) sets which way the main door and the front of the house face, e.g. North for a north-facing house. Auto puts the front on the sun side as before.</li>

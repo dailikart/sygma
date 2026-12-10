@@ -54,6 +54,7 @@ $init = [
         <div class="col-md-2 d-flex gap-1">
             <button type="button" id="btnLocate" class="btn btn-sm btn-outline-secondary" title="Use this phone's location (stand on the roof)"><i class="bi bi-geo-alt"></i></button>
             <button type="button" id="btnMap" class="btn btn-sm btn-outline-secondary" title="Find the house on the satellite map"><i class="bi bi-map"></i></button>
+            <button type="button" id="btnStreet" class="btn btn-sm btn-outline-secondary" title="Street View of the site in Google Maps (opens a new tab, free)"><i class="bi bi-person-walking"></i></button>
             <?php if ($canEdit): ?><button type="button" id="btnSave" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-save"></i> Save</button><?php endif ?>
         </div>
     </div>

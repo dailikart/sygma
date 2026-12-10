@@ -1315,6 +1315,12 @@ let gmap = null;
         orig(...a);
     };
 })();
+// Street View at the site: a plain Google Maps link (no key, no charge), opens in a new tab
+$('btnStreet') && $('btnStreet').addEventListener('click', () => {
+    const la = parseFloat($('dLat').value), ln = parseFloat($('dLng').value);
+    if (!Number.isFinite(la) || !Number.isFinite(ln)) { alert('Set the site location first (latitude and longitude).'); return; }
+    window.open('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + la + ',' + ln, '_blank', 'noopener');
+});
 $('btnMap').addEventListener('click', async () => {
     if (!KEY) return needKey();
     const modal = window.bootstrap.Modal.getOrCreateInstance($('mapModal'));

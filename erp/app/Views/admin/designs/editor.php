@@ -171,6 +171,7 @@ $init = [
                 <ul class="nav nav-pills nav-sm">
                     <li class="nav-item"><button class="nav-link py-1 active" type="button" data-view="plan"><i class="bi bi-grid"></i> Plan</button></li>
                     <li class="nav-item"><button class="nav-link py-1" type="button" data-view="3d"><i class="bi bi-badge-3d"></i> 3D view</button></li>
+                    <li class="nav-item"><button class="nav-link py-1" type="button" data-view="photo" title="The panels drawn into your own photo of the house"><i class="bi bi-image"></i> On photo</button></li>
                     <li class="nav-item"><button class="nav-link py-1" type="button" data-view="street" title="Google Street View of the site, inside the app"><i class="bi bi-person-walking"></i> Street</button></li>
                 </ul>
                 <div class="form-check form-switch small ms-2 mb-0" id="heatWrap"><input class="form-check-input" type="checkbox" id="heatOn"><label class="form-check-label" for="heatOn">Shading colours</label></div>
@@ -201,6 +202,21 @@ $init = [
                     <button type="button" class="btn btn-sm btn-light" id="drawCancel"><i class="bi bi-x-lg"></i> Cancel</button>
                 </div>
                 <div id="view3d" class="rd-3d" hidden></div>
+                <div id="viewPhoto" class="rd-3d d-flex flex-column bg-dark" hidden>
+                    <div class="pv-bar d-flex flex-wrap align-items-center gap-2 p-2 bg-white border-bottom small">
+                        <?php if ($canEdit): ?><label class="btn btn-sm btn-outline-primary mb-0"><i class="bi bi-camera"></i> Take / upload photo<input type="file" id="pvFile" accept="image/*" capture="environment" hidden></label><?php else: ?><input type="file" id="pvFile" hidden><?php endif ?>
+                        <div id="pvThumbs" class="pv-thumbs"></div>
+                        <select id="pvWallSel" class="form-select form-select-sm" style="width:auto" title="The wall you will mark in the photo"></select>
+                        <button type="button" id="pvMark" class="btn btn-sm btn-primary"><i class="bi bi-bounding-box"></i> Mark the wall</button>
+                        <button type="button" id="pvEdit" class="btn btn-sm btn-outline-secondary" title="Show / hide the corner dots"><i class="bi bi-pin-angle"></i></button>
+                        <span id="pvLens" hidden class="d-flex align-items-center gap-1" title="Phone lens: move if the panels look too big or too small">Lens <input type="range" id="pvLensVal" min="40" max="200" step="1" style="width:90px"></span>
+                        <button type="button" id="pvDownload" class="btn btn-sm btn-outline-success ms-auto"><i class="bi bi-download"></i> Download picture</button>
+                    </div>
+                    <div id="pvStage" class="position-relative flex-grow-1 overflow-hidden">
+                        <div id="pvEmpty" class="position-absolute top-50 start-50 translate-middle text-center text-white small" style="max-width:380px">Take a photo of the house from the road (whole wall in view, a little from the side is best), then click <b>Mark the wall</b> and click its 4 corners. The panels are drawn on your photo.</div>
+                        <div id="pvWrap" class="position-absolute" hidden><img id="pvImg" alt="" class="w-100 h-100 d-block" style="user-select:none" draggable="false"><canvas id="pvCanvas" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events:none"></canvas><svg id="pvSvg" class="position-absolute top-0 start-0 w-100 h-100" preserveAspectRatio="none"></svg></div>
+                    </div>
+                </div>
                 <div id="viewStreet" class="rd-3d" hidden><div id="streetPano" class="w-100 h-100"></div><div id="streetMsg" class="position-absolute top-50 start-50 translate-middle text-center small bg-white rounded p-3 shadow-sm" style="max-width:340px" hidden></div></div>
             </div>
             <div class="card-footer bg-light py-2 small" id="wallPhotos" hidden></div>

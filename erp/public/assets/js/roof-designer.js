@@ -693,7 +693,7 @@ function build3d() {
     const bg = new THREE.ExtrudeGeometry(shape, { depth: H, bevelEnabled: false });
     bg.rotateX(-Math.PI / 2);
     const building = new THREE.Mesh(bg, [MAT.top, MAT.wall]);
-    building.castShadow = true; building.receiveShadow = true; model.add(building);
+    building.castShadow = true; building.receiveShadow = true; model.add(building); R.building = building;
     // top-view photo on the ground and on the roof (Google imagery is shown live only, never saved in the picture)
     const tex = bgTexture();
     if (tex) {
@@ -1103,6 +1103,7 @@ function switchView(v) {
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     $('plan').hidden = v !== 'plan'; $('view3d').hidden = v !== '3d';
     if ($('viewStreet')) { $('viewStreet').hidden = v !== 'street'; if (v === 'street') showStreet(); }
+    if ($('viewPhoto')) { $('viewPhoto').hidden = v !== 'photo'; if (v === 'photo') showPhotoView(); }
     if ($('zoomBar')) $('zoomBar').hidden = v !== 'plan';
     if ($('drawBar')) $('drawBar').hidden = v !== 'plan' || S.mode !== 'draw';
     $('houseBar') && $('houseBar').classList.toggle('d-none', v !== '3d');
@@ -1414,6 +1415,163 @@ async function showStreet() {
         panoAt = at; streetMsg('');
     } catch (e) { streetMsg('Street View could not load: ' + esc(e.message || String(e)) + '<br>' + free); }
 }
+// ------------------------------------------------------------------ photo view: the panels drawn into a real photo of the house
+// Mark the 4 corners of one wall in the photo; from that rectangle (wall length × height) the camera position and lens
+// are worked out, and the panels and structure are drawn from that same camera, over the photo. The real building,
+// parapet, tank and trees hide the panels behind them (they are drawn invisibly, only for depth). Free, all in the browser.
+const PV = { el: null, renderer: null, img: null, drag: -1, marking: false };
+function pvState() { S.house.photoView = S.house.photoView || { photoId: null, key: null, pts: [] }; return S.house.photoView; }
+function pvPhotos() { return S.photos.filter((p) => p.kind === 'site'); }
+function pvWall() { const v = pvState(); const ws = wallList().sort((a, b) => b.len - a.len); return ws.find((w) => w.key === v.key) || null; }
+/** 4-point homography (plane → image), solved with Gaussian elimination. */
+function homography(src, dst) {
+    const A = [], b = [];
+    for (let i = 0; i < 4; i++) {
+        const [x, y] = src[i], [u, v] = dst[i];
+        A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+        A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+    }
+    for (let c = 0; c < 8; c++) {
+        let m = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
+        [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]];
+        if (Math.abs(A[c][c]) < 1e-12) return null;
+        for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+    }
+    const h = b.map((v, i) => v / A[i][i]);
+    return [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], 1]];
+}
+/** Camera from the marked wall: returns {fov, matrix} for three.js, or null. */
+function pvCamera(w, imgW, imgH) {
+    const v = pvState(), Ht = (+S.roof.h || 6) + (+S.roof.parapet || 0);
+    if (!w || v.pts.length !== 4) return null;
+    const dst = v.pts.map(([u, t]) => [u * imgW - imgW / 2, t * imgH - imgH / 2]);
+    const Hm = homography([[0, 0], [w.len, 0], [w.len, Ht], [0, Ht]], dst);
+    if (!Hm) return null;
+    const h1 = [Hm[0][0], Hm[1][0], Hm[2][0]], h2 = [Hm[0][1], Hm[1][1], Hm[2][1]], h3 = [Hm[0][2], Hm[1][2], Hm[2][2]];
+    const W = Math.max(imgW, imgH), cand = [];
+    const f1 = -(h1[0] * h2[0] + h1[1] * h2[1]) / (h1[2] * h2[2]);
+    const f2 = (h2[0] ** 2 + h2[1] ** 2 - h1[0] ** 2 - h1[1] ** 2) / (h1[2] ** 2 - h2[2] ** 2);
+    [f1, f2].forEach((f) => { if (Number.isFinite(f) && f > 0) { const r = Math.sqrt(f); if (r > 0.35 * W && r < 3 * W) cand.push(r); } });
+    const f = (v.lens ? v.lens * W : (cand.length ? cand.reduce((a, c) => a + c, 0) / cand.length : 0.78 * W));
+    const ki = (h) => [h[0] / f, h[1] / f, h[2]];
+    let r1 = ki(h1), r2 = ki(h2), t = ki(h3);
+    const n1 = Math.hypot(...r1), n2 = Math.hypot(...r2), lam = 2 / (n1 + n2);
+    r1 = r1.map((x) => x * lam); r2 = r2.map((x) => x * lam); t = t.map((x) => x * lam);
+    if (t[2] < 0) { r1 = r1.map((x) => -x); r2 = r2.map((x) => -x); t = t.map((x) => -x); }
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const nrm = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
+    r1 = nrm(r1); let r3 = nrm(cross(r1, r2)); r2 = cross(r3, r1);
+    // plane axes in three.js world: x along the wall (q → r), y up, z = x × y
+    const e = [(w.r[0] - w.q[0]) / w.len, (w.r[1] - w.q[1]) / w.len];
+    const ex = new THREE.Vector3(e[0], 0, -e[1]), ey = new THREE.Vector3(0, 1, 0), ez = ex.clone().cross(ey), O = v3(w.q[0], w.q[1], 0);
+    const Rp = new THREE.Matrix4().makeBasis(ex, ey, ez).setPosition(O);                 // plane → world
+    const Rc = new THREE.Matrix4().set(r1[0], r2[0], r3[0], t[0], r1[1], r2[1], r3[1], t[1], r1[2], r2[2], r3[2], t[2], 0, 0, 0, 1); // plane → camera (y down, z forward)
+    const flip = new THREE.Matrix4().makeScale(1, -1, -1);                                 // → three.js camera (y up, looking down −z)
+    const view = flip.multiply(Rc).multiply(Rp.clone().invert());                         // world → camera
+    return { fov: 2 * Math.atan(imgH / 2 / f) * R2D, matrix: view.clone().invert(), f: f / W };
+}
+function pvLayout() {
+    const box = $('pvStage'), img = PV.img;
+    if (!img || !img.naturalWidth) return null;
+    const cw = box.clientWidth, ch = box.clientHeight, k = Math.min(cw / img.naturalWidth, ch / img.naturalHeight);
+    const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+    const wrap = $('pvWrap'); wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
+    wrap.style.left = Math.round((cw - w) / 2) + 'px'; wrap.style.top = Math.round((ch - h) / 2) + 'px';
+    return { w, h };
+}
+function pvRender() {
+    const L = pvLayout(); if (!L) return;
+    const img = PV.img, v = pvState(), w = pvWall();
+    // corner handles
+    const svgEl = $('pvSvg'); svgEl.setAttribute('viewBox', `0 0 ${img.naturalWidth} ${img.naturalHeight}`);
+    const r = Math.max(img.naturalWidth, img.naturalHeight) / 90;
+    const names = ['1 bottom-left', '2 bottom-right', '3 top-right', '4 top-left'];
+    svgEl.innerHTML = (v.pts.length > 1 ? `<polygon points="${v.pts.map(([a, b]) => a * img.naturalWidth + ',' + b * img.naturalHeight).join(' ')}" fill="rgba(13,110,253,.12)" stroke="#0d6efd" stroke-width="${r / 3}" stroke-dasharray="${r} ${r / 2}"/>` : '') +
+        (PV.marking || PV.edit ? v.pts.map(([a, b], i) => `<g data-pv="${i}" style="cursor:move"><circle cx="${a * img.naturalWidth}" cy="${b * img.naturalHeight}" r="${r}" fill="#fff" stroke="#0d6efd" stroke-width="${r / 3}"/><text x="${a * img.naturalWidth + r * 1.4}" y="${b * img.naturalHeight - r}" font-size="${r * 1.6}" fill="#fff" stroke="#000" stroke-width="${r / 6}" paint-order="stroke">${names[i]}</text></g>`).join('') : '');
+    // panels from the photo's camera
+    const cam = pvCamera(w, img.naturalWidth, img.naturalHeight);
+    const cv = $('pvCanvas');
+    if (!PV.renderer) { PV.renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true }); PV.renderer.outputColorSpace = THREE.SRGBColorSpace; }
+    PV.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); PV.renderer.setSize(L.w, L.h, false);
+    PV.renderer.setClearColor(0x000000, 0); PV.renderer.clear();
+    $('pvLens').hidden = !cam; if (cam) $('pvLensVal').value = Math.round(cam.f * 100);
+    if (!cam || !R) return;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8170, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(20, 40, 30); scene.add(sun);
+    R.model.updateMatrixWorld(true);
+    const hide = new THREE.MeshBasicMaterial({ colorWrite: false });            // real building: depth only
+    const put = (o, mat) => { const c = new THREE.Mesh(o.geometry, mat || o.material); c.matrixAutoUpdate = false; c.matrix.copy(o.matrixWorld); scene.add(c); };
+    if (R.building) put(R.building, hide);
+    R.casters.forEach((o) => { if (o.isMesh && !(o.userData && o.userData.key)) put(o, hide); });
+    R.panelMeshes.forEach((m) => put(m));
+    (R.structPick || []).forEach((m) => put(m));
+    const camera = new THREE.PerspectiveCamera(cam.fov, L.w / L.h, 0.1, 2000);
+    camera.matrixAutoUpdate = false; camera.matrix.copy(cam.matrix); camera.updateMatrixWorld(true);
+    PV.renderer.render(scene, camera);
+}
+function pvShowPhoto() {
+    const v = pvState(), ph = pvPhotos().find((p) => p.id === +v.photoId);
+    $('pvEmpty').hidden = !!ph; $('pvWrap').hidden = !ph;
+    if (!ph) return;
+    if (PV.img && PV.img.dataset.id === String(ph.id)) { pvRender(); return; }
+    const img = $('pvImg'); img.dataset.id = ph.id; PV.img = img;
+    img.onload = () => pvRender(); img.src = ph.url;
+}
+function renderPvBar() {
+    const v = pvState(), sel = $('pvWallSel');
+    const seen = new Set(), ws = wallList().sort((a, b) => b.len - a.len).filter((w) => !seen.has(w.key) && seen.add(w.key)).sort((a, b) => a.key - b.key);
+    if (v.key === null || !ws.some((w) => w.key === v.key)) v.key = (ws.find((w) => w.key === (+S.house.face >= 0 && S.house.face !== null ? Math.round(S.house.face / 45) % 8 * 45 : 0)) || ws[0] || {}).key ?? null;
+    sel.innerHTML = ws.map((w) => `<option value="${w.key}">${w.name} wall · ${w.len.toFixed(1)} m</option>`).join(''); sel.value = String(v.key);
+    $('pvThumbs').innerHTML = pvPhotos().map((p) => `<img src="${p.url}" data-pv-photo="${p.id}" alt="" class="${+v.photoId === p.id ? 'on' : ''}">`).join('');
+}
+function showPhotoView() {
+    init3d(); build3d();
+    if (!pvState().photoId && pvPhotos().length) pvState().photoId = pvPhotos()[pvPhotos().length - 1].id;
+    renderPvBar(); pvShowPhoto();
+}
+function pvPoint(e) {
+    const rc = $('pvWrap').getBoundingClientRect();
+    return [Math.min(1, Math.max(0, (e.clientX - rc.left) / rc.width)), Math.min(1, Math.max(0, (e.clientY - rc.top) / rc.height))];
+}
+function pvControls() {
+    if (!$('viewPhoto')) return;
+    $('pvThumbs').addEventListener('click', (e) => { const t = e.target.closest('[data-pv-photo]'); if (!t) return; const v = pvState(); v.photoId = +t.dataset.pvPhoto; v.pts = []; v.lens = null; S.dirty = true; renderPvBar(); pvShowPhoto(); });
+    $('pvFile').addEventListener('change', async () => {
+        const f = $('pvFile').files[0]; $('pvFile').value = ''; if (!f) return;
+        hint('Uploading the photo…');
+        try { const ph = await upload(f, 'site'); S.photos.push(ph); const v = pvState(); v.photoId = ph.id; v.pts = []; v.lens = null; S.dirty = true; renderPhotos(); renderPvBar(); pvShowPhoto(); hint('Now click "Mark the wall".'); }
+        catch (err) { hint(''); alert(err.message); }
+    });
+    $('pvWallSel').addEventListener('change', () => { pvState().key = +$('pvWallSel').value; S.dirty = true; pvRender(); });
+    $('pvMark').addEventListener('click', () => {
+        const w = pvWall(); if (!PV.img) return alert('Choose or take a photo of the house first.');
+        pvState().pts = []; pvState().lens = null; PV.marking = true; PV.edit = true; pvRender();
+        hint(`Click the 4 corners of the ${w ? w.name : ''} wall in the photo: 1 bottom-left, 2 bottom-right, 3 top-right, 4 top-left (top = top of the parapet). A corner hidden behind a wall or tree: click where it would be.`);
+    });
+    $('pvEdit').addEventListener('click', () => { PV.edit = !PV.edit; pvRender(); });
+    $('pvLensVal').addEventListener('input', () => { pvState().lens = +$('pvLensVal').value / 100; S.dirty = true; pvRender(); });
+    $('pvDownload').addEventListener('click', () => {
+        if (!PV.img) return;
+        const c = document.createElement('canvas'); c.width = PV.img.naturalWidth; c.height = PV.img.naturalHeight;
+        const x = c.getContext('2d'); x.drawImage(PV.img, 0, 0); x.drawImage($('pvCanvas'), 0, 0, c.width, c.height);
+        const a = document.createElement('a'); a.download = 'solar-on-your-house.jpg'; a.href = c.toDataURL('image/jpeg', 0.9); a.click();
+    });
+    const wrap = $('pvWrap');
+    wrap.addEventListener('pointerdown', (e) => {
+        const g = e.target.closest('[data-pv]');
+        if (g) { PV.drag = +g.dataset.pv; wrap.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+        if (PV.marking) {
+            const v = pvState(); v.pts.push(pvPoint(e)); S.dirty = true;
+            if (v.pts.length === 4) { PV.marking = false; hint('Done. Drag the corner dots to fine-tune; "Lens" if the panels look too big or small.'); }
+            pvRender();
+        }
+    });
+    wrap.addEventListener('pointermove', (e) => { if (PV.drag < 0) return; pvState().pts[PV.drag] = pvPoint(e); S.dirty = true; pvRender(); });
+    wrap.addEventListener('pointerup', () => { PV.drag = -1; });
+    window.addEventListener('resize', () => { if (!$('viewPhoto').hidden) pvRender(); });
+}
+pvControls();
 // Street View at the site: a plain Google Maps link (no key, no charge), opens in a new tab
 $('btnStreet') && $('btnStreet').addEventListener('click', () => {
     const la = parseFloat($('dLat').value), ln = parseFloat($('dLng').value);

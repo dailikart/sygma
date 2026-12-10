@@ -48,6 +48,15 @@
     <li><strong>Sun path</strong> (3D view, under the picture): orange line = the sun on 21 June, yellow = 21 March / September, blue = 21 December; the big dot is the sun at the chosen month and time. Untick <em>Sun path</em> to hide it. Below it, <em>Facing</em> compares how much sunlight the panels get in a year facing South, East, West… at your tilt (best = 100%).</li>
     <li><strong>Shading loss</strong> counts the shadows of everything you added. It assumes about 80% of the year's sunlight is direct; cloudy-day (diffuse) light is not blocked.</li>
 </ul>
+<h4 id="on-photo">Panels on a real photo of the house (On photo)</h4>
+<ol class="steps">
+    <li>Draw the roof outline and place the panels first (the outline must match the real house: length of the walls and the number of floors / height).</li>
+    <li>Open the <span class="btnname">On photo</span> tab. <span class="btnname">Take / upload photo</span>: on the phone it opens the camera. Stand on the road a little to the side of the house so one whole wall is in view, from the ground to the top of the parapet. Earlier site photos show as small pictures; click one to use it.</li>
+    <li>Choose the wall you can see (North wall, East wall…), click <span class="btnname">Mark the wall</span> and click its 4 corners in this order: 1 bottom-left, 2 bottom-right, 3 top-right, 4 top-left, as you see them standing in front of the wall. The top is the top of the parapet. If a corner is hidden behind a compound wall, car or tree, click where it would be.</li>
+    <li>The panels and structure appear on the photo, seen from where the photo was taken. The real parapet, tank, staircase room and trees from the design hide the panels behind them. Drag the corner dots to fine-tune (<i class="bi bi-pin-angle"></i> shows or hides them); move <strong>Lens</strong> if the panels look too big or too small.</li>
+    <li><span class="btnname">Download picture</span> saves the photo with the panels, to send on WhatsApp or add to the quotation. Save the design to keep the marked wall.</li>
+    <li>Things standing in front of the roof in the photo that are not in the design (a car-porch roof, a neighbour's building) do not hide the panels; take the photo from a place where the roof is clear.</li>
+</ol>
 <h4>Full-house view: show the customer the complete system</h4>
 <ol class="steps">
     <li><strong>Real look</strong>: plain walls instead of the drawn doors, windows, balcony and garden, with the satellite photo on the roof and the ground. Under the 3D view, each wall of the outline is listed by the way it faces; click <span class="btnname">Take / upload</span> (on the phone it opens the camera) and the photo goes on that wall. Stand back and take the whole wall straight on, from the ground to the top of the parapet; the photo fills the wall and anything beyond it is cut off. × takes it off. The photos are also kept in Site photos.</li>

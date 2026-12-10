@@ -1227,13 +1227,29 @@ TD=$(curl -s -b "$A" "$B/admin/track/day?user=$SUU")
 has "day report: leg A → B" "$TD" "A → B"; has "…leg B → C" "$TD" "B → C"; hasnt "…a 6-minute traffic halt is not a stop" "$TD" "C → D"
 has "…start named from the check-in at the store" "$TD" "Main store"; has "…stop named after the survey customer" "$TD" "$SGC"; has "…and the supplier" "$TD" "Kerala Solar Traders pickup"
 has "…how long they stayed" "$TD" "stayed 34 min"
-has "manager's My Team shows the person on route" "$(curl -s -b "$A" "$B/admin/track/team")" "On route since"
+has "manager's My Team shows the person on route" "$(curl -s -b "$A" "$B/admin/track/team")" "bi-broadcast\"></i> On route"
 eq "…field staff cannot open My Team" "$(code "$W/suresh" admin/track/team)" "403"
 has "end my day" "$(tj end '{}')" '"ok":true'
 eq "…day km = the driven track (≈18.6 km)" "$(q "select (km between 17.5 and 20)+0 from field_days where user_id=$SUU and day=curdate()")" "1"
 has "…no more points after the day ends" "$(tj points '{"points":[{"lat":11.3,"lng":77.6,"t":'"$(date +%s)"'}]}')" '"saved":0'
 hasnt "…pages stop recording" "$(curl -s -b "$W/suresh" "$B/admin/tasks")" 'data-track="on"'
 has "travel allowance uses the tracked km" "$(curl -s -b "$A" "$B/admin/travel?user=$SUU")" "GPS-tracked route"
+# Sygma Field Android app: install page, APK, token API (login once; start / points / end)
+eq "field app install page" "$(code "$A" field-app)" "200"
+eq "…APK download is an Android package" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$B/field-app/download" | cut -d';' -f1)" "200 application/vnd.android.package-archive"
+fa() { curl -s -H 'Content-Type: application/json' -H "Authorization: Bearer $FT" "$@" | tr -d ' \n'; }
+FT=x; has "app login: wrong password refused" "$(fa -d '{"email":"suresh@e2e.test","password":"wrong"}' "$B/api/field/login")" "Wrongemailorpassword"
+has "app login: role without map access refused" "$(fa -d '{"email":"store1@e2e.test","password":"Passw0rd!x"}' "$B/api/field/login")" "notallowedforyourrole"
+FL=$(fa -d '{"email":"suresh@e2e.test","password":"Passw0rd!x","device":"e2e"}' "$B/api/field/login"); FT=$(echo "$FL" | php -r 'echo json_decode(stream_get_contents(STDIN),true)["token"]??"";')
+has "app login gives a token and today's state" "$FL" '"name":"suresh"'
+eq "…no token, no data" "$(curl -s -o /dev/null -w '%{http_code}' "$B/api/field/status")" "401"
+has "app: Start my day" "$(fa -d '{"lat":11.2751,"lng":77.5871,"acc":8}' "$B/api/field/start")" '"on":true'
+has "app: points while the screen is locked" "$(fa -d '{"points":[{"lat":11.29,"lng":77.59,"acc":9,"t":'"$(date +%s)"'}]}' "$B/api/field/points")" '"saved":1'
+has "…shows on the manager's travel dashboard" "$(curl -s -b "$A" "$B/admin/track/team")" "On route"
+has "…and on the dashboard" "$(curl -s -b "$A" "$B/admin")" "Field staff travel today"
+has "app: End my day" "$(fa -d '{}' "$B/api/field/end")" '"on":false'
+has "app: log out" "$(fa -d '{}' "$B/api/field/logout")" '"ok":true'
+eq "…token no longer works" "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $FT" "$B/api/field/status")" "401"
 RT=$(curl -s -b "$W/service1" "$B/admin/map/route"); has "route marks the visit as checked in" "$RT" "Checked in"; has "…with a Google Maps navigation link" "$RT" "https://www.google.com/maps/dir/?api=1"
 has "technician's map shows their AMC visit" "$(curl -s -b "$W/service1" "$B/admin/map/data?layers=amc")" "$CUN"
 has "…marketing sees no AMC layer" "$(curl -s -b "$M" "$B/admin/map/data?layers=amc" | tr -d ' \n')" '{"points":[]}'

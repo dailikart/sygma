@@ -1,5 +1,11 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-android2"></i> Sygma Field app and the team travel dashboard</h4>
+<ul>
+    <li><strong>Sygma Field</strong> Android app for field staff, installed from your own site (<em>My Team → Field app for staff</em>), no Play Store: log in once, <span class="btnname">Start my day</span>, <span class="btnname">End my day</span>. Records the route with the screen off. More: <a href="<?= site_url('admin/manual/map-routes') ?>#field-app">Map &amp; routes</a>.</li>
+    <li><strong>My Team</strong> travel dashboard: all routes on one map and, per person, Office → A → B … with km, driving time and time spent at each place; updates every minute. A <em>Field staff travel today</em> box on the Dashboard.</li>
+</ul>
+
 <h4><i class="bi bi-signpost-split"></i> Automatic travel tracking for field staff</h4>
 <ul>
     <li><strong>Check-in</strong> tab → <span class="btnname">Start my day</span> once at the office; the route is recorded by itself. Staying 10 minutes or more in one place makes a stop (A → B → C …), each named from your sites, places, check-ins or the area name.</li>

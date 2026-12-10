@@ -81,10 +81,11 @@ class Track extends AdminController
                 continue; // office people who never track are left out
             }
             $d = $days[$id] ?? null;
-            if ($d && $d['status'] === 'on' && $date === date('Y-m-d')) {
-                $d['km'] = FieldTrack::analyse((int) $d['id'], false)['km'];
+            $r = $d ? FieldTrack::analyse((int) $d['id']) : null;
+            if ($r) {
+                $d['km'] = $r['km'];
             }
-            $field[] = ['id' => $id, 'name' => $u['username'], 'day' => $d];
+            $field[] = ['id' => $id, 'name' => $u['username'], 'day' => $d, 'r' => $r];
         }
         usort($field, static fn ($a, $b) => [($a['day']['status'] ?? 'x') !== 'on', $a['day'] === null, $a['name']] <=> [($b['day']['status'] ?? 'x') !== 'on', $b['day'] === null, $b['name']]);
 

@@ -16,7 +16,6 @@
         <div class="trk-km my-2" id="trkKm"><?= number_format((float) $r['km'], 1) ?> km</div>
         <div class="small text-muted mb-3"><?= max(0, count($r['stops']) - 1) ?> stop(s) so far · keep this app open while travelling</div>
         <div class="form-check form-switch d-inline-block text-start mb-3"><input class="form-check-input" type="checkbox" id="trkWake" checked><label class="form-check-label small" for="trkWake">Keep the screen on while tracking</label></div>
-        <a href="<?= site_url('admin/map/route') ?>" class="btn btn-primary w-100 trk-big mb-2"><i class="bi bi-pin-map"></i> Check in at a site / place</a>
         <button type="button" class="btn btn-outline-danger w-100 trk-big" data-track-end><i class="bi bi-stop-circle"></i> End my day</button>
     <?php else: ?>
         <i class="bi bi-check-circle-fill display-5 text-success"></i>
@@ -26,7 +25,9 @@
     <?php endif ?>
         <div class="small text-danger mt-2" id="trkMsg"></div>
     </div></div>
-    <p class="small text-muted mt-2 px-1"><i class="bi bi-info-circle"></i> Location is recorded only between <b>Start my day</b> and <b>End my day</b>. On a phone browser the location can pause when the screen is locked; the km for that part is estimated from where you were before and after.</p>
+    <a href="<?= site_url('field-app') ?>" class="alert alert-success d-flex align-items-center gap-2 mt-3 text-decoration-none" id="getApp" style="display:none!important"><i class="bi bi-android2 fs-3"></i><span><b>Get the Sygma Field app</b><br><span class="small">Records your travel with the screen off. One-time install.</span></span></a>
+    <script>if (/android/i.test(navigator.userAgent)) document.getElementById('getApp').style.removeProperty('display');</script>
+    <p class="small text-muted mt-2 px-1"><i class="bi bi-info-circle"></i> Recorded only between <b>Start my day</b> and <b>End my day</b>.</p>
 </div>
 <div class="col-lg-7">
     <?php if ($day && $r['stops']): ?>

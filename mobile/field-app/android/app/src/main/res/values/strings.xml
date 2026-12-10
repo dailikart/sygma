@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sygma Field</string>
+    <string name="title_activity_main">Sygma Field</string>
+    <string name="package_name">com.sygmasolarsuite.field</string>
+    <string name="custom_url_scheme">com.sygmasolarsuite.field</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Travel tracking</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_track</string>
+</resources>

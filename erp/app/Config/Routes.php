@@ -70,6 +70,15 @@ $routes->get('saas/support/(:segment)', 'SaasSupport::login/$1');
 $routes->get('branding/(:segment)', 'Admin\Settings::branding/$1');
 // Install on phone (PWA): manifest and home-screen icons.
 $routes->get('manifest.webmanifest', 'AppManifest::manifest');
+// Sygma Field Android app (token login; GPS tracking with the screen locked)
+$routes->post('api/field/login', 'FieldApp::login');
+$routes->post('api/field/logout', 'FieldApp::logout');
+$routes->get('api/field/status', 'FieldApp::status');
+$routes->post('api/field/start', 'FieldApp::start');
+$routes->post('api/field/points', 'FieldApp::points');
+$routes->post('api/field/end', 'FieldApp::end');
+$routes->get('field-app', 'AppManifest::fieldApp');
+$routes->get('field-app/download', 'AppManifest::fieldAppDownload');
 $routes->get('app-icon/(:segment)', 'AppManifest::icon/$1');
 // Quotation link sent to the customer (no login; long random token).
 $routes->get('quote/(:segment)', 'PublicQuote::show/$1');

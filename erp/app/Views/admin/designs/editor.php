@@ -175,13 +175,13 @@ $init = [
     <!-- ===================== plan / 3D ===================== -->
     <div class="col-lg-6 rd-view-col">
         <div class="card">
-            <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
-                <ul class="nav nav-pills nav-sm">
+            <div class="card-header bg-white py-2 d-flex flex-wrap align-items-center gap-2 rd-toolbar">
+                <ul class="nav nav-pills nav-sm flex-nowrap">
                     <li class="nav-item"><button class="nav-link py-1 active" type="button" data-view="plan"><i class="bi bi-grid"></i> Plan</button></li>
                     <li class="nav-item"><button class="nav-link py-1" type="button" data-view="3d"><i class="bi bi-badge-3d"></i> 3D view</button></li>
                 </ul>
                 <div class="form-check form-switch small ms-2 mb-0" id="heatWrap"><input class="form-check-input" type="checkbox" id="heatOn"><label class="form-check-label" for="heatOn">Shading colours</label></div>
-                <div id="houseBar" class="d-none d-flex flex-wrap align-items-center gap-2 small">
+                <div id="houseBar" class="d-none d-flex flex-wrap align-items-center gap-2 small flex-grow-1" style="min-width:0">
                     <div class="form-check form-switch mb-0" title="The whole house: inverter, DCDB, ACDB, net meter, cables, earthing, lightning arrester"><input class="form-check-input" type="checkbox" id="houseOn"><label class="form-check-label" for="houseOn">House &amp; equipment</label></div>
                     <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="flowOn"><label class="form-check-label" for="flowOn">Power flow</label></div>
                     <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="labelsOn"><label class="form-check-label" for="labelsOn">Labels</label></div>
@@ -191,7 +191,7 @@ $init = [
                     <button type="button" class="btn btn-sm btn-outline-secondary py-0" id="btnWall" title="Put the inverter and boxes on the next wall"><i class="bi bi-arrow-repeat"></i> Wall</button>
                     <button type="button" class="btn btn-sm btn-outline-primary py-0" id="btnPresent" title="Full screen, slowly turning, for showing the customer"><i class="bi bi-easel"></i> Present</button>
                 </div>
-                <span id="modeHint" class="small text-primary ms-auto"></span>
+                <span id="modeHint" class="small text-primary w-100"></span>
             </div>
             <div class="rd-stage">
                 <div id="plan" class="rd-plan"></div>

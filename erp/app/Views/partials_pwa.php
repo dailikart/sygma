@@ -1,6 +1,6 @@
 <?php /* Install-on-phone support: manifest, icons, theme colour, service worker. Included in the admin and login layouts. */ ?>
 <link rel="manifest" href="<?= site_url('manifest.webmanifest') ?>">
-<meta name="theme-color" content="<?= esc(['' => '#1f2937', 'ocean' => '#0c4a6e', 'forest' => '#14532d', 'sunset' => '#ea580c', 'purple' => '#7c3aed', 'crimson' => '#e11d48', 'teal' => '#0d9488', 'solar' => '#d97706'][(string) setting('Solar.theme')] ?? '#1f2937') ?>">
+<meta name="theme-color" content="<?= esc(['' => '#0d6efd', 'ocean' => '#0284c7', 'forest' => '#16a34a', 'sunset' => '#ea580c', 'purple' => '#7c3aed', 'crimson' => '#e11d48', 'teal' => '#0d9488', 'solar' => '#d97706'][(string) setting('Solar.theme')] ?? '#0d6efd') ?>">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="<?= esc(mb_substr((string) setting('Solar.companyName'), 0, 20)) ?>">

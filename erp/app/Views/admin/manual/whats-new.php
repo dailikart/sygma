@@ -1,5 +1,12 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-phone-vibrate"></i> Phone notifications and an app-style phone view</h4>
+<ul>
+    <li><strong>Phone notifications</strong>, free: new leads, WhatsApp messages and tasks arrive on the phone even when the app is closed. Turn them on from the strip at the bottom or the bell <i class="bi bi-bell"></i> page (<span class="btnname">Turn on for this device</span>, <span class="btnname">Send a test</span>). Android pop-ups while the app is open work again. More: <a href="<?= site_url('admin/manual/getting-started') ?>">Getting started</a>.</li>
+    <li><strong>Phone view</strong>: coloured app bar, lists as easy-to-tap cards, <strong>Filters</strong> button, round <strong>+</strong> button to add. Computers and tablets look the same as before.</li>
+    <li>Logging in again after being away no longer shows a page of code like <code>{"latest":0,"new":[]}</code>; it opens the dashboard.</li>
+</ul>
+
 <h4><i class="bi bi-house-up"></i> Sloped roofs and a clean 3D model</h4>
 <ul>
     <li><strong>Roof type</strong> in the Roof box: Flat, One slope, Gable (2 slopes) or Hip (slopes on all sides), with the slope in degrees. The 3D shows the real roof shape, the ridge and hip lines, and the panels lying flat on the roof face. <strong>Panels on</strong> chooses the face (best for the sun by default); the tilt and facing follow that face, and the generation is worked out for it.</li>

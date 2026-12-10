@@ -902,6 +902,27 @@ eq "service worker and offline page are served" "$(curl -s -o /dev/null -w '%{ht
 has "login page links the manifest" "$(curl -s "$B/login")" 'rel="manifest"'
 has "menu offers Install app" "$(curl -s -b "$A" "$B/admin")" "Install app on this device"
 
+# ── Phone notifications (Web Push) and phone view ─────────────────────────
+section "Phone notifications and phone view"
+NP=$(curl -s -b "$A" "$B/admin/notifications")
+has "notifications page offers phone notifications" "$NP" 'id="pushCard"'
+has "pages load the push + live pop-up script" "$NP" 'assets/js/push.js'
+has "pages load the phone-view script" "$NP" 'assets/js/mobile.js'
+PK=$(echo "$NP" | grep -o 'data-push-key="[^"]*"' | sed 's/.*="//;s/"//')
+eq "company push key made (65-byte P-256 key)" "$(php -r 'echo strlen(base64_decode(strtr($argv[1],"-_","+/")));' "$PK")" "65"
+CT=$(echo "$NP" | grep -o 'data-csrf="[^"]*"' | sed 's/.*="//;s/"//')
+pj() { curl -s -b "$A" -c "$A" -o /dev/null -w '%{http_code}' -H "X-CSRF-TOKEN: $CT" -H 'Content-Type: application/json' -H 'X-Requested-With: XMLHttpRequest' --data "$2" "$B/admin/notifications/$1"; }
+SUBJ='{"endpoint":"https://push.example.invalid/e2e1","keys":{"p256dh":"BFZRvCjP2MlyZ_xBGP7ky_CslYv_2FVNc29vNs4YWvnVVclWD4h7PqvPC1GZHWxIRvbZym1YgLS1J4qKOpfCVRk","auth":"JkW7vLYH-uoaS3TM4yVSNg"},"device":"e2e"}'
+eq "phone turned on for notifications" "$(pj push-subscribe "$SUBJ")" "200"
+eq "same phone again does not duplicate" "$(pj push-subscribe "$SUBJ"; echo -n " "; curl -s -b "$A" "$B/admin/notifications" | grep -o 'Turned on for [0-9]* device' )" "200 Turned on for 1 device"
+eq "bad subscription refused" "$(pj push-subscribe '{"endpoint":"http://x"}')" "422"
+eq "phone turned off" "$(pj push-unsubscribe '{"endpoint":"https://push.example.invalid/e2e1"}'; echo -n " "; curl -s -b "$A" "$B/admin/notifications" | grep -o 'Turned on for [0-9]* device')" "200 Turned on for 0 device"
+has "service worker shows pushed notifications" "$(curl -s "$B/sw.js")" "addEventListener('push'"
+# Session ran out while the page was polling: logging in must not land on the raw poll JSON.
+X="$W/expired"; rm -f "$X"; curl -s -b "$X" -c "$X" -o /dev/null "$B/admin/notifications/poll?after=0"
+XT=$(tok "$X" login); XR=$(curl -s -b "$X" -c "$X" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_test_name=$XT" --data-urlencode "email=admin@e2e.test" --data-urlencode "password=Admin#2026x" "$B/login")
+eq "login after a background poll goes to the dashboard, not JSON" "$( [[ "$XR" == *poll* ]] && echo "json: $XR" || echo dashboard)" "dashboard"
+
 # ── 3D roof design ────────────────────────────────────────────────────────
 section "3D roof design: save, shading figures, quotation from design"
 DL=$QL

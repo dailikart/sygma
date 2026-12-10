@@ -1,6 +1,6 @@
 /* Sygma Solar Suite service worker: lets the CRM install as an app and shows a friendly page when offline.
    Only the app's own scripts, styles and icons are cached – never customer data or pages. */
-const CACHE = 'sygma-v2';
+const CACHE = 'sygma-v3';
 const OFFLINE = 'offline.html';
 const PRECACHE = [OFFLINE, 'assets/vendor/bootstrap/css/bootstrap.min.css', 'assets/vendor/bootstrap-icons/bootstrap-icons.min.css', 'favicon.png', 'logo-sm.png'];
 
@@ -24,4 +24,26 @@ self.addEventListener('fetch', (e) => {
       return res;
     })));
   }
+});
+
+// Phone notifications (Web Push): the server sends an encrypted {title, body, url, tag}.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  const scope = self.registration.scope;
+  e.waitUntil(self.registration.showNotification(d.title || 'New notification', {
+    body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag,
+    icon: new URL('app-icon/192.png', scope).href, badge: new URL('favicon.png', scope).href,
+    data: { url: d.url || new URL('admin/notifications', scope).href },
+  }));
+});
+// Tap → open that page in the app (reuse an open window when there is one).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const win = list.find((c) => c.url.startsWith(self.registration.scope));
+    if (win) return win.focus().then(() => win.navigate ? win.navigate(url) : null).catch(() => self.clients.openWindow(url));
+    return self.clients.openWindow(url);
+  }));
 });

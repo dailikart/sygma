@@ -97,6 +97,9 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('notifications/poll', 'Notifications::poll');
     $routes->get('notifications/(:num)', 'Notifications::open/$1');
     $routes->post('notifications/read-all', 'Notifications::readAll');
+    $routes->post('notifications/push-subscribe', 'Notifications::pushSubscribe');
+    $routes->post('notifications/push-unsubscribe', 'Notifications::pushUnsubscribe');
+    $routes->post('notifications/push-test', 'Notifications::pushTest');
     $routes->get('profile', 'Profile::index');
     $routes->post('profile', 'Profile::update');
     $routes->get('files/(:num)', 'Files::show/$1');

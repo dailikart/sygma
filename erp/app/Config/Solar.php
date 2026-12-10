@@ -34,6 +34,10 @@ class Solar extends BaseConfig
 
     /** Google Maps browser key for the 3D roof designer (map search, satellite, Solar API). Can also be set as google.mapsKey in .env. */
     public string $googleMapsKey  = '';
+
+    /** Web Push (free phone notifications): this company's own VAPID keys, made on first use. */
+    public string $pushPublicKey  = '';
+    public string $pushPrivateKey = '';
     public string $invoicePrefix  = 'INV';
     public string $receiptPrefix  = 'RCT';
     public string $projectPrefix  = 'PRJ';

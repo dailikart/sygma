@@ -175,7 +175,7 @@ export function pickWall(pts, panelAz, want) {
 }
 
 /**
- * @param o {pts (counter-clockwise), H, parapet, panels: [{c:[x,y]}], front, obs, az, wall, plain, real, face, bare}
+ * @param o {pts (counter-clockwise), H, parapet, panels: [{c:[x,y]}], front, obs, az, wall, plain, real, face}
  * @returns {group, pick: Mesh[], flows: {name: {path, length}}, wall, lengths, labels: Sprite[], zone}
  */
 export function buildHouse(o) {
@@ -198,7 +198,7 @@ export function buildHouse(o) {
     const floors = Math.max(1, Math.round(H / 3.1)), fh = H / floors;
     const PLINTH = 0.45;
     let doorAt = null;
-    for (let i = 0; i < n && !o.bare; i++) {   // real look (bare): plain walls, the owner's photos go on them
+    for (let i = 0; i < n; i++) {
         const q = pts[i], r = pts[(i + 1) % n], dx = r[0] - q[0], dy = r[1] - q[1], len = Math.hypot(dx, dy);
         if (len < 1.2) continue;
         const e = [dx / len, dy / len], ot = [e[1], -e[0]], ry = Math.atan2(dy, dx);

@@ -910,10 +910,6 @@ has "designer opens for the lead" "$(curl -s -b "$M" "$B/admin/designs/new?lead=
 has "designer has the Best angle button" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'id="btnBest"'
 has "designer has zoom and draw undo" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'id="drawUndo"'
 has "designer has the house front choice" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'id="houseFace"'
-has "designer has the Street View link" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'id="btnStreet"'
-has "designer has the Street tab" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'data-view="street"'
-has "designer has Real look with wall photos" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'id="wallPhotos"'
-has "designer has the On photo view" "$(curl -s -b "$M" "$B/admin/designs/new?lead=$DL")" 'id="pvMark"'
 Y=$(curl -s -b "$M" "$B/admin/designs/yield?lat=11.34&lng=77.72&tilt=10&azimuth=180")
 eq "solar yield answer (kWh per kWp > 800, 12 months)" "$(php -r '$y=json_decode($argv[1],true); echo ($y["kwh_per_kwp"]>800?"ok":"low"),"|",count($y["monthly"]);' "$Y")" "ok|12"
 PNG=$(php -r '$i=imagecreatetruecolor(8,8); ob_start(); imagepng($i); echo "data:image/png;base64,".base64_encode(ob_get_clean());')

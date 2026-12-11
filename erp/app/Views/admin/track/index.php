@@ -25,6 +25,14 @@
     <?php endif ?>
         <div class="small text-danger mt-2" id="trkMsg"></div>
     </div></div>
+    <?php if ($v['tasks']): ?>
+    <div class="card mt-3"><div class="card-body py-3">
+        <div class="d-flex align-items-center gap-2"><i class="bi bi-pin-map fs-4" style="color:var(--brand)"></i>
+            <div class="flex-grow-1"><b>Today's visits</b><div class="small text-muted"><?= $v['chosen'] ? $v['visited'] . ' of ' . $v['chosen'] . ' visited' : $v['tasks'] . ' task(s) assigned · choose the ones you will do today' ?></div></div>
+            <a href="<?= site_url('admin/map/route') ?>" class="btn btn-sm btn-outline-secondary"><?= $v['chosen'] ? 'Open' : 'Choose' ?></a></div>
+        <?php if ($route['nav']): ?><a href="<?= esc($route['nav'][0]) ?>" target="_blank" class="btn btn-primary w-100 mt-2"><i class="bi bi-sign-turn-right"></i> Navigate (best route)</a><?php endif ?>
+    </div></div>
+    <?php endif ?>
     <a href="<?= site_url('field-app') ?>" class="alert alert-success d-flex align-items-center gap-2 mt-3 text-decoration-none" id="getApp" style="display:none!important"><i class="bi bi-android2 fs-3"></i><span><b>Get the Sygma Field app</b><br><span class="small">Records your travel with the screen off. One-time install.</span></span></a>
     <script>if (/android/i.test(navigator.userAgent)) document.getElementById('getApp').style.removeProperty('display');</script>
     <p class="small text-muted mt-2 px-1"><i class="bi bi-info-circle"></i> Recorded only between <b>Start my day</b> and <b>End my day</b>.</p>

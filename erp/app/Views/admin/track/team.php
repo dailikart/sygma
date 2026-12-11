@@ -45,8 +45,16 @@ $kmAll = array_sum(array_map(static fn ($x) => (float) ($x['day']['km'] ?? 0), $
         <?php elseif ($d): ?><span class="badge text-bg-secondary">Day <?= $d['status'] === 'ended' ? 'ended ' . date('h:i A', strtotime((string) $d['ended_at'])) : 'not ended' ?></span>
         <?php else: ?><span class="badge text-bg-light border">Not started</span><?php endif ?>
         <?php if ($d): ?><span class="ms-auto fw-bold"><?= number_format((float) $d['km'], 1) ?> km</span>
+        <span class="small text-muted" title="Petrol allowance: km × ₹<?= $x['rate'] ?> per km">≈ ₹<?= number_format(round((float) $d['km'] * $x['rate'])) ?></span>
         <a class="btn btn-sm btn-outline-primary" href="<?= site_url('admin/track/day?' . http_build_query(['user' => $x['id'], 'date' => $date])) ?>"><i class="bi bi-map"></i> Route</a><?php endif ?>
     </div>
+    <?php $v = $x['v']; if ($v['chosen']): ?>
+    <div class="px-3 py-2 small border-bottom">
+        <b>Visits:</b> <?= $v['chosen'] ?> chosen · <span class="text-success fw-semibold"><?= $v['visited'] ?> visited</span><?= $v['left'] ? ' · <span class="text-danger fw-semibold">' . count($v['left']) . ' not yet</span>' : '' ?>
+        <?php foreach ($v['done'] as $t): ?><span class="badge text-bg-success-subtle text-success-emphasis border border-success-subtle ms-1"><i class="bi bi-check2"></i> <?= esc($t['name']) ?> <?= esc($t['visited']) ?></span><?php endforeach ?>
+        <?php foreach ($v['left'] as $t): ?><span class="badge text-bg-light border text-danger ms-1"><?= esc($t['name']) ?> · <?= esc($t['what']) ?></span><?php endforeach ?>
+    </div>
+    <?php elseif ($v['tasks']): ?><div class="px-3 py-2 small border-bottom text-muted"><?= $v['tasks'] ?> task(s) assigned, none chosen for this day.</div><?php endif ?>
     <?php if ($r && count($r['stops']) > 0): ?>
     <div class="table-responsive no-cards"><table class="table table-sm mb-0 align-middle small">
         <thead><tr><th>Travel</th><th class="text-end">km</th><th>Time</th><th>Stayed there</th></tr></thead>

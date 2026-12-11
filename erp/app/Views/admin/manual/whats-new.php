@@ -1,5 +1,12 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-pin-map"></i> Today's visits: choose, navigate, visited by itself</h4>
+<ul>
+    <li>Field staff see the tasks assigned to them (site surveys, deliveries, installations, AMC visits, complaints, lead follow-ups) under <strong>My tasks</strong> and tap <span class="btnname">Go today</span> only on the ones they will do today. Only those go into the route and the <span class="btnname">Navigate (best route)</span> button (Google Maps, free).</li>
+    <li>Staying near a chosen client's site marks the visit <strong>visited</strong> by itself (by GPS); no check-in tap needed.</li>
+    <li><strong>My Team</strong> shows, per person, visits chosen / visited / not yet, and the petrol allowance for the day's GPS km.</li>
+    <li>Field staff menus show only what they use: My Day, Today's Visits and Travel allowance. Sygma Field app updated to version 1.1: staff download it again from the same link.</li>
+</ul>
 <h4><i class="bi bi-android2"></i> Sygma Field app and the team travel dashboard</h4>
 <ul>
     <li><strong>Sygma Field</strong> Android app for field staff, installed from your own site (<em>My Team → Field app for staff</em>), no Play Store: log in once, <span class="btnname">Start my day</span>, <span class="btnname">End my day</span>. Records the route with the screen off. More: <a href="<?= site_url('admin/manual/map-routes') ?>#field-app">Map &amp; routes</a>.</li>

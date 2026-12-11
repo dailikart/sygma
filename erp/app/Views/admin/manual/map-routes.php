@@ -68,6 +68,15 @@
 </ul>
 <p class="small text-muted">GPS needs the site opened over https (your normal Sygma address) and location turned on in the phone. Indoors the accuracy can be 50–100 m.</p>
 
+<h4 id="visits">Today's visits (choose and navigate)</h4>
+<ol class="steps">
+    <li>Assign the work as usual: survey / delivery / installation stages in the project, AMC visits, complaints, lead follow-ups. They appear in the person's <strong>My tasks</strong> (Sygma Field app, or <em>Menu → Today's Visits</em>).</li>
+    <li>The person taps <span class="btnname">Go today</span> on the visits they will do today (<span class="btnname">Not today</span> takes one back out). Only these are numbered in the best driving order, from where they are now.</li>
+    <li><span class="btnname">Navigate (best route)</span> opens Google Maps with all chosen stops; <span class="btnname">Go</span> navigates to one.</li>
+    <li>When they stay at a client's site for the stop time (default 10 minutes) within the check-in distance, the visit is marked <strong>visited (by GPS)</strong>. Tasks not chosen are not counted as missed.</li>
+    <li>Managers see chosen / visited / not yet per person on <strong>My Team</strong>, with the day's km and petrol allowance (km × the person's rate in <em>Travel allowance</em>).</li>
+</ol>
+
 <h4 id="tracking">Automatic travel tracking (Start my day)</h4>
 <p>Field staff tap once in the morning; the app records the whole day's route by itself.</p>
 <h5 id="field-app">Sygma Field app (Android) – recommended</h5>

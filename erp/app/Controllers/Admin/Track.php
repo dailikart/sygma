@@ -25,7 +25,8 @@ class Track extends AdminController
         $this->requirePermission('map.view', 'map.all');
         $day = FieldTrack::today((int) auth()->id());
 
-        return $this->render('track/index', ['day' => $day, 'r' => $day ? FieldTrack::analyse((int) $day['id']) : null, 'stopMin' => FieldTrack::stopMinutes()]);
+        return $this->render('track/index', ['day' => $day, 'r' => $day ? FieldTrack::analyse((int) $day['id']) : null, 'stopMin' => FieldTrack::stopMinutes(),
+            'v' => FieldTrack::visitSummary((int) auth()->id(), date('Y-m-d')), 'route' => FieldTrack::route((int) auth()->id(), date('Y-m-d'))]);
     }
 
     public function start()
@@ -85,7 +86,8 @@ class Track extends AdminController
             if ($r) {
                 $d['km'] = $r['km'];
             }
-            $field[] = ['id' => $id, 'name' => $u['username'], 'day' => $d, 'r' => $r];
+            $field[] = ['id' => $id, 'name' => $u['username'], 'day' => $d, 'r' => $r, 'v' => FieldTrack::visitSummary($id, $date),
+                'rate' => \App\Libraries\TravelAllowance::rateFor($id)];
         }
         usort($field, static fn ($a, $b) => [($a['day']['status'] ?? 'x') !== 'on', $a['day'] === null, $a['name']] <=> [($b['day']['status'] ?? 'x') !== 'on', $b['day'] === null, $b['name']]);
 

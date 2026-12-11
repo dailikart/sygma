@@ -49,10 +49,35 @@
     $('dStart').textContent = d.ended ? '▶ Start again' : '▶ Start my day';
     $('dEnd').classList.toggle('hidden', !on);
     $('dHint').textContent = on ? 'Your travel is being recorded, also with the screen off. Tap End my day when you finish.' : 'Tap Start my day at the office.';
+    if (d.tasks) renderTasks(d);
+    $('dLegsH').classList.toggle('hidden', !(d.legs && d.legs.length));
     if (d.legs) {
       $('dLegs').innerHTML = d.legs.map((l) => '<div class="leg"><b>' + esc(l.from) + ' → ' + esc(l.to) + '</b><span>' + l.km.toFixed(1) + ' km · ' + esc(l.time) + (l.stayed ? ' · stayed ' + dur(l.stayed) : '') + '</span></div>').join('');
     }
   }
+  function renderTasks(d) {
+    const mine = d.tasks.filter((t) => t.picked), rest = d.tasks.filter((t) => !t.picked);
+    let n = 0;
+    $('dRoute').innerHTML = mine.length ? mine.map((t) => {
+      const done = !!t.visited; if (!done) n++;
+      return '<div class="task' + (done ? ' done' : '') + '"><div class="n">' + (done ? '✓' : n) + '</div><div class="t"><b>' + esc(t.name) + '</b><span>' + esc(t.what) + (t.address ? ' · ' + esc(t.address) : '') + '</span>'
+        + (done ? '<div class="ok">Visited ' + esc(t.visited) + (t.auto ? ' (by GPS)' : '') + '</div>'
+          : '<div class="acts">' + (t.nav ? '<a class="nav" href="' + esc(t.nav) + '">➤ Go</a>' : '') + (t.phone ? '<a href="tel:' + esc(t.phone) + '">📞 Call</a>' : '') + '<button class="x" data-pick="' + esc(t.key) + '" data-on="0">Not today</button></div>')
+        + '</div></div>';
+    }).join('') : '<p class="empty">' + (rest.length ? 'Open <b>My tasks</b> below and tap <b>Go today</b> on the visits you will do today.' : 'No field visits assigned to you.') + '</p>';
+    $('dNavAll').classList.toggle('hidden', !d.navAll || n < 2);
+    if (d.navAll) $('dNavAll').href = d.navAll;
+    $('dTasksBox').classList.toggle('hidden', !rest.length);
+    $('dTasksSum').textContent = 'My tasks (' + rest.length + ')';
+    if (!mine.length && rest.length) $('dTasksBox').open = true;
+    $('dTasks').innerHTML = rest.map((t) => '<div class="task"><div class="t"><b>' + esc(t.name) + '</b><span>' + esc(t.what) + (t.address ? ' · ' + esc(t.address) : '') + '</span>'
+      + '<div class="acts"><button class="go" data-pick="' + esc(t.key) + '" data-on="1">＋ Go today</button>' + (t.phone ? '<a href="tel:' + esc(t.phone) + '">📞 Call</a>' : '') + '</div></div></div>').join('');
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    b.disabled = true;
+    try { render(await api('pick', { key: b.dataset.pick, on: b.dataset.on === '1' })); } catch (err) { $('dMsg').textContent = err.message; b.disabled = false; }
+  });
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const dur = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : '') : m + ' min');
 

@@ -165,7 +165,10 @@ class FieldMap
     {
         $db    = db_connect();
         $stops = [];
-        if (can('amc.view') || can('amc.manage') || can('map.all')) {
+        // What the person's own role covers (also right when a manager or the field app asks for them).
+        $who  = auth()->getProvider()->findById($userId);
+        $amc  = $who ? ($who->can('amc.view') || $who->can('amc.manage') || $who->can('map.all')) : (can('amc.view') || can('amc.manage') || can('map.all'));
+        if ($amc) {
             $rows = $db->table('amc_visits v')->select('v.id, v.visit_no, v.due_date, a.id AS contract_id, c.id AS customer_id, c.name, c.phone, c.address, c.city, c.latitude, c.longitude')
                 ->join('amc_contracts a', 'a.id = v.amc_contract_id')->join('customers c', 'c.id = a.customer_id')
                 ->where('v.assigned_to', $userId)->where('v.status !=', 'done')->where('v.due_date <=', $date)->where('v.due_date >=', date('Y-m-d', strtotime($date . ' -30 days')))->get()->getResultArray();

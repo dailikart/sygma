@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Libraries\FieldMap;
+use App\Libraries\FieldTrack;
 
 /** Map & Routes: team map, a person's day route, GPS check-ins. */
 class FieldMaps extends AdminController
@@ -129,7 +130,10 @@ class FieldMaps extends AdminController
         return $this->response->setJSON(['ok' => true, 'csrf' => csrf_hash()]);
     }
 
-    /** A person's day: stops in a short driving order, numbered, with Google Maps navigation. */
+    /**
+     * A person's day: the field tasks the office assigned. The person ticks "Go today" on the ones they will do;
+     * only those are numbered in a short driving order, shown on the map and in Google Maps navigation.
+     */
     public function route()
     {
         $this->requirePermission('map.view', 'map.all');
@@ -140,8 +144,10 @@ class FieldMaps extends AdminController
         $uid = $this->all() ? ((int) $this->request->getGet('user') ?: (int) auth()->id()) : (int) auth()->id();
         $lat = $this->request->getGet('lat');
         $lng = $this->request->getGet('lng');
-        $start = is_numeric($lat) && is_numeric($lng) ? [(float) $lat, (float) $lng] : FieldMap::office();
-        $stops = FieldMap::order($start, FieldMap::stops($uid, $date));
+        $here  = is_numeric($lat) && is_numeric($lng) ? [(float) $lat, (float) $lng] : null;
+        $route = FieldTrack::route($uid, $date, $here);
+        $start = $route['from'];
+        $stops = $route['stops'];
         $km    = 0;
         $prev  = $start;
         foreach ($stops as &$s) {
@@ -150,14 +156,29 @@ class FieldMaps extends AdminController
             if ($s['lat'] !== null) {
                 $prev = [$s['lat'], $s['lng']];
             }
-            $ck = db_connect()->table('checkins')->where(['kind' => $s['kind'], 'ref_id' => $s['ref'], 'user_id' => $uid])->where('created_at >=', $date . ' 00:00:00')->where('created_at <=', $date . ' 23:59:59')->orderBy('id', 'DESC')->get()->getRowArray();
-            $s['checked'] = (bool) $ck;
-            $s['checkin'] = $ck && ! FieldMap::undoBlock($ck, (int) auth()->id(), $this->all()) ? (int) $ck['id'] : null;
         }
         unset($s);
+        $all  = FieldTrack::visits($uid, $date);
+        $done = array_values(array_filter($all, static fn ($v) => $v['visited'] !== null));
+        foreach ($done as &$v) {
+            $ck = db_connect()->table('checkins')->where(['kind' => $v['kind'], 'ref_id' => $v['ref'], 'user_id' => $uid])->where('created_at >=', $date . ' 00:00:00')->where('created_at <=', $date . ' 23:59:59')->orderBy('id', 'DESC')->get()->getRowArray();
+            $v['checkin'] = $ck && ! FieldMap::undoBlock($ck, (int) auth()->id(), $this->all()) ? (int) $ck['id'] : null;
+        }
+        unset($v);
 
-        return $this->render('map/route', ['stops' => $stops, 'date' => $date, 'uid' => $uid, 'staff' => $this->staff(), 'start' => $start,
-            'startIsOffice' => ! (is_numeric($lat) && is_numeric($lng)) && $start !== null, 'km' => $km, 'nav' => self::navLinks($start, $stops)]);
+        return $this->render('map/route', ['stops' => $stops, 'done' => $done, 'rest' => array_values(array_filter($all, static fn ($v) => ! $v['picked'])),
+            'date' => $date, 'uid' => $uid, 'staff' => $this->staff(), 'start' => $start, 'mine' => $uid === (int) auth()->id() && $date === date('Y-m-d'),
+            'startIsOffice' => $here === null && $start !== null && $start === FieldMap::office(), 'km' => $km, 'nav' => $route['nav']]);
+    }
+
+    /** Tick / untick "Go today" on one of my tasks (POST kind:ref, on). */
+    public function pick()
+    {
+        $this->requirePermission('map.view', 'map.all');
+        [$kind, $ref] = array_pad(explode(':', (string) $this->request->getPost('key')), 2, 0);
+        $ok = isset(FieldMap::KINDS[$kind]) && FieldTrack::pick((int) auth()->id(), date('Y-m-d'), $kind, (int) $ref, (bool) $this->request->getPost('on'));
+
+        return redirect()->to(site_url('admin/map/route'))->with($ok ? 'message' : 'error', $ok ? ((bool) $this->request->getPost('on') ? 'Added to today\'s visits.' : 'Removed from today\'s visits.') : 'This task is not in your list.');
     }
 
     /** Google Maps directions links (up to 9 stops between start and end per link). */

@@ -391,6 +391,25 @@ class Projects extends AdminController
             : 'Changed to a product sale: only material dispatch remains.');
     }
 
+    /** Product sale → back to a full installation project (all stages). */
+    public function installation($id)
+    {
+        $this->requirePermission('projects.manage');
+        $p = $this->findOr404('projects', $id);
+        if (! Workflow::isProductSale((int) $p['id'])) {
+            return $this->back('This project already has all the stages.');
+        }
+        if ($p['status'] === 'cancelled') {
+            return $this->back('A cancelled project cannot be changed.');
+        }
+        $db = db_connect();
+        $db->transException(true)->transStart();
+        Workflow::makeInstallation((int) $p['id']);
+        $db->transComplete();
+
+        return redirect()->to('admin/projects/' . $p['id'])->with('message', 'Changed back to a full installation project: all stages are back. Work continues at the first stage not done.');
+    }
+
     /** Work completion certificate (bank-loan customers): check / correct the details, then print. */
     public function completion($id)
     {

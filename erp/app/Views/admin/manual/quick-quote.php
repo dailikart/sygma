@@ -19,6 +19,13 @@
     <li>Click <span class="btnname">Generate Quotation</span>. The quotation is saved with its number (e.g. <code>QT/2026-27/0012</code>) and its page opens.</li>
 </ol>
 
+<h4>Templates: the same options every time</h4>
+<ol class="steps">
+    <li>Choose the options once (building type, wiring, system type, panel, inverter, adjust price, note). At the bottom, under <strong>Save these options as a template</strong>, type a name (e.g. <em>On-Grid DCR – Waaree 550W + Polycab</em>), tick <em>Share with the team</em> if everyone should use it, and click <span class="btnname">Save template</span>. Saving the same name again updates it.</li>
+    <li>Next time, pick it in the <strong>Template</strong> box (after System Size). The options are filled and folded away: type only the customer (or pick the lead) and the units or kW, then <span class="btnname">Generate Quotation</span>. <span class="btnname">Change options</span> opens them for this quote.</li>
+    <li>The last template you used is picked for you next time. <span class="btnname">Delete template</span> removes your own template (administrators can delete any).</li>
+</ol>
+
 <h4>What the customer gets (the PDF)</h4>
 <ol class="steps">
     <li><strong>Cover letter</strong> with your logo and the customer's details.</li>

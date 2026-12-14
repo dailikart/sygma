@@ -71,6 +71,36 @@ class Workflow
     }
 
     /**
+     * Undo "dispatch only": a product-sale project gets all its installation stages back
+     * (survey, application, installation, EB, subsidy …). Stages already done stay done;
+     * the work restarts at the first stage not done.
+     */
+    public static function makeInstallation(int $projectId): void
+    {
+        $db  = db_connect();
+        $now = date('Y-m-d H:i:s');
+        $p   = $db->table('projects')->where('id', $projectId)->get()->getRowArray();
+        $have = [];
+        foreach ($db->table('project_stages')->where('project_id', $projectId)->get()->getResultArray() as $r) {
+            $have[$r['stage']] = $r;
+        }
+        $seq = 0;
+        foreach (array_keys(self::activeStages((string) $p['subsidy_type'], false)) as $key) {
+            $seq++;
+            if (isset($have[$key])) {
+                $db->table('project_stages')->where('id', $have[$key]['id'])->update(['sequence' => $seq]);
+            } else {
+                $db->table('project_stages')->insert(['project_id' => $projectId, 'stage' => $key, 'sequence' => $seq, 'status' => 'pending',
+                    'data' => json_encode($key === 'subsidy' ? ['status' => 'not_applied'] : [])]);
+            }
+        }
+        $db->table('project_stages')->where(['project_id' => $projectId, 'status' => 'active'])->update(['status' => 'pending']); // restart at the first stage not done
+        $db->table('projects')->where('id', $projectId)->update(['status' => 'active', 'completed_at' => null, 'updated_at' => $now]);
+        self::log('project', $projectId, 'installation', 'Changed back to a full installation project: all stages restored.');
+        self::activateNext($projectId);
+    }
+
+    /**
      * Creates the project and its stages for an invoice and activates the first stage.
      */
 

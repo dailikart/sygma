@@ -226,6 +226,75 @@ class QuickQuotes extends AdminController
             db_connect()->table('items')->select('id, name, unit, hsn, tax_percent')->where(['is_active' => 1, 'deleted_at' => null])->orderBy('id')->get()->getResultArray());
     }
 
+    // ── Templates: a saved set of options; staff only add the customer and the units / kW ──
+
+    /** Options a template keeps (the customer, units, bill amount and kW are typed each time). */
+    public const TEMPLATE_KEYS = ['structure', 'floors', 'dc_cable', 'ac_cable', 'system', 'battery_kwh', 'subsidy', 'tech', 'watt',
+        'panel_brand', 'phase', 'inverter_kw', 'inverter_brand', 'adjust'];
+
+    /** Save the current choices as a template (same name of your own = replaced). JSON. */
+    public function saveTemplate()
+    {
+        $this->requirePermission('quotations.manage');
+        $db = db_connect();
+        if (! $db->tableExists('quick_quote_templates')) {
+            return $this->response->setJSON(['ok' => false, 'error' => 'Needs a database update: open Administration → Database Updates once.']);
+        }
+        $name = mb_substr(trim((string) $this->request->getPost('tpl_name')), 0, 100);
+        if ($name === '') {
+            return $this->response->setJSON(['ok' => false, 'error' => 'Type a name for the template.']);
+        }
+        $in   = $this->input();
+        $opts = [];
+        foreach (self::TEMPLATE_KEYS as $k) {
+            if (array_key_exists($k, $in)) {
+                $opts[$k] = is_bool($in[$k]) ? $in[$k] : mb_substr(trim((string) $in[$k]), 0, 100);
+            }
+        }
+        $opts['notes'] = mb_substr(trim((string) $this->request->getPost('notes')), 0, 1000);
+        $now  = date('Y-m-d H:i:s');
+        $row  = ['name' => $name, 'options' => json_encode($opts, JSON_UNESCAPED_UNICODE), 'shared' => $this->request->getPost('tpl_shared') ? 1 : 0, 'updated_at' => $now];
+        $mine = $db->table('quick_quote_templates')->where(['created_by' => auth()->id(), 'name' => $name])->get()->getRowArray();
+        if ($mine) {
+            $db->table('quick_quote_templates')->where('id', $mine['id'])->update($row);
+            $id = (int) $mine['id'];
+        } else {
+            $db->table('quick_quote_templates')->insert($row + ['created_by' => auth()->id(), 'created_at' => $now]);
+            $id = (int) $db->insertID();
+        }
+
+        return $this->response->setJSON(['ok' => true, 'id' => $id, 'name' => $name, 'options' => $opts, 'shared' => $row['shared'], 'mine' => true,
+            'message' => ($mine ? 'Template updated: ' : 'Template saved: ') . $name]);
+    }
+
+    /** Delete a template: your own, or any as an admin. JSON. */
+    public function deleteTemplate($id)
+    {
+        $this->requirePermission('quotations.manage');
+        $db = db_connect();
+        $t  = $db->tableExists('quick_quote_templates') ? $db->table('quick_quote_templates')->where('id', (int) $id)->get()->getRowArray() : null;
+        if (! $t || ((int) $t['created_by'] !== (int) auth()->id() && ! can('settings.manage'))) {
+            return $this->response->setStatusCode(404)->setJSON(['ok' => false, 'error' => 'Template not found.']);
+        }
+        $db->table('quick_quote_templates')->where('id', $t['id'])->delete();
+
+        return $this->response->setJSON(['ok' => true]);
+    }
+
+    /** Your templates and the shared ones, by name. */
+    private function templates(): array
+    {
+        $db = db_connect();
+        if (! $db->tableExists('quick_quote_templates')) {
+            return [];
+        }
+        $me   = (int) auth()->id();
+        $rows = $db->table('quick_quote_templates')->groupStart()->where('created_by', $me)->orWhere('shared', 1)->groupEnd()->orderBy('name')->get()->getResultArray();
+
+        return array_map(static fn ($t) => ['id' => (int) $t['id'], 'name' => $t['name'], 'shared' => (int) $t['shared'],
+            'mine' => (int) $t['created_by'] === $me || can('settings.manage'), 'options' => json_decode((string) $t['options'], true) ?: []], $rows);
+    }
+
     // ── Rate card (admins) ──────────────────────────────────────────────────
 
     public function settings()
@@ -318,6 +387,7 @@ class QuickQuotes extends AdminController
         return [
             'q' => $head, 'spec' => $spec, 'cfg' => $cfg,
             'canAdjust' => ! $cfg['adjust_admin_only'] || can('settings.manage'),
+            'templates' => empty($head['id']) ? $this->templates() : [],
             'customers' => empty($head['id']) ? $db->table('customers')->select('id, name, phone, email, address, city, state')->where('deleted_at', null)->orderBy('name')->get()->getResultArray() : [],
             'leads'     => empty($head['id']) ? $db->table('leads')->select('id, name, phone, email, address, city, required_kw, customer_id')->where('deleted_at', null)->whereNotIn('status', ['lost'])->orderBy('id', 'DESC')->limit(500)->get()->getResultArray() : [],
         ];

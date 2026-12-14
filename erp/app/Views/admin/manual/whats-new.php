@@ -1,5 +1,11 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-bar-chart"></i> Lead follow-up report, Quick Quote templates</h4>
+<ul>
+    <li><strong>Lead Follow-up Report</strong> (<span class="path">Marketing</span>): for the sales head, per salesperson: open leads, never followed up, overdue, follow-ups done, time to the first call, won, lost and win %, plus the list of leads that need attention. <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>
+    <li><strong>Quick Quote templates</strong>: save your usual options (system, panel, inverter, wiring …) once; next time pick the template and type only the customer and the units / kW. <a href="<?= site_url('admin/manual/quick-quote') ?>">Quick Quote</a>.</li>
+    <li><strong>Back to all stages</strong> on a dispatch-only project undoes <em>Make dispatch only</em>.</li>
+</ul>
 <h4><i class="bi bi-pin-map"></i> Today's visits: choose, navigate, visited by itself</h4>
 <ul>
     <li>Field staff see the tasks assigned to them (site surveys, deliveries, installations, AMC visits, complaints, lead follow-ups) under <strong>My tasks</strong> and tap <span class="btnname">Go today</span> only on the ones they will do today. Only those go into the route and the <span class="btnname">Navigate (best route)</span> button (Google Maps, free).</li>

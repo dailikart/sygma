@@ -60,6 +60,10 @@ class Settings extends AdminController
             'indiamartEnabled' => ['Import IndiaMART enquiries as leads', 'bool'],
             'indiamartKey'     => ['IndiaMART CRM key (Lead Manager → CRM integration)', 'password'],
         ],
+        'Material dispatch' => [
+            'dispatchPayment'    => ['Material can be dispatched when', 'select', ['full' => 'The full invoice amount is received', 'advance' => 'An advance is received (part payment)']],
+            'dispatchAdvancePct' => ['Advance needed before dispatch (% of the invoice total)', 'number'],
+        ],
         'Payment reminders' => [
             'payReminderEnabled' => ['Remind customers about invoice balances (WhatsApp template "payment_due" + email)', 'bool'],
             'payReminderDays'    => 'Days around the due date: e.g. 3,0,-3,-7 = 3 days before, on the day, 3 and 7 days after',

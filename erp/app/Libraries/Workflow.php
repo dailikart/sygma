@@ -436,8 +436,28 @@ class Workflow
             return trim($data['sanction_date'] ?? '') === '' ? 'Enter the loan sanction date (and number) when the bank sanctions the loan.' : null;
         }
 
-        return (float) $inv['amount_paid'] + 0.001 >= (float) $inv['total'] ? null
+        $need = self::dispatchNeed((float) $inv['total']);
+        if ((float) $inv['amount_paid'] + 0.001 >= $need) {
+            return null;
+        }
+
+        return $need < (float) $inv['total'] - 0.001
+            ? 'An advance of ' . money($need) . ' (' . self::advancePct() . '% of the invoice) must be received first (received ' . money((float) $inv['amount_paid']) . ').'
             : 'The full invoice amount must be received first (balance ' . money((float) $inv['total'] - (float) $inv['amount_paid']) . ').';
+    }
+
+    /** Advance % needed before dispatch, or null when the full amount is needed (Settings → Material dispatch). */
+    public static function advancePct(): ?float
+    {
+        return setting('Solar.dispatchPayment') === 'advance' ? min(100, max(0, (float) setting('Solar.dispatchAdvancePct'))) : null;
+    }
+
+    /** Amount that must be received (cash) before the material is dispatched. */
+    public static function dispatchNeed(float $total): float
+    {
+        $pct = self::advancePct();
+
+        return $pct === null ? $total : round($total * $pct / 100, 2);
     }
 
     /** After a payment: closes an active Payment stage of the invoice's project when it is now satisfied. */
@@ -448,7 +468,8 @@ class Workflow
         $row = $pid ? self::stage($pid, 'payment') : null;
         $p   = $pid ? $db->table('projects')->select('status')->where('id', $pid)->get()->getRowArray() : null;
         if ($row && $row['status'] === 'active' && ($p['status'] ?? '') === 'active' && self::paymentPending($pid, $row['data']) === null) {
-            self::complete($pid, 'payment', ['auto' => 'Full payment received']);
+            $inv = $db->table('invoices')->select('total, amount_paid')->where('id', $invoiceId)->get()->getRowArray();
+            self::complete($pid, 'payment', ['auto' => (float) $inv['amount_paid'] + 0.001 >= (float) $inv['total'] ? 'Full payment received' : 'Advance received']);
         }
     }
 

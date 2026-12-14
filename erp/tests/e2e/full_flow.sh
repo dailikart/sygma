@@ -1377,6 +1377,19 @@ eq "cash invoice with a balance: stays at payment" "$(q "select current_stage fr
 CI=$(q "select invoice_id from projects where id=$CP")
 post "$AC" admin/invoices/$CI admin/invoices/$CI/payments -F amount=$(q "select total-amount_paid from invoices where id=$CI") -F payment_date="$D" -F mode=bank -F account_id=1 -F reference=NEFT-CP >/dev/null
 eq "full payment received → payment closes by itself, dispatch active" "$(q "select current_stage from projects where id=$CP")|$(q "select json_unquote(json_extract(data,'$.auto')) from project_stages where project_id=$CP and stage='payment'")" "dispatch|Full payment received"
+# dispatch on an advance (Settings → Material dispatch)
+post "$M" admin/invoices/new admin/invoices -F customer_id=1 -F invoice_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=2 -F create_project=1 -F finance_mode=cash -F 'items[0][description]=2 kW advance test' -F 'items[0][qty]=1' -F 'items[0][rate]=100000' -F 'items[0][tax_percent]=12' >/dev/null
+AP=$(q "select project_id from invoices where id=(select max(id) from invoices)")
+AI=$(q "select invoice_id from projects where id=$AP")
+post "$W/suresh" admin/projects/$AP admin/projects/$AP/stage/survey -F action=complete -F survey_date="$D" -F roof_type=RCC -F recommended_kw=2 >/dev/null
+post "$W/eb1" admin/projects/$AP admin/projects/$AP/stage/application -F action=complete >/dev/null
+post "$A" admin/settings admin/settings -F dispatchPayment=advance -F dispatchAdvancePct=50 >/dev/null
+has "advance rule: payment card shows the advance needed" "$(curl -s -b "$A" "$B/admin/projects/$AP")" "Needed to dispatch"
+post "$AC" admin/invoices/$AI admin/invoices/$AI/payments -F amount=$(q "select round(total*0.3,2) from invoices where id=$AI") -F payment_date="$D" -F mode=bank -F account_id=1 -F reference=ADV-30 >/dev/null
+eq "…30% received: still waiting at payment" "$(q "select current_stage from projects where id=$AP")" "payment"
+post "$AC" admin/invoices/$AI admin/invoices/$AI/payments -F amount=$(q "select round(total*0.2,2) from invoices where id=$AI") -F payment_date="$D" -F mode=bank -F account_id=1 -F reference=ADV-20 >/dev/null
+eq "…50% received: payment closes as 'Advance received', dispatch active" "$(q "select current_stage from projects where id=$AP")|$(q "select json_unquote(json_extract(data,'$.auto')) from project_stages where project_id=$AP and stage='payment'")" "dispatch|Advance received"
+post "$A" admin/settings admin/settings -F dispatchPayment=full >/dev/null
 post "$A" admin/projects/$CP admin/projects/$CP/product-sale >/dev/null
 eq "'Make dispatch only' leaves just the dispatch stage, active" "$(q "select group_concat(concat(stage,':',status) order by sequence) from project_stages where project_id=$CP and status<>'done'")|$(q "select current_stage from projects where id=$CP")" "dispatch:active|dispatch"
 has "dispatch-only project shows 'Back to all stages'" "$(curl -s -b "$A" "$B/admin/projects/$CP")" "Back to all stages"

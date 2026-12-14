@@ -17,7 +17,7 @@
 <h4>Payment / Loan Sanction</h4>
 <p>Delivery and installation start only when the money is secured – also for subsidy customers, who get the subsidy later.</p>
 <ul>
-    <li><strong>Cash</strong>: record the payments on the invoice. When the full amount is received the stage closes by itself and the dispatch starts. An invoice already fully paid skips the stage.</li>
+    <li><strong>Cash</strong>: record the payments on the invoice. When the full amount is received the stage closes by itself and the dispatch starts. An invoice already fully paid skips the stage. Dispatch on an advance instead? In <span class="path">Settings → More → Material dispatch</span> choose <em>An advance is received</em> and the % (e.g. 50): the stage then closes as soon as that advance is recorded. The EB / net meter stage still needs the full payment.</li>
     <li><strong>Bank loan</strong> (e.g. Bajaj Finance): set the payment mode to loan on the invoice, then enter the sanction no., <strong>sanction date</strong> and amount and click <span class="btnname">Loan sanctioned – start dispatch</span>.</li>
 </ul>
 <h4>Work completion certificate (bank loan)</h4>

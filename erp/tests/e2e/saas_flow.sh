@@ -338,6 +338,9 @@ r=$(post "$OJ" "$O/owner/leads/new" "$O/owner/leads" -F name="Hand Sent" -F phon
 HL=$(q "select id from saas_leads where phone='9000066666'")
 r=$(post "$OJ" "$O/owner/quotes/new?lead=$HL" "$O/owner/quotes" -F lead_id=$HL -F to_name="Hand Sent" -F setup_fee=1000 -F gst_rate=18)
 HQ=$(q "select id from saas_quotes where lead_id=$HL")
+has "quotation form: plan list with Pro – unlimited users" "$(get "$OJ" "$O/owner/quotes/new")" "Pro – unlimited users"
+r=$(post "$OJ" "$O/owner/quotes/$HQ/edit" "$O/owner/quotes/$HQ" -F to_name="Hand Sent" -F plan=Pro -F users= -F setup_fee=0 -F yearly_fee=19999 -F gst_rate=18)
+P=$(get "$OJ" "$O/owner/quotes/$HQ"); has "Pro yearly quotation: yearly line with unlimited users" "$P" "Yearly subscription – Pro (Unlimited users)"; hasnt "…no one-time setup line" "$P" "One-time setup"
 r=$(post "$OJ" "$O/owner/quotes/$HQ" "$O/owner/quotes/$HQ/status" -F status=sent)
 eq "mark as sent by hand → quotation sent, lead Quotation sent" "$(q "select status from saas_quotes where id=$HQ")|$(q "select stage from saas_leads where id=$HL")" "sent|quotation_sent"
 eq "sent: quotation status, lead stage Quotation sent" "$(q "select status from saas_quotes where id=$QID")|$(q "select stage from saas_leads where id=$QL")" "sent|quotation_sent"

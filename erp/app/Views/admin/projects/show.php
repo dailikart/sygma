@@ -68,7 +68,7 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
 <div class="d-flex justify-content-end mb-2 small"><a href="#" id="stageAll" class="text-decoration-none"><i class="bi bi-list-task"></i> Show all stages</a></div>
 <div class="row g-3">
 <div class="col-xl-8">
-<?php $keys = array_column($stages, 'stage'); $docStage = in_array('subsidy', $keys, true) ? 'subsidy' : (in_array('eb_process', $keys, true) ? 'eb_process' : null); // customer documents: only in the Subsidy stage (EB / Net Meter when there is no subsidy) ?>
+<?php $keys = array_column($stages, 'stage'); $docStage = in_array('application', $keys, true) ? 'application' : (in_array('subsidy', $keys, true) ? 'subsidy' : (in_array('eb_process', $keys, true) ? 'eb_process' : null)); // customer documents: only in the Application (PM Surya Ghar) stage, else Subsidy / EB ?>
 <?php foreach ($stages as $s): $key = $s['stage']; $canAct = \App\Libraries\Workflow::canAct($s); $active = $s['status'] === 'active' && $p['status'] === 'active'; ?>
 <div class="card mb-3 stage-pane <?= $active ? 'border border-primary' : '' ?>" id="stage-<?= $key ?>" data-status="<?= esc($s['status']) ?>">
     <div class="card-header bg-white d-flex flex-wrap align-items-center gap-2">
@@ -200,9 +200,9 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
             if (empty($s['data']['panel_serials']) && $panelSerial) { $s['data']['panel_serials'] = implode("\n", $panelSerial); }
         ?>
         <?php $need = ['panel_photo' => 'Panel photo', 'net_meter_agreement' => 'Net-meter agreement', 'panel_serial_photo' => 'Panel serial no. photo', 'inverter_photo' => 'Inverter photo (optional)']; ?>
-        <?php foreach (array_slice($need, 0, 3, true) as $lab => $title): $has = \App\Libraries\Workflow::hasFile($pid, 'installation', $lab); ?>
+        <?php if (! ($active && $canAct)): foreach (array_slice($need, 0, 3, true) as $lab => $title): $has = \App\Libraries\Workflow::hasFile($pid, 'installation', $lab); ?>
             <span class="badge <?= $has ? 'text-bg-success' : 'text-bg-light border' ?> me-1"><i class="bi <?= $has ? 'bi-check' : 'bi-circle' ?>"></i> <?= $title ?></span>
-        <?php endforeach ?>
+        <?php endforeach; endif ?>
         <?= view('admin/projects/_files', ['list' => $files['installation'] ?? [], 'stageRow' => $s]) ?>
         <?php if ($active && $canAct): ?>
             <?= view('admin/projects/_upload', ['pid' => $pid, 'stage' => 'installation', 'labels' => $need]) ?>

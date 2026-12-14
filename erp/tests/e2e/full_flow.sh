@@ -350,7 +350,9 @@ post "$W/driver1" admin/dispatches/$DSP1 admin/dispatches/$DSP1/deliver -F "phot
 eq "delivered → installation active, installer notified" "$(q "select current_stage from projects where id=1")|$(q "select count(*) from notifications n join users u on u.id=n.user_id where u.username='fitter1'")" "installation|2"
 has "installation form pre-filled with inverter serial from dispatch" "$(curl -s -b "$W/fitter1" "$B/$P")" 'value="GW3K-SN-998877"'
 post "$W/fitter1" $P $P/stage/installation -F action=complete -F inverter_serial=X >/dev/null; has "installation blocked until uploads" "$(flash "$W/fitter1" $P)" "Still needed"
-for l in panel_photo net_meter_agreement panel_serial_photo; do post "$W/fitter1" $P $P/upload -F stage=installation -F label=$l -F "files[]=@$W/photo.jpg" >/dev/null; done
+has "installation upload: one row per document" "$(curl -s -b "$W/fitter1" "$B/$P")" 'name="lfiles[panel_serial_photo][]"'
+post "$W/fitter1" $P $P/upload -F stage=installation -F "lfiles[panel_photo][]=@$W/photo.jpg" -F "lfiles[panel_photo][]=@$W/photo.jpg" -F "lfiles[net_meter_agreement][]=@$W/doc.pdf" -F "lfiles[panel_serial_photo][]=@$W/photo.jpg" >/dev/null
+eq "…all documents uploaded in one go, each under its own name" "$(q "select group_concat(concat(label,':',n) order by label) from (select label, count(*) n from project_files where project_id=${P##*/} and stage='installation' group by label) t")" "net_meter_agreement:1,panel_photo:2,panel_serial_photo:1"
 post "$W/fitter1" $P $P/stage/installation -F action=complete -F installation_date="$D" -F inverter_make=Growatt -F inverter_serial=GW3K-0001 -F panel_make=Waaree -F panel_count=6 -F "panel_serials=WS1
 WS2
 WS3
@@ -377,7 +379,9 @@ post "$E" $P $P/stage/eb_process -F action=save -F 'steps[eb_charges_paid]=1' >/
 post "$E" $P $P/stage/eb_process -F action=save -F 'steps[pcr_uploaded]=1' >/dev/null; eq "documents are optional: PCR step can be ticked without them" "$(q "select json_extract(data,'$.steps.pcr_uploaded') is not null from project_stages where project_id=${P##*/} and stage='eb_process'")" "1"
 post "$E" $P $P/stage/eb_process -F action=save >/dev/null
 PG=$(curl -s -b "$E" "$B/$P")
-eq "customer documents shown once, inside the Subsidy stage" "$(echo "$PG" | grep -c 'id="documents"')|$(echo "$PG" | sed -n '/id="stage-subsidy"/,$p' | grep -c 'id="documents"')" "1|1"
+eq "customer documents shown once, inside the Application (PM Surya Ghar) stage" "$(echo "$PG" | grep -c 'id="documents"')|$(echo "$PG" | sed -n '/id="stage-application"/,/id="stage-payment"/p' | grep -c 'id="documents"')" "1|1"
+CPG=$(curl -s -b "$A" "$B/admin/customers/1")
+eq "customer page: projects, invoices, timeline, payments, then documents last" "$(echo "$CPG" | grep -o 'fw-semibold">Projects\|fw-semibold">Invoices\|Customer timeline\|fw-semibold">Payments\|id="documents"' | sed 's/.*">//;s/id="documents"/Documents/;s/Customer timeline/Timeline/' | tr '\n' ',')" "Projects,Invoices,Timeline,Payments,Documents,"
 hasnt "…no 'required' badge" "$PG" "required missing"
 hasnt "invoice page has no document upload" "$(curl -s -b "$A" "$B/admin/invoices/$(q "select invoice_id from projects where id=${P##*/}")")" 'id="documents"'
 post "$E" $P $P/stage/eb_process -F action=complete -F 'steps[acknowledgement]=1' >/dev/null; has "EB cannot complete with steps pending (lists them)" "$(flash "$E" $P)" "Pending: EB charges paid"

@@ -10,7 +10,7 @@
 <p>Shows the customer's invoices, payments, balance due, projects and documents. From here: <span class="btnname">Create Invoice</span>, <span class="btnname">Edit</span>.</p>
 <h4>Customer documents (optional, for the subsidy / PCR)</h4>
 <ol class="steps">
-    <li>Open the project → the <strong>Subsidy</strong> stage (or <strong>EB / Net Meter</strong> for a project without subsidy) → <strong>Customer documents</strong>. The list comes from <span class="path">Administration → Document Types</span>. Important ones have a red star <span class="text-danger">*</span>, but none is mandatory: upload what you have.</li>
+    <li>Open the project → the <strong>Application (PM Surya Ghar)</strong> stage (or <strong>EB / Net Meter</strong> for a project without it) → <strong>Customer documents</strong>. The list comes from <span class="path">Administration → Document Types</span>. Important ones have a red star <span class="text-danger">*</span>, but none is mandatory: upload what you have.</li>
     <li>Choose the file for each document (Aadhaar, EB bill, property tax…) and upload. Each has <span class="btnname">View</span> / <span class="btnname">Download</span>.</li>
     <li>Something not in the list? Use <span class="btnname">Add other document</span> and type its title.</li>
     <li>Uploaded the wrong file? Click the delete icon <i class="bi bi-trash text-danger"></i> next to it and upload again.</li>

@@ -374,7 +374,12 @@ has "tax invoice prints the DCR panel serials" "$IT" "PNL-001, PNL-002, PNL-003"
 eq "DCR submitted → EB active" "$(q "select current_stage from projects where id=1")" "eb_process"
 E="$W/eb1"
 post "$E" $P $P/stage/eb_process -F action=save -F 'steps[eb_charges_paid]=1' >/dev/null; has "EB charges locked until full payment" "$(flash "$E" $P)" "only after the full invoice amount"
-post "$E" $P $P/stage/eb_process -F action=save -F 'steps[pcr_uploaded]=1' >/dev/null; has "PCR locked until documents" "$(flash "$E" $P)" "Upload the customer documents first"
+post "$E" $P $P/stage/eb_process -F action=save -F 'steps[pcr_uploaded]=1' >/dev/null; eq "documents are optional: PCR step can be ticked without them" "$(q "select json_extract(data,'$.steps.pcr_uploaded') is not null from project_stages where project_id=${P##*/} and stage='eb_process'")" "1"
+post "$E" $P $P/stage/eb_process -F action=save >/dev/null
+PG=$(curl -s -b "$E" "$B/$P")
+eq "customer documents shown once, inside the Subsidy stage" "$(echo "$PG" | grep -c 'id="documents"')|$(echo "$PG" | sed -n '/id="stage-subsidy"/,$p' | grep -c 'id="documents"')" "1|1"
+hasnt "…no 'required' badge" "$PG" "required missing"
+hasnt "invoice page has no document upload" "$(curl -s -b "$A" "$B/admin/invoices/$(q "select invoice_id from projects where id=${P##*/}")")" 'id="documents"'
 post "$E" $P $P/stage/eb_process -F action=complete -F 'steps[acknowledgement]=1' >/dev/null; has "EB cannot complete with steps pending (lists them)" "$(flash "$E" $P)" "Pending: EB charges paid"
 has "EB card shows submission status (default No)" "$(curl -s -b "$E" "$B/$P")" 'name="eb_submission_status"'
 post "$E" $P $P/stage/eb_process -F action=save -F 'steps[acknowledgement]=1' -F eb_submission_status=yes -F application_no=EB-778 >/dev/null
@@ -386,7 +391,6 @@ INV2=$(q "select invoice_id from projects where id=${P##*/}")
 eq "EB Payment = No, EB Submission = Yes on that project's invoice row" "$(php -r 'foreach (explode("<tr>", $argv[1]) as $tr) if (str_contains($tr, "admin/invoices/" . $argv[2] . "\"")) { preg_match_all("/badge text-bg-[a-z ]+\">(Yes|No)</", $tr, $m); echo implode("/", $m[1]); }' "$IL" "$INV2")" "No/Yes"
 has "Paid total in footer" "$IL" "$(q "select format(sum(amount_paid),2,'en_IN') from invoices where status<>'cancelled'")"
 post "$E" $P admin/customers/1/documents -F project_id=1 -F "type_files[1]=@$W/doc.pdf" -F "type_files[2]=@$W/photo.jpg" >/dev/null
-post "$E" $P $P/stage/eb_process -F action=save -F 'steps[pcr_uploaded]=1' >/dev/null; has "PCR lists the missing required documents" "$(flash "$E" $P)" "Property tax receipt"
 post "$E" $P admin/customers/1/documents -F project_id=1 -F "type_files[3]=@$W/doc.pdf" -F "type_files[4]=@$W/doc.pdf" -F "type_files[5]=@$W/photo.jpg" -F 'titles[]=Ownership proof' -F "files[]=@$W/doc.pdf" >/dev/null
 eq "5 fixed documents + 1 other, stored under their titles" "$(q "select concat(sum(document_type_id is not null),'+',sum(document_type_id is null)) from customer_documents where customer_id=1")|$(q "select count(*) from customer_documents where file_path like 'customers/1/Aadhaar-card-%'")" "5+1|1"
 DOC=$(q "select id from customer_documents where document_type_id=1 limit 1")

@@ -11,12 +11,12 @@ $fileLinks = static function (array $d) use ($canUpload): string {
 
     return '<i class="bi ' . ($isPdf ? 'bi-file-earmark-pdf text-danger' : 'bi-file-earmark-image text-primary') . '"></i> <small class="text-muted me-2">' . fdate($d['created_at']) . ' · ' . esc(user_name($d['uploaded_by'])) . '</small>' . $h;
 };
-$missing = array_filter($types, static fn ($t) => $t['is_required'] && empty($byType[$t['id']]));
+$have = count(array_filter($types, static fn ($t) => ! empty($byType[$t['id']]))) + count($others);
 ?>
 <div class="card mb-3" id="documents">
     <div class="card-header bg-white fw-semibold d-flex flex-wrap gap-2 align-items-center">
-        <span><i class="bi bi-folder2-open"></i> Customer documents <small class="text-muted fw-normal">(used for the PCR)</small></span>
-        <span class="ms-auto"><?= $missing ? '<span class="badge text-bg-warning">' . count($missing) . ' required missing</span>' : '<span class="badge text-bg-success">All required uploaded</span>' ?></span>
+        <span><i class="bi bi-folder2-open"></i> Customer documents <small class="text-muted fw-normal">(optional, for the subsidy / PCR)</small></span>
+        <span class="ms-auto"><span class="badge text-bg-light border"><?= $have ?> uploaded</span></span>
     </div>
     <form method="post" enctype="multipart/form-data" action="<?= site_url('admin/customers/' . $customerId . '/documents') ?>">
     <?= csrf_field() ?>
@@ -26,8 +26,8 @@ $missing = array_filter($types, static fn ($t) => $t['is_required'] && empty($by
         <tbody>
         <?php foreach ($types as $t): $files = $byType[$t['id']] ?? []; ?>
             <tr>
-                <td><?= esc($t['name']) ?> <?= $t['is_required'] ? '<span class="text-danger" title="Required">*</span>' : '' ?></td>
-                <td><?php if ($files): foreach ($files as $d): ?><div class="mb-1"><?= $fileLinks($d) ?></div><?php endforeach; else: ?><span class="text-muted small"><?= $t['is_required'] ? 'Not uploaded' : '—' ?></span><?php endif ?></td>
+                <td><?= esc($t['name']) ?> <?= $t['is_required'] ? '<span class="text-danger" title="Important">*</span>' : '' ?></td>
+                <td><?php if ($files): foreach ($files as $d): ?><div class="mb-1"><?= $fileLinks($d) ?></div><?php endforeach; else: ?><span class="text-muted small">—</span><?php endif ?></td>
                 <?php if ($canUpload): ?><td><input type="file" name="type_files[<?= $t['id'] ?>]" accept="image/*,application/pdf" class="form-control form-control-sm"></td><?php endif ?>
             </tr>
         <?php endforeach ?>

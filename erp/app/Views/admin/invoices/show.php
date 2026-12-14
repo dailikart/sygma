@@ -102,7 +102,6 @@
     <?php if ($inv['notes']): ?><p class="small text-muted mb-0"><?= nl2br(esc($inv['notes'])) ?></p><?php endif ?>
 </div></div>
 
-<div class="mt-3"><?= \App\Controllers\Admin\Documents::panel((int) $customer['id'], $project ? (int) $project['id'] : null) ?></div>
 
 <div class="row g-3 mt-1">
 <div class="col-lg-7"><div class="card"><div class="card-header bg-white fw-semibold">Payments</div>

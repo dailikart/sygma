@@ -68,6 +68,7 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
 <div class="d-flex justify-content-end mb-2 small"><a href="#" id="stageAll" class="text-decoration-none"><i class="bi bi-list-task"></i> Show all stages</a></div>
 <div class="row g-3">
 <div class="col-xl-8">
+<?php $keys = array_column($stages, 'stage'); $docStage = in_array('subsidy', $keys, true) ? 'subsidy' : (in_array('eb_process', $keys, true) ? 'eb_process' : null); // customer documents: only in the Subsidy stage (EB / Net Meter when there is no subsidy) ?>
 <?php foreach ($stages as $s): $key = $s['stage']; $canAct = \App\Libraries\Workflow::canAct($s); $active = $s['status'] === 'active' && $p['status'] === 'active'; ?>
 <div class="card mb-3 stage-pane <?= $active ? 'border border-primary' : '' ?>" id="stage-<?= $key ?>" data-status="<?= esc($s['status']) ?>">
     <div class="card-header bg-white d-flex flex-wrap align-items-center gap-2">
@@ -249,7 +250,6 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
     <?php elseif ($key === 'eb_process'): ?>
         <?php $paid = \App\Libraries\Workflow::invoicePaid($pid); $steps = $s['data']['steps'] ?? []; $editable = $active && $canAct; ?>
         <?php if (! $paid): ?><div class="alert alert-warning py-2 small">Invoice not fully paid yet – "EB charges paid" stays locked and the EB process cannot be completed until the full amount is received.</div><?php endif ?>
-        <?php if ($missingDocs): ?><div class="alert alert-info py-2 small">Required documents still missing for the PCR: <strong><?= esc(implode(', ', $missingDocs)) ?></strong> – <a href="#documents">upload them below</a>.</div><?php endif ?>
         <?= view('admin/projects/_files', ['list' => $files['eb_process'] ?? [], 'stageRow' => $s]) ?>
         <?php if ($editable): ?><?= view('admin/projects/_upload', ['pid' => $pid, 'stage' => 'eb_process', 'labels' => ['pcr_copy' => 'PCR copy', 'sanction_letter' => 'Sanction letter', 'eb_receipt' => 'EB charges receipt', 'commissioning_report' => 'Commissioning report']]) ?><?php endif ?>
         <form method="post" action="<?= site_url('admin/projects/' . $pid . '/stage/eb_process') ?>"><?= csrf_field() ?>
@@ -302,6 +302,7 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
                 <div class="form-text">To close, set the status to Received, Rejected or Refunded.</div><?php endif ?>
         </form>
     <?php endif ?>
+    <?php if ($key === $docStage): ?><div class="mt-3"><?= \App\Controllers\Admin\Documents::panel((int) $customer['id'], $pid) ?></div><?php endif ?>
     </div>
 </div>
 <?php endforeach ?>
@@ -322,7 +323,6 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
   all.addEventListener('click', e => { e.preventDefault(); open(all.textContent.startsWith('Show all') ? '*' : next); });
 })();
 </script>
-<?= \App\Controllers\Admin\Documents::panel((int) $customer['id'], $pid) ?>
 </div>
 
 <div class="col-xl-4">

@@ -24,7 +24,7 @@
             <?php foreach ((float) $q['gst'] > 0 ? B::taxSplit((float) $q['gst'], $q['to_state']) : [] as $t => $a): ?><tr><td class="text-end"><?= $t ?></td><td class="text-end text-nowrap">₹<?= number_format($a, 2) ?></td></tr><?php endforeach ?>
             <tr class="fw-bold fs-5"><td class="text-end">Total</td><td class="text-end text-nowrap">₹<?= number_format((float) $q['total'], 2) ?></td></tr>
         </table></div>
-        <?php if ((float) $q['yearly_fee'] > 0): ?><p class="small">From the second year: <b>₹<?= number_format((float) $q['yearly_fee'] * (1 + (float) $q['gst_rate'] / 100), 2) ?></b> per year including GST.</p><?php endif ?>
+        <?php if ((float) $q['yearly_fee'] > 0 && (float) $q['setup_fee'] > 0): ?><p class="small">From the second year: <b>₹<?= number_format((float) $q['yearly_fee'] * (1 + (float) $q['gst_rate'] / 100), 2) ?></b> per year including GST.</p><?php endif ?>
         <?php if ($q['modules']): ?><p class="small"><b>Included:</b> <?= esc($q['modules']) ?></p><?php endif ?>
         <?php if ($q['terms']): ?><p class="small text-muted mb-0" style="white-space:pre-line"><?= esc($q['terms']) ?></p><?php endif ?>
     </div></div>

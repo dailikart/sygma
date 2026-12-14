@@ -5,6 +5,9 @@
     <li><strong>Lead Follow-up Report</strong> (<span class="path">Marketing</span>): for the sales head, per salesperson: open leads, never followed up, overdue, follow-ups done, time to the first call, won, lost and win %, plus the list of leads that need attention. <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>
     <li><strong>Quick Quote templates</strong>: save your usual options (system, panel, inverter, wiring …) once; next time pick the template and type only the customer and the units / kW. <a href="<?= site_url('admin/manual/quick-quote') ?>">Quick Quote</a>.</li>
     <li><strong>Back to all stages</strong> on a dispatch-only project undoes <em>Make dispatch only</em>.</li>
+    <li><strong>Dispatch on advance</strong> (<span class="path">Settings → More → Material dispatch</span>): dispatch material after an advance (e.g. 50%) instead of the full invoice amount.</li>
+    <li><strong>Project stage staff</strong> (<span class="path">Settings → More</span>): the usual person for each stage; new projects assign them by themselves, so each person finds their stage in My Tasks. <a href="<?= site_url('admin/manual/projects') ?>">Projects</a>.</li>
+    <li><strong>Customer documents</strong> (Aadhaar, EB bill, property tax …) are now only in the project's <em>Subsidy</em> stage, and none is mandatory: the PCR step no longer waits for them.</li>
 </ul>
 <h4><i class="bi bi-pin-map"></i> Today's visits: choose, navigate, visited by itself</h4>
 <ul>

@@ -374,7 +374,12 @@ has "tax invoice prints the DCR panel serials" "$IT" "PNL-001, PNL-002, PNL-003"
 eq "DCR submitted → EB active" "$(q "select current_stage from projects where id=1")" "eb_process"
 E="$W/eb1"
 post "$E" $P $P/stage/eb_process -F action=save -F 'steps[eb_charges_paid]=1' >/dev/null; has "EB charges locked until full payment" "$(flash "$E" $P)" "only after the full invoice amount"
-post "$E" $P $P/stage/eb_process -F action=save -F 'steps[pcr_uploaded]=1' >/dev/null; has "PCR locked until documents" "$(flash "$E" $P)" "Upload the customer documents first"
+post "$E" $P $P/stage/eb_process -F action=save -F 'steps[pcr_uploaded]=1' >/dev/null; eq "documents are optional: PCR step can be ticked without them" "$(q "select json_extract(data,'$.steps.pcr_uploaded') is not null from project_stages where project_id=${P##*/} and stage='eb_process'")" "1"
+post "$E" $P $P/stage/eb_process -F action=save >/dev/null
+PG=$(curl -s -b "$E" "$B/$P")
+eq "customer documents shown once, inside the Subsidy stage" "$(echo "$PG" | grep -c 'id="documents"')|$(echo "$PG" | sed -n '/id="stage-subsidy"/,$p' | grep -c 'id="documents"')" "1|1"
+hasnt "…no 'required' badge" "$PG" "required missing"
+hasnt "invoice page has no document upload" "$(curl -s -b "$A" "$B/admin/invoices/$(q "select invoice_id from projects where id=${P##*/}")")" 'id="documents"'
 post "$E" $P $P/stage/eb_process -F action=complete -F 'steps[acknowledgement]=1' >/dev/null; has "EB cannot complete with steps pending (lists them)" "$(flash "$E" $P)" "Pending: EB charges paid"
 has "EB card shows submission status (default No)" "$(curl -s -b "$E" "$B/$P")" 'name="eb_submission_status"'
 post "$E" $P $P/stage/eb_process -F action=save -F 'steps[acknowledgement]=1' -F eb_submission_status=yes -F application_no=EB-778 >/dev/null
@@ -386,7 +391,6 @@ INV2=$(q "select invoice_id from projects where id=${P##*/}")
 eq "EB Payment = No, EB Submission = Yes on that project's invoice row" "$(php -r 'foreach (explode("<tr>", $argv[1]) as $tr) if (str_contains($tr, "admin/invoices/" . $argv[2] . "\"")) { preg_match_all("/badge text-bg-[a-z ]+\">(Yes|No)</", $tr, $m); echo implode("/", $m[1]); }' "$IL" "$INV2")" "No/Yes"
 has "Paid total in footer" "$IL" "$(q "select format(sum(amount_paid),2,'en_IN') from invoices where status<>'cancelled'")"
 post "$E" $P admin/customers/1/documents -F project_id=1 -F "type_files[1]=@$W/doc.pdf" -F "type_files[2]=@$W/photo.jpg" >/dev/null
-post "$E" $P $P/stage/eb_process -F action=save -F 'steps[pcr_uploaded]=1' >/dev/null; has "PCR lists the missing required documents" "$(flash "$E" $P)" "Property tax receipt"
 post "$E" $P admin/customers/1/documents -F project_id=1 -F "type_files[3]=@$W/doc.pdf" -F "type_files[4]=@$W/doc.pdf" -F "type_files[5]=@$W/photo.jpg" -F 'titles[]=Ownership proof' -F "files[]=@$W/doc.pdf" >/dev/null
 eq "5 fixed documents + 1 other, stored under their titles" "$(q "select concat(sum(document_type_id is not null),'+',sum(document_type_id is null)) from customer_documents where customer_id=1")|$(q "select count(*) from customer_documents where file_path like 'customers/1/Aadhaar-card-%'")" "5+1|1"
 DOC=$(q "select id from customer_documents where document_type_id=1 limit 1")
@@ -1350,9 +1354,17 @@ eq "…landscape page as saved" "$(pdfinfo "$W/cert.pdf" | grep -o 'Page size: *
 curl -s -b "$A" -o "$W/cert2.pdf" "$B/admin/projects/1/completion/pdf?orientation=portrait"
 eq "…portrait on request" "$(pdfinfo "$W/cert2.pdf" | grep -o 'Page size: *[0-9.]* x [0-9.]*' | awk '{print ($3>$5)?"landscape":"portrait"}')" "portrait"
 eq "driver cannot open the certificate (403)" "$(code "$W/driver1" admin/projects/1/completion)" "403"
+# default person per stage (Settings → Project stage staff), given to each new project
+SU=$(q "select id from users where username='suresh'"); EB1=$(q "select id from users where username='eb1'")
+post "$A" admin/settings admin/settings -F "stagestaff[survey]=$SU" -F "stagestaff[eb_process]=$EB1" -F "stagestaff[dispatch]=" >/dev/null
+eq "stage staff saved in Settings" "$(q "select value from settings where \`key\`='stageStaff'")" "{\"survey\":$SU,\"eb_process\":$EB1}"
+has "settings page lists the stages with their person" "$(curl -s -b "$A" "$B/admin/settings")" 'name="stagestaff[survey]"'
 post "$M" admin/invoices/new admin/invoices -F customer_id=1 -F invoice_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=2 -F create_project=1 -F finance_mode=cash -F 'items[0][description]=2 kW system' -F 'items[0][qty]=1' -F 'items[0][rate]=100000' -F 'items[0][tax_percent]=12' >/dev/null
 CP=$(q "select project_id from invoices where id=(select max(id) from invoices)")
 eq "B2C invoice: installation project with application and payment stages" "$(q "select group_concat(stage order by sequence) from project_stages where project_id=$CP")" "survey,application,payment,dispatch,delivery,installation,eb_process"
+eq "new project: survey and EB stages given to the default people, others open" "$(q "select group_concat(concat(stage,':',coalesce(assigned_to,'-')) order by sequence) from project_stages where project_id=$CP and stage in ('survey','dispatch','eb_process')")" "survey:$SU,dispatch:-,eb_process:$EB1"
+eq "…the survey person is notified (My Tasks)" "$(q "select count(*) from notifications where user_id=$SU and link='admin/projects/$CP'")" "1"
+post "$A" admin/settings admin/settings -F "stagestaff[survey]=" >/dev/null
 # customer status page: whom to call for the current stage
 SV=$(q "select id from users where username='suresh'"); q "update users set phone='9443012345' where id=$SV"
 post "$A" admin/projects/$CP admin/projects/$CP/assign -F stage_id="$(q "select id from project_stages where project_id=$CP and stage='survey'")" -F user_id=$SV -F planned_date="$D" >/dev/null
@@ -1365,6 +1377,19 @@ eq "cash invoice with a balance: stays at payment" "$(q "select current_stage fr
 CI=$(q "select invoice_id from projects where id=$CP")
 post "$AC" admin/invoices/$CI admin/invoices/$CI/payments -F amount=$(q "select total-amount_paid from invoices where id=$CI") -F payment_date="$D" -F mode=bank -F account_id=1 -F reference=NEFT-CP >/dev/null
 eq "full payment received → payment closes by itself, dispatch active" "$(q "select current_stage from projects where id=$CP")|$(q "select json_unquote(json_extract(data,'$.auto')) from project_stages where project_id=$CP and stage='payment'")" "dispatch|Full payment received"
+# dispatch on an advance (Settings → Material dispatch)
+post "$M" admin/invoices/new admin/invoices -F customer_id=1 -F invoice_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=2 -F create_project=1 -F finance_mode=cash -F 'items[0][description]=2 kW advance test' -F 'items[0][qty]=1' -F 'items[0][rate]=100000' -F 'items[0][tax_percent]=12' >/dev/null
+AP=$(q "select project_id from invoices where id=(select max(id) from invoices)")
+AI=$(q "select invoice_id from projects where id=$AP")
+post "$W/suresh" admin/projects/$AP admin/projects/$AP/stage/survey -F action=complete -F survey_date="$D" -F roof_type=RCC -F recommended_kw=2 >/dev/null
+post "$W/eb1" admin/projects/$AP admin/projects/$AP/stage/application -F action=complete >/dev/null
+post "$A" admin/settings admin/settings -F dispatchPayment=advance -F dispatchAdvancePct=50 >/dev/null
+has "advance rule: payment card shows the advance needed" "$(curl -s -b "$A" "$B/admin/projects/$AP")" "Needed to dispatch"
+post "$AC" admin/invoices/$AI admin/invoices/$AI/payments -F amount=$(q "select round(total*0.3,2) from invoices where id=$AI") -F payment_date="$D" -F mode=bank -F account_id=1 -F reference=ADV-30 >/dev/null
+eq "…30% received: still waiting at payment" "$(q "select current_stage from projects where id=$AP")" "payment"
+post "$AC" admin/invoices/$AI admin/invoices/$AI/payments -F amount=$(q "select round(total*0.2,2) from invoices where id=$AI") -F payment_date="$D" -F mode=bank -F account_id=1 -F reference=ADV-20 >/dev/null
+eq "…50% received: payment closes as 'Advance received', dispatch active" "$(q "select current_stage from projects where id=$AP")|$(q "select json_unquote(json_extract(data,'$.auto')) from project_stages where project_id=$AP and stage='payment'")" "dispatch|Advance received"
+post "$A" admin/settings admin/settings -F dispatchPayment=full >/dev/null
 post "$A" admin/projects/$CP admin/projects/$CP/product-sale >/dev/null
 eq "'Make dispatch only' leaves just the dispatch stage, active" "$(q "select group_concat(concat(stage,':',status) order by sequence) from project_stages where project_id=$CP and status<>'done'")|$(q "select current_stage from projects where id=$CP")" "dispatch:active|dispatch"
 has "dispatch-only project shows 'Back to all stages'" "$(curl -s -b "$A" "$B/admin/projects/$CP")" "Back to all stages"

@@ -5,7 +5,7 @@
             <li>Application acknowledged / feasibility approved</li>
             <li>EB charges paid (<strong>locked until the invoice is fully paid</strong>)</li>
             <li>Sanction received</li>
-            <li>PCR (Project Completion Report) uploaded (needs every required customer document)</li>
+            <li>PCR (Project Completion Report) uploaded</li>
             <li>EB field inspection done</li>
             <li>Net meter installed &amp; commissioned (grid connected)</li>
         </ul></li>

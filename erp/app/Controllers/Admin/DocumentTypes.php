@@ -13,7 +13,7 @@ class DocumentTypes extends MasterController
     protected array $rules = ['name' => 'required|max_length[100]'];
     protected array $fields = [
         'name'        => ['Document name *', 'text'],
-        'is_required' => ['Required (needed before the PCR step)', 'bool'],
+        'is_required' => ['Important (red star; also listed on the customer status page)', 'bool'],
         'sort_order'  => ['Order in the list', 'number'],
         'is_active'   => ['Active', 'bool'],
     ];

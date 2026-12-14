@@ -48,6 +48,7 @@ class Settings extends AdminController
             'checkinRadiusM' => ['Check-in counts as "at the site" within (metres)', 'number'],
         ],
         'Travel allowance' => [], // rates per km: own block in the view
+        'Project stage staff' => [], // default person per stage: own block in the view
 
         'Website form leads' => [
             'websiteEnabled' => ['Import leads from our website form', 'bool'],
@@ -58,6 +59,10 @@ class Settings extends AdminController
         'IndiaMART leads' => [
             'indiamartEnabled' => ['Import IndiaMART enquiries as leads', 'bool'],
             'indiamartKey'     => ['IndiaMART CRM key (Lead Manager → CRM integration)', 'password'],
+        ],
+        'Material dispatch' => [
+            'dispatchPayment'    => ['Material can be dispatched when', 'select', ['full' => 'The full invoice amount is received', 'advance' => 'An advance is received (part payment)']],
+            'dispatchAdvancePct' => ['Advance needed before dispatch (% of the invoice total)', 'number'],
         ],
         'Payment reminders' => [
             'payReminderEnabled' => ['Remind customers about invoice balances (WhatsApp template "payment_due" + email)', 'bool'],
@@ -151,6 +156,16 @@ class Settings extends AdminController
             }
         }
 
+        if (is_array($st = $this->request->getPost('stagestaff'))) {
+            $staff = staff_options();
+            $map   = [];
+            foreach ($st as $stage => $uid) {
+                if (isset(config('Workflow')->stages[$stage], $staff[(int) $uid])) {
+                    $map[$stage] = (int) $uid;
+                }
+            }
+            setting()->set('Solar.stageStaff', json_encode($map));
+        }
         if (($t = $this->request->getPost('travel')) && is_array($t)) {
             \App\Libraries\TravelAllowance::saveRates($t);
         }

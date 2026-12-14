@@ -144,6 +144,9 @@ class Solar extends BaseConfig
     public string $travelRoadFactor = '1.3';   // road km = straight line × this
     public bool $travelReturn       = true;    // count the way back to the office
     public string $travelRates      = '';      // JSON {userId: rate} for people with their own rate
+    public string $dispatchPayment    = 'full'; // material dispatch needs: 'full' invoice paid, or an 'advance'
+    public string $dispatchAdvancePct = '50';   // advance needed before dispatch, % of the invoice total
+    public string $stageStaff       = '';      // JSON {stage: userId}: who gets each project stage by default
     /** App secret, to check that calls really come from Meta. */
     public string $metaAppSecret = '';
     public string $metaVerifyToken = '';

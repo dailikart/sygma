@@ -71,7 +71,6 @@ class Projects extends AdminController
             'log'        => $db->table('activity_log')->where(['entity' => 'project', 'entity_id' => $project['id']])->orderBy('id', 'DESC')->limit(50)->get()->getResultArray(),
             'amc'        => $db->table('amc_contracts')->where('project_id', $project['id'])->get()->getRowArray(),
             'amcPlans'   => options('amc_plans'),
-            'missingDocs' => Documents::missingRequired((int) $project['customer_id']),
             'tranches'    => $project['invoice_id'] ? \App\Libraries\Finance::tranches((int) $project['invoice_id']) : [],
             'financeEditable' => $project['invoice_id'] ? \App\Libraries\Finance::editable($db->table('invoices')->where('id', $project['invoice_id'])->get()->getRowArray()) : false,
             'dispatchSerials' => $db->table('dispatch_items di')->select('di.serial_nos, c.name AS category')
@@ -190,15 +189,11 @@ class Projects extends AdminController
             case 'eb_process':
                 $steps   = $current['steps'] ?? [];
                 $paid    = Workflow::invoicePaid($projectId);
-                $missing = Documents::missingRequired((int) db_connect()->table('projects')->select('customer_id')->where('id', $projectId)->get()->getRow()->customer_id);
                 foreach (config('Workflow')->ebSteps as $key => $title) {
                     $date = trim((string) ($p['step_date'][$key] ?? ''));
                     if (! empty($p['steps'][$key])) {
                         if ($key === 'eb_charges_paid' && ! $paid) {
                             throw new RuntimeException('EB charges can be marked paid only after the full invoice amount is received.');
-                        }
-                        if ($key === 'pcr_uploaded' && $missing) {
-                            throw new RuntimeException('Upload the customer documents first (needed for the PCR). Missing: ' . implode(', ', $missing) . '.');
                         }
                         $steps[$key] = $date ?: ($steps[$key] ?? date('Y-m-d'));
                     } else {
@@ -311,7 +306,6 @@ class Projects extends AdminController
             $steps = $row['data']['steps'] ?? [];
             $block = match ($step) {
                 'eb_charges_paid' => Workflow::invoicePaid((int) $project['id']) ? null : 'the invoice is not fully paid',
-                'pcr_uploaded'    => ($m = Documents::missingRequired((int) $project['customer_id'])) ? 'documents missing: ' . implode(', ', $m) : null,
                 default           => null,
             };
             if (empty($steps[$step]) && $block === null) {

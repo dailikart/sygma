@@ -68,6 +68,7 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
 <div class="d-flex justify-content-end mb-2 small"><a href="#" id="stageAll" class="text-decoration-none"><i class="bi bi-list-task"></i> Show all stages</a></div>
 <div class="row g-3">
 <div class="col-xl-8">
+<?php $keys = array_column($stages, 'stage'); $docStage = in_array('subsidy', $keys, true) ? 'subsidy' : (in_array('eb_process', $keys, true) ? 'eb_process' : null); // customer documents: only in the Subsidy stage (EB / Net Meter when there is no subsidy) ?>
 <?php foreach ($stages as $s): $key = $s['stage']; $canAct = \App\Libraries\Workflow::canAct($s); $active = $s['status'] === 'active' && $p['status'] === 'active'; ?>
 <div class="card mb-3 stage-pane <?= $active ? 'border border-primary' : '' ?>" id="stage-<?= $key ?>" data-status="<?= esc($s['status']) ?>">
     <div class="card-header bg-white d-flex flex-wrap align-items-center gap-2">
@@ -133,13 +134,15 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
         <?php elseif (! empty($s['data']['application_no'])): ?><p class="small mb-0">Application no. <?= $v($s, 'application_no') ?></p><?php endif ?>
 
     <?php elseif ($key === 'payment'): ?>
-        <?php $editable = $active && $canAct; $fm = $invoice['finance_mode'] ?? ''; $bal = $invoice ? (float) $invoice['total'] - (float) $invoice['amount_paid'] : 0; ?>
-        <?php if ($s['status'] === 'pending'): ?><p class="text-muted small mb-2">Delivery and installation wait for this: the full amount received (cash) or the loan sanctioned.</p><?php endif ?>
+        <?php $editable = $active && $canAct; $fm = $invoice['finance_mode'] ?? ''; $bal = $invoice ? (float) $invoice['total'] - (float) $invoice['amount_paid'] : 0;
+              $advPct = \App\Libraries\Workflow::advancePct(); $need = $invoice ? \App\Libraries\Workflow::dispatchNeed((float) $invoice['total']) : 0; $short = $invoice ? $need - (float) $invoice['amount_paid'] : 0; ?>
+        <?php if ($s['status'] === 'pending'): ?><p class="text-muted small mb-2">Dispatch waits for this: <?= $advPct === null ? 'the full amount' : 'an advance of ' . \App\Libraries\QuickQuote::fmt($advPct) . '%' ?> received (cash) or the loan sanctioned.</p><?php endif ?>
         <?php if ($invoice): ?>
         <dl class="row small mb-2">
             <dt class="col-sm-3">Payment mode</dt><dd class="col-sm-9"><?= $fm === 'loan' ? '<i class="bi bi-bank"></i> Bank loan' . ($invoice['loan_bank'] ? ' – ' . esc($invoice['loan_bank']) : '') . ($invoice['loan_amount'] ? ' (' . money($invoice['loan_amount']) . ')' : '') : ($fm === 'cash' ? 'Cash / self-funded' : '<span class="text-danger">Not set – <a href="' . site_url('admin/invoices/' . $invoice['id']) . '">set it on the invoice</a></span>') ?></dd>
             <dt class="col-sm-3">Invoice</dt><dd class="col-sm-9"><?= money($invoice['total']) ?> · paid <strong class="text-success"><?= money($invoice['amount_paid']) ?></strong><?= $bal > 0.001 ? ' · balance <strong class="text-danger">' . money($bal) . '</strong>' : ' · <span class="text-success">fully paid</span>' ?>
                 <?php if (can('payments.manage') && $bal > 0.001): ?><a href="<?= site_url('admin/invoices/' . $invoice['id'] . '#payments') ?>" class="ms-2">Record payment</a><?php endif ?></dd>
+            <?php if ($advPct !== null && $fm !== 'loan'): ?><dt class="col-sm-3">Needed to dispatch</dt><dd class="col-sm-9"><?= money($need) ?> <span class="text-muted">(<?= \App\Libraries\QuickQuote::fmt($advPct) ?>% advance)</span> <?= $short > 0.001 ? '· <span class="text-danger">' . money($short) . ' more</span>' : '· <span class="text-success">received</span>' ?></dd><?php endif ?>
         </dl>
         <?php endif ?>
         <?php if ($fm === 'loan' && ($editable || ! empty($s['data']['sanction_date']))): ?>
@@ -154,8 +157,8 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
         </form>
         <?php elseif ($editable): ?>
             <form method="post" action="<?= site_url('admin/projects/' . $pid . '/stage/payment') ?>"><?= csrf_field() ?>
-                <button name="action" value="complete" class="btn btn-sm btn-success" <?= $bal > 0.001 ? 'disabled title="Record the full payment first"' : '' ?>><i class="bi bi-check-lg"></i> Payment received – start dispatch</button>
-                <small class="text-muted ms-2">Closes by itself when the full amount is recorded on the invoice.</small></form>
+                <button name="action" value="complete" class="btn btn-sm btn-success" <?= $short > 0.001 ? 'disabled title="Record the ' . ($advPct === null ? 'full payment' : 'advance') . ' first"' : '' ?>><i class="bi bi-check-lg"></i> <?= $advPct === null ? 'Payment' : 'Advance' ?> received – start dispatch</button>
+                <small class="text-muted ms-2">Closes by itself when the <?= $advPct === null ? 'full amount' : 'advance' ?> is recorded on the invoice.</small></form>
         <?php endif ?>
 
     <?php elseif ($key === 'dispatch'): ?>
@@ -249,7 +252,6 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
     <?php elseif ($key === 'eb_process'): ?>
         <?php $paid = \App\Libraries\Workflow::invoicePaid($pid); $steps = $s['data']['steps'] ?? []; $editable = $active && $canAct; ?>
         <?php if (! $paid): ?><div class="alert alert-warning py-2 small">Invoice not fully paid yet – "EB charges paid" stays locked and the EB process cannot be completed until the full amount is received.</div><?php endif ?>
-        <?php if ($missingDocs): ?><div class="alert alert-info py-2 small">Required documents still missing for the PCR: <strong><?= esc(implode(', ', $missingDocs)) ?></strong> – <a href="#documents">upload them below</a>.</div><?php endif ?>
         <?= view('admin/projects/_files', ['list' => $files['eb_process'] ?? [], 'stageRow' => $s]) ?>
         <?php if ($editable): ?><?= view('admin/projects/_upload', ['pid' => $pid, 'stage' => 'eb_process', 'labels' => ['pcr_copy' => 'PCR copy', 'sanction_letter' => 'Sanction letter', 'eb_receipt' => 'EB charges receipt', 'commissioning_report' => 'Commissioning report']]) ?><?php endif ?>
         <form method="post" action="<?= site_url('admin/projects/' . $pid . '/stage/eb_process') ?>"><?= csrf_field() ?>
@@ -302,6 +304,7 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
                 <div class="form-text">To close, set the status to Received, Rejected or Refunded.</div><?php endif ?>
         </form>
     <?php endif ?>
+    <?php if ($key === $docStage): ?><div class="mt-3"><?= \App\Controllers\Admin\Documents::panel((int) $customer['id'], $pid) ?></div><?php endif ?>
     </div>
 </div>
 <?php endforeach ?>
@@ -322,7 +325,6 @@ $v = static fn (array $s, string $k, $d = '') => esc((string) ($s['data'][$k] ??
   all.addEventListener('click', e => { e.preventDefault(); open(all.textContent.startsWith('Show all') ? '*' : next); });
 })();
 </script>
-<?= \App\Controllers\Admin\Documents::panel((int) $customer['id'], $pid) ?>
 </div>
 
 <div class="col-xl-4">

@@ -70,6 +70,15 @@ class Workflow
         }
     }
 
+    /** Default person for each project stage (Settings → Project stage staff): [stage => userId]. */
+    public static function stageStaff(): array
+    {
+        $map   = json_decode((string) setting('Solar.stageStaff'), true) ?: [];
+        $staff = staff_options();
+
+        return array_filter(array_map('intval', $map), static fn ($uid) => isset($staff[$uid]));
+    }
+
     /**
      * Undo "dispatch only": a product-sale project gets all its installation stages back
      * (survey, application, installation, EB, subsidy …). Stages already done stay done;
@@ -90,7 +99,7 @@ class Workflow
             if (isset($have[$key])) {
                 $db->table('project_stages')->where('id', $have[$key]['id'])->update(['sequence' => $seq]);
             } else {
-                $db->table('project_stages')->insert(['project_id' => $projectId, 'stage' => $key, 'sequence' => $seq, 'status' => 'pending',
+                $db->table('project_stages')->insert(['project_id' => $projectId, 'stage' => $key, 'sequence' => $seq, 'status' => 'pending', 'assigned_to' => self::stageStaff()[$key] ?? null,
                     'data' => json_encode($key === 'subsidy' ? ['status' => 'not_applied'] : [])]);
             }
         }
@@ -138,13 +147,15 @@ class Workflow
         $projectId = (int) $db->insertID();
         $db->table('invoices')->where('id', $invoiceId)->update(['project_id' => $projectId]);
 
-        $seq = 0;
+        $seq   = 0;
+        $staff = self::stageStaff();
         foreach (self::activeStages((string) $invoice['subsidy_type'], $productSale) as $key => $stage) {
             $db->table('project_stages')->insert([
                 'project_id' => $projectId,
                 'stage'      => $key,
                 'sequence'   => ++$seq,
                 'status'     => 'pending',
+                'assigned_to' => $staff[$key] ?? null,
                 'data'       => json_encode($key === 'subsidy' ? ['status' => 'not_applied'] : []),
             ]);
         }
@@ -425,8 +436,28 @@ class Workflow
             return trim($data['sanction_date'] ?? '') === '' ? 'Enter the loan sanction date (and number) when the bank sanctions the loan.' : null;
         }
 
-        return (float) $inv['amount_paid'] + 0.001 >= (float) $inv['total'] ? null
+        $need = self::dispatchNeed((float) $inv['total']);
+        if ((float) $inv['amount_paid'] + 0.001 >= $need) {
+            return null;
+        }
+
+        return $need < (float) $inv['total'] - 0.001
+            ? 'An advance of ' . money($need) . ' (' . self::advancePct() . '% of the invoice) must be received first (received ' . money((float) $inv['amount_paid']) . ').'
             : 'The full invoice amount must be received first (balance ' . money((float) $inv['total'] - (float) $inv['amount_paid']) . ').';
+    }
+
+    /** Advance % needed before dispatch, or null when the full amount is needed (Settings → Material dispatch). */
+    public static function advancePct(): ?float
+    {
+        return setting('Solar.dispatchPayment') === 'advance' ? min(100, max(0, (float) setting('Solar.dispatchAdvancePct'))) : null;
+    }
+
+    /** Amount that must be received (cash) before the material is dispatched. */
+    public static function dispatchNeed(float $total): float
+    {
+        $pct = self::advancePct();
+
+        return $pct === null ? $total : round($total * $pct / 100, 2);
     }
 
     /** After a payment: closes an active Payment stage of the invoice's project when it is now satisfied. */
@@ -437,7 +468,8 @@ class Workflow
         $row = $pid ? self::stage($pid, 'payment') : null;
         $p   = $pid ? $db->table('projects')->select('status')->where('id', $pid)->get()->getRowArray() : null;
         if ($row && $row['status'] === 'active' && ($p['status'] ?? '') === 'active' && self::paymentPending($pid, $row['data']) === null) {
-            self::complete($pid, 'payment', ['auto' => 'Full payment received']);
+            $inv = $db->table('invoices')->select('total, amount_paid')->where('id', $invoiceId)->get()->getRowArray();
+            self::complete($pid, 'payment', ['auto' => (float) $inv['amount_paid'] + 0.001 >= (float) $inv['total'] ? 'Full payment received' : 'Advance received']);
         }
     }
 

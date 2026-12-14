@@ -75,6 +75,19 @@ foreach ($cfg['inverters'] as $kind => $rows) {
             <div class="form-text">Panels are rounded up, so the system is never below this size.</div></div></div>
     </div></div>
 
+    <?php if (! $id): ?>
+    <div class="card qq-card mb-3" id="tplCard"><div class="card-header">Template</div><div class="card-body">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <select id="qq_tpl" class="form-select" style="max-width:380px"><option value="">— No template: choose the options below —</option>
+                <?php foreach ($templates as $t): ?><option value="<?= $t['id'] ?>" data-mine="<?= $t['mine'] ? 1 : 0 ?>" data-o='<?= esc(json_encode($t['options']), 'attr') ?>'><?= esc($t['name']) ?><?= $t['shared'] ? ' (team)' : '' ?></option><?php endforeach ?></select>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="tplToggle" hidden><i class="bi bi-sliders"></i> <span>Change options</span></button>
+            <button type="button" class="btn btn-sm btn-link text-danger" id="tplDel" hidden>Delete template</button>
+        </div>
+        <div class="small text-muted mt-2" id="tplInfo"><?= $templates ? 'Pick a template: then only the customer and the units / kW are needed.' : 'Choose the options below once and save them as a template (at the bottom). Next time just pick it here.' ?></div>
+    </div></div>
+    <?php endif ?>
+
+    <div id="qqOpts">
     <div class="card qq-card mb-3"><div class="card-header">Building Type</div><div class="card-body">
         <div class="row g-2"><?= $radio('structure', array_map(static fn ($s) => $s[0], QQ::STRUCTURES), $i('structure', 'low')) ?></div>
         <div class="mt-3 struct-high" style="max-width:240px"><label class="form-label">Floors above ground</label><input type="number" min="0" max="50" name="qq[floors]" class="form-control" value="<?= esc((string) $i('floors', 0)) ?>"><div class="form-text">Adds <?= QQ::fmt($cfg['costs']['floor_cable_m']) ?> m of cable per floor.</div></div>
@@ -113,6 +126,18 @@ foreach ($cfg['inverters'] as $kind => $rows) {
         <?php if ($canAdjust): ?><div class="col-md-4"><label class="form-label">Adjust price (₹)</label><input type="number" step="1" name="qq[adjust]" class="form-control" placeholder="e.g. -5000 discount" value="<?= esc((string) $i('adjust')) ?>"><div class="form-text">Minus for a discount, plus for extra work.</div></div><?php endif ?>
         <div class="col"><label class="form-label">Extra note on the quotation (optional)</label><textarea name="notes" class="form-control" rows="2"><?= esc((string) $v('notes')) ?></textarea></div>
     </div></div>
+    <?php if (! $id): ?>
+    <div class="card qq-card mb-3"><div class="card-header">Save these options as a template</div><div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-6"><label class="form-label small" for="tpl_name">Template name</label><input id="tpl_name" class="form-control" maxlength="100" placeholder="e.g. On-Grid DCR – Waaree 550W + Polycab"></div>
+            <div class="col-md-3"><div class="form-check mb-2"><input type="checkbox" id="tpl_shared" class="form-check-input"><label class="form-check-label small" for="tpl_shared">Share with the team</label></div></div>
+            <div class="col-md-3"><button type="button" class="btn btn-outline-primary w-100" id="tplSave"><i class="bi bi-bookmark-plus"></i> Save template</button></div>
+        </div>
+        <div class="form-text">Keeps building type, wiring, system type, panel, inverter, adjust price and the note. Not the customer, units or kW. Same name again = updated.</div>
+        <div class="small mt-1" id="tplMsg"></div>
+    </div></div>
+    <?php endif ?>
+    </div>
 </div>
 
 <div class="col-lg-4"><div class="qq-sum">
@@ -195,6 +220,60 @@ foreach ($cfg['inverters'] as $kind => $rows) {
         if (this.value) { const p = JSON.parse(this.selectedOptions[0].dataset.p); fill(p); if (parseFloat(p.required_kw) > 0) { document.getElementById('qq_mode_kw').checked = true; form.querySelector('[name="qq[kw]"]').value = parseFloat(p.required_kw); sync(); preview(); } }
     });
     form.addEventListener('submit', () => { $('genBtn').disabled = true; $('genBtn').innerHTML = 'Preparing quotation…'; });
+    const tpl = $('qq_tpl');
+    if (tpl) {
+        const opts = $('qqOpts'), tog = $('tplToggle'), del = $('tplDel'), info = $('tplInfo'), KEY = 'sygma.qqTpl';
+        const label = n => { const r = form.querySelector('[name="qq[' + n + ']"]:checked'); return r ? form.querySelector('label[for="' + r.id + '"] .fw-semibold').textContent : ''; };
+        const selText = id => { const s = $(id); return s && s.selectedOptions[0] ? s.selectedOptions[0].textContent : ''; };
+        const summary = () => [label('system'), label('tech') + ' ' + $('qq_watt').value + 'W ' + selText('qq_brand'), label('phase') + ' phase', val('system') === 'micro' ? '' : selText('qq_invkw'), selText('qq_invbrand') + ' inverter', label('structure')]
+            .filter(Boolean).join(' · ');
+        const csrf = () => { const f = new FormData(), c = form.querySelector('input[name="<?= csrf_token() ?>"]'); f.append(c.name, c.value); return f; };
+        const store = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} };
+        function apply(o) {
+            Object.entries(o).forEach(([k, v]) => {
+                if (k === 'notes') { form.querySelector('[name="notes"]').value = v; return; }
+                if (k === 'subsidy') { $('qq_subsidy').checked = !!v; return; }
+                const radios = form.querySelectorAll('input[type=radio][name="qq[' + k + ']"]');
+                if (radios.length) { radios.forEach(r => { r.checked = String(r.value) === String(v); }); return; }
+                const el = form.querySelector('[name="qq[' + k + ']"]');
+                if (!el) return;
+                if (['qq_brand', 'qq_invkw', 'qq_invbrand'].includes(el.id)) { el.innerHTML = ''; el.dataset.current = v; } else el.value = v;
+            });
+            sync(); preview();
+        }
+        function choose(keepOpen) {
+            const o = tpl.selectedOptions[0];
+            if (!tpl.value) { opts.hidden = false; tog.hidden = del.hidden = true; info.textContent = 'Choose the options below, or pick a template.'; store(''); return; }
+            apply(JSON.parse(o.dataset.o));
+            opts.hidden = !keepOpen; tog.hidden = false; del.hidden = o.dataset.mine !== '1';
+            tog.querySelector('span').textContent = opts.hidden ? 'Change options' : 'Hide options';
+            info.textContent = summary(); store(tpl.value);
+            $('tpl_name').value = o.textContent.replace(/ \(team\)$/, '');
+        }
+        tpl.addEventListener('change', () => choose(false));
+        tog.addEventListener('click', () => { opts.hidden = !opts.hidden; tog.querySelector('span').textContent = opts.hidden ? 'Change options' : 'Hide options'; info.textContent = summary(); });
+        del.addEventListener('click', () => {
+            if (!confirm('Delete the template "' + tpl.selectedOptions[0].textContent + '"?')) return;
+            fetch('<?= site_url('admin/quotations/quick/templates') ?>/' + tpl.value + '/delete', { method: 'POST', body: csrf(), headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.json()).then(d => { if (d.ok) { tpl.selectedOptions[0].remove(); tpl.value = ''; choose(); } else alert(d.error); });
+        });
+        $('tplSave').addEventListener('click', () => {
+            const fd = new FormData(form), msg = $('tplMsg');
+            fd.set('tpl_name', $('tpl_name').value.trim()); if ($('tpl_shared').checked) fd.set('tpl_shared', '1');
+            fetch('<?= site_url('admin/quotations/quick/templates') ?>', { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.json()).then(d => {
+                    msg.className = 'small mt-1 ' + (d.ok ? 'text-success' : 'text-danger'); msg.textContent = d.ok ? d.message : d.error;
+                    if (!d.ok) return;
+                    let o = tpl.querySelector('option[value="' + d.id + '"]');
+                    if (!o) { o = new Option('', d.id); tpl.add(o); }
+                    o.textContent = d.name + (d.shared ? ' (team)' : ''); o.dataset.o = JSON.stringify(d.options); o.dataset.mine = '1';
+                    tpl.value = d.id; choose(true);
+                }).catch(() => { msg.className = 'small mt-1 text-danger'; msg.textContent = 'Could not save: check the connection and try again.'; });
+        });
+        <?php if (! session('_ci_old_input')): ?>
+        try { const last = localStorage.getItem(KEY); if (last && tpl.querySelector('option[value="' + last + '"]')) { tpl.value = last; choose(false); } } catch (e) {}
+        <?php endif ?>
+    }
 })();
 </script>
 <?= $this->endSection() ?>

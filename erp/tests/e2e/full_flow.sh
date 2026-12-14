@@ -223,6 +223,12 @@ ML=$(curl -s -b "$W/mgr" "$B/admin/leads?assigned=me")
 eq "My leads: only mgr's leads" "$(echo "$ML" | grep -c 'Murugan S')$(echo "$ML" | grep -c 'Ramesh K')" "10"
 has "filter: added by" "$(curl -s -b "$M" "$B/admin/leads?all=1&added_by=$(q "select id from users where username='ravi'")")" "Ramesh K"
 has "lead page: quick re-assign" "$(curl -s -b "$M" "$B/admin/leads/1")" "admin/leads/assign"
+LT=$(curl -s -b "$M" "$B/admin/leads/team?person=$MG")
+eq "Lead Follow-up Report opens for the sales head" "$(code "$M" admin/leads/team)" "200"
+has "…a row per person (mgr)" "$LT" ">mgr</td>"
+has "…lead never followed up is listed under Needs attention" "$LT" "KMC School"
+has "…with the reason" "$LT" "Never followed up"
+hasnt "…a followed-up lead on time is not listed" "$(echo "$LT" | sed -n '/id="attention"/,$p')" "Murugan S"
 post "$M" admin/leads/1 admin/leads/1/convert -F type=b2c >/dev/null
 post "$M" admin/leads/2 admin/leads/2/convert -F type=b2b >/dev/null
 post "$M" admin/customers/2/edit admin/customers/save/2 -F type=b2b -F eb_charges_by=company -F name="KMC School" -F company="KMC Educational Trust" -F gstin=29KMCST1234A1Z9 -F phone=9876543211 -F email=accounts@kmc.test -F address="5, MG Road" -F city=Bengaluru -F state=Karnataka -F pincode=560001 >/dev/null
@@ -1071,6 +1077,21 @@ QQ=$(q "select id from quotations where party_name='Quick Test'")
 eq "quick quote saved as a quotation and opened" "${QQ:-none}|${r##*/}" "${QQ:-x}|${QQ:-y}"
 eq "size worked out from the bill, details kept for revising" "$(q "select concat(capacity_kw>0,'/',quick_spec is not null,'/',(select count(*)>1 from quotation_items where quotation_id=$QQ)) from quotations where id=$QQ")" "1/1/1"
 eq "proposal PDF" "$(curl -s -b "$A" -o "$W/qq.pdf" -w '%{content_type}' "$B/admin/quotations/$QQ/pdf") $(head -c4 "$W/qq.pdf")" "application/pdf %PDF"
+# Quick Quote templates: save the options once, pick them next time
+jpost() { local j=$1 p=$2 u=$3; shift 3; curl -s -b "$j" -c "$j" -H "X-Requested-With: XMLHttpRequest" -F "csrf_test_name=$(tok "$j" "$p")" "$@" "$B/$u"; }
+T1=$(jpost "$A" admin/quotations/quick admin/quotations/quick/templates -F tpl_name="" "${QQF[@]}")
+has "template without a name is refused" "$T1" "Type a name"
+T1=$(jpost "$A" admin/quotations/quick admin/quotations/quick/templates -F tpl_name="3kW DCR standard" -F tpl_shared=1 -F 'qq[subsidy]=1' -F 'qq[units]=600' -F notes="Net meter by us" "${QQF[@]}")
+has "template saved" "$T1" "Template saved: 3kW DCR standard"
+TID=$(q "select id from quick_quote_templates where name='3kW DCR standard'")
+eq "template keeps the options and the note, not the units" "$(q "select concat(json_value(options,'$.system') is not null,'/',json_value(options,'$.notes'),'/',json_value(options,'$.units') is null,'/',shared) from quick_quote_templates where id=$TID")" "1/Net meter by us/1/1"
+has "saving the same name again updates it" "$(jpost "$A" admin/quotations/quick admin/quotations/quick/templates -F tpl_name="3kW DCR standard" -F tpl_shared=1 "${QQF[@]}")" "Template updated"
+eq "…still one template" "$(q "select count(*) from quick_quote_templates where name='3kW DCR standard'")" "1"
+has "template listed on the Quick Quote page" "$(curl -s -b "$A" "$B/admin/quotations/quick")" "3kW DCR standard (team)"
+has "shared template seen by another user" "$(curl -s -b "$M" "$B/admin/quotations/quick")" "3kW DCR standard (team)"
+has "another user cannot delete it" "$(jpost "$M" admin/quotations/quick admin/quotations/quick/templates/$TID/delete)" "not found"
+has "owner deletes the template" "$(jpost "$A" admin/quotations/quick admin/quotations/quick/templates/$TID/delete)" '"ok": true'
+eq "…gone" "$(q "select count(*) from quick_quote_templates")" "0"
 eq "Quick Quote prices and Sales Team Progress pages" "$(code "$A" admin/quotations/quick-settings) $(code "$A" admin/quotations/team)" "200 200"
 
 section "Payment reminders (balance due before / after the due date)"
@@ -1346,6 +1367,12 @@ post "$AC" admin/invoices/$CI admin/invoices/$CI/payments -F amount=$(q "select 
 eq "full payment received → payment closes by itself, dispatch active" "$(q "select current_stage from projects where id=$CP")|$(q "select json_unquote(json_extract(data,'$.auto')) from project_stages where project_id=$CP and stage='payment'")" "dispatch|Full payment received"
 post "$A" admin/projects/$CP admin/projects/$CP/product-sale >/dev/null
 eq "'Make dispatch only' leaves just the dispatch stage, active" "$(q "select group_concat(concat(stage,':',status) order by sequence) from project_stages where project_id=$CP and status<>'done'")|$(q "select current_stage from projects where id=$CP")" "dispatch:active|dispatch"
+has "dispatch-only project shows 'Back to all stages'" "$(curl -s -b "$A" "$B/admin/projects/$CP")" "Back to all stages"
+DONE0=$(q "select group_concat(stage order by sequence) from project_stages where project_id=$CP and status='done'")
+post "$A" admin/projects/$CP admin/projects/$CP/installation >/dev/null
+eq "'Back to all stages': installation stages back, done stages kept, work at dispatch" "$(q "select count(*)>0 from project_stages where project_id=$CP and stage='installation' and status='pending'")|$(q "select group_concat(stage order by sequence) from project_stages where project_id=$CP and status='done'")|$(q "select current_stage from projects where id=$CP")" "1|$DONE0|dispatch"
+post "$A" admin/projects/$CP admin/projects/$CP/product-sale >/dev/null
+eq "…and dispatch only again" "$(q "select group_concat(concat(stage,':',status) order by sequence) from project_stages where project_id=$CP and status<>'done'")" "dispatch:active"
 
 section "Saved role rights and modules added later"
 post "$A" admin/roles admin/roles -F 'perm[accounts][payments.manage]=1' -F 'perm[accounts][accounts.view]=1' -F 'perm[admin][leads.view]=1' >/dev/null

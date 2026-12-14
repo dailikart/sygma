@@ -28,6 +28,14 @@
     <li>Open the lead and add a follow-up after every call: what was discussed, the new status (Contacted, Follow-up, Interested…) and the next date.</li>
     <li>The dashboard card <strong>Follow-ups due</strong> lists today's and overdue calls. Click it to see the list.</li>
 </ol>
+<h4>Lead Follow-up Report (sales head)</h4>
+<p><span class="path">Marketing → Lead Follow-up Report</span> (or <span class="btnname">Follow-up report</span> on the Leads page) shows how your team handles the leads you assigned. Pick the dates at the top (this month by default).</p>
+<ul>
+    <li><strong>Totals</strong>: open leads (and how many are not assigned), leads never followed up, follow-ups overdue and due today, follow-ups done, leads won and lost.</li>
+    <li><strong>By person</strong>: for each salesperson, open leads, <em>never followed</em>, <em>overdue</em>, new leads in the period, follow-ups written, <em>first call in</em> (average time from a new lead to its first follow-up), won, lost, win % and the last follow-up. Click a number to open those leads.</li>
+    <li><strong>Needs attention</strong>: every open lead that was never followed up or whose follow-up date has passed, with the person and the reason. Choose a person to see only theirs.</li>
+</ul>
+
 <h4>Send a quotation</h4>
 <p>On the lead page click <span class="btnname">Create quotation for this lead</span>. See <a href="<?= site_url('admin/manual/quotations') ?>">Quotations</a>. Converting the quotation later creates the customer automatically.</p>
 <h4>Convert to customer</h4>

@@ -13,6 +13,7 @@
     <a href="<?= site_url('admin/leads?assigned=me') ?>" class="btn btn-sm btn-outline-primary">My leads</a>
     <a href="<?= site_url('admin/leads?due=1') ?>" class="btn btn-sm btn-outline-danger">Follow-ups due</a>
     <a href="<?= site_url('admin/leads?due=1&assigned=me') ?>" class="btn btn-sm btn-outline-danger">My follow-ups due</a>
+    <?php if (can('leads.manage')): ?><a href="<?= site_url('admin/leads/team') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart"></i> Follow-up report</a><?php endif ?>
     <?php if (can('leads.manage')): ?><a href="<?= site_url('admin/leads/new') ?>" class="btn btn-primary ms-auto"><i class="bi bi-plus-lg"></i> New Lead</a><?php endif ?>
 </div>
 <?php $bulk = can('leads.manage') && $rows; ?>

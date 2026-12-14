@@ -48,6 +48,82 @@ class Leads extends AdminController
         ]);
     }
 
+    /**
+     * Lead follow-up report for the sales head: per person, the open leads assigned, how many were
+     * never followed up, overdue follow-ups, follow-ups done, won and lost in the period, and the
+     * time to the first follow-up. Below: the leads that need attention.
+     */
+    public function team()
+    {
+        $this->requirePermission('leads.manage');
+        $db    = db_connect();
+        $g     = $this->request->getGet();
+        $from  = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($g['from'] ?? '')) ? $g['from'] : date('Y-m-01');
+        $to    = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($g['to'] ?? '')) ? $g['to'] : date('Y-m-d');
+        $today = date('Y-m-d');
+        $F     = $db->prefixTable('lead_followups');
+        $L     = $db->prefixTable('leads');
+        $staff = staff_can('leads.view');
+        $blank = ['open' => 0, 'never' => 0, 'overdue' => 0, 'today' => 0, 'new' => 0, 'fups' => 0, 'followed' => 0, 'last' => null, 'won' => 0, 'lost' => 0, 'first_h' => [], 'answered' => 0];
+        $rows  = [];
+        $row   = static function ($k) use (&$rows, $blank) { $rows[$k] ??= $blank; return $k; };
+
+        // Open leads now, by the person they are assigned to
+        foreach ($db->table('leads l')->select("l.assigned_to, COUNT(*) n, SUM(l.next_followup_date < '$today') overdue, SUM(l.next_followup_date = '$today') due_today, SUM(NOT EXISTS (SELECT 1 FROM $F f WHERE f.lead_id = l.id)) never", false)
+            ->where('l.deleted_at', null)->whereNotIn('l.status', ['confirmed', 'lost'])->groupBy('l.assigned_to')->get()->getResultArray() as $r) {
+            $k = $row((int) $r['assigned_to']);
+            $rows[$k]['open'] = (int) $r['n']; $rows[$k]['overdue'] = (int) $r['overdue']; $rows[$k]['today'] = (int) $r['due_today']; $rows[$k]['never'] = (int) $r['never'];
+        }
+        // Follow-ups written in the period, by the person who wrote them
+        foreach ($db->table('lead_followups')->select('created_by, COUNT(*) n, COUNT(DISTINCT lead_id) leads, MAX(created_at) last, SUM(status_after = \'lost\') lost', false)
+            ->where('created_at >=', $from . ' 00:00:00')->where('created_at <=', $to . ' 23:59:59')->groupBy('created_by')->get()->getResultArray() as $r) {
+            $k = $row((int) $r['created_by']);
+            $rows[$k]['fups'] = (int) $r['n']; $rows[$k]['followed'] = (int) $r['leads']; $rows[$k]['last'] = $r['last']; $rows[$k]['lost'] = (int) $r['lost'];
+        }
+        // New leads in the period (by assignee) and how fast the first follow-up came
+        foreach ($db->table('leads l')->select("l.assigned_to, l.created_at, (SELECT MIN(f.created_at) FROM $F f WHERE f.lead_id = l.id) first_at", false)
+            ->where('l.deleted_at', null)->where('l.created_at >=', $from . ' 00:00:00')->where('l.created_at <=', $to . ' 23:59:59')->get()->getResultArray() as $r) {
+            $k = $row((int) $r['assigned_to']);
+            $rows[$k]['new']++;
+            if ($r['first_at']) {
+                $rows[$k]['answered']++;
+                $rows[$k]['first_h'][] = max(0, (strtotime($r['first_at']) - strtotime($r['created_at'])) / 3600);
+            }
+        }
+        // Won: leads that became customers in the period
+        foreach ($db->table('customers c')->select('l.assigned_to, COUNT(*) n')->join('leads l', 'l.id = c.lead_id')
+            ->where('c.created_at >=', $from . ' 00:00:00')->where('c.created_at <=', $to . ' 23:59:59')->groupBy('l.assigned_to')->get()->getResultArray() as $r) {
+            $rows[$row((int) $r['assigned_to'])]['won'] = (int) $r['n'];
+        }
+        foreach ($rows as &$r) {
+            $r['first_h'] = $r['first_h'] ? round(array_sum($r['first_h']) / count($r['first_h']), 1) : null;
+        }
+        unset($r);
+        $total = $blank;
+        foreach ($rows as $r) {
+            foreach (['open', 'never', 'overdue', 'today', 'new', 'fups', 'followed', 'won', 'lost', 'answered'] as $c) {
+                $total[$c] += $r[$c];
+            }
+        }
+        $unassigned = $rows[0] ?? null;
+        unset($rows[0]);
+        uksort($rows, static fn ($a, $b) => strcasecmp($staff[$a] ?? user_name($a), $staff[$b] ?? user_name($b)));
+
+        // Leads needing attention: never followed up, or follow-up date passed
+        $person = (string) ($g['person'] ?? '');
+        $b      = $db->table('leads l')->select("l.id, l.name, l.phone, l.city, l.source, l.status, l.assigned_to, l.next_followup_date, l.created_at, (SELECT MAX(f.created_at) FROM $F f WHERE f.lead_id = l.id) last_at", false)
+            ->where('l.deleted_at', null)->whereNotIn('l.status', ['confirmed', 'lost'])
+            ->groupStart()->where("NOT EXISTS (SELECT 1 FROM $F f2 WHERE f2.lead_id = l.id)", null, false)->orWhere('l.next_followup_date <', $today)->groupEnd();
+        if ($person === 'none') {
+            $b->where('l.assigned_to', null);
+        } elseif ((int) $person > 0) {
+            $b->where('l.assigned_to', (int) $person);
+        }
+        $attention = $b->orderBy('l.next_followup_date IS NULL', '', false)->orderBy('l.next_followup_date')->orderBy('l.created_at')->limit(300)->get()->getResultArray();
+
+        return $this->render('leads/team', compact('rows', 'total', 'unassigned', 'staff', 'from', 'to', 'attention', 'person', 'today'));
+    }
+
     /** Assign (or re-assign) one or many leads to a person who has lead access. */
     public function assign()
     {

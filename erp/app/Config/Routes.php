@@ -164,6 +164,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     // Marketing
     $routes->get('leads', 'Leads::index');
     $routes->get('leads/new', 'Leads::form');
+    $routes->get('leads/team', 'Leads::team');
     $routes->get('leads/(:num)/edit', 'Leads::form/$1');
     $routes->post('leads/save', 'Leads::save');
     $routes->post('leads/assign', 'Leads::assign');
@@ -201,6 +202,8 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('quotations/quick', 'QuickQuotes::create');
     $routes->post('quotations/quick', 'QuickQuotes::store');
     $routes->post('quotations/quick/preview', 'QuickQuotes::preview');
+    $routes->post('quotations/quick/templates', 'QuickQuotes::saveTemplate');
+    $routes->post('quotations/quick/templates/(:num)/delete', 'QuickQuotes::deleteTemplate/$1');
     $routes->get('quotations/quick-settings', 'QuickQuotes::settings');
     $routes->post('quotations/quick-settings', 'QuickQuotes::saveSettings');
     $routes->get('quotations/team', 'QuickQuotes::team');
@@ -321,6 +324,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->match(['GET', 'POST'], 'projects/(:num)/completion', 'Projects::completion/$1');
     $routes->get('projects/(:num)/completion/pdf', 'Projects::completionPdf/$1');
     $routes->post('projects/(:num)/product-sale', 'Projects::productSale/$1');
+    $routes->post('projects/(:num)/installation', 'Projects::installation/$1');
 
     // Dispatch
     $routes->get('dispatches', 'Dispatches::index');

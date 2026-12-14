@@ -112,6 +112,15 @@ $used = array_unique(array_map($tabOf, array_keys($fields)));
                 <button type="submit" form="waConnectForm" class="btn btn-sm btn-success mt-2"><i class="bi bi-whatsapp"></i> Connect WhatsApp</button>
             <?php endif ?>
             </div>
+        <?php elseif ($group === 'Travel allowance'): $tc = \App\Libraries\TravelAllowance::config(); ?>
+            <div class="col-12" id="travel-rates"><p class="small text-muted mb-0">Petrol allowance = km driven (GPS-tracked days) × rate per km. Approve and pay it in <a href="<?= site_url('admin/travel') ?>">Map &amp; Routes → Travel allowance</a>.</p></div>
+            <div class="col-md-4"><label class="form-label small">Rate per km (₹), everyone</label><input type="number" step="0.01" min="0" name="travel[rate]" value="<?= esc((string) $tc['rate']) ?>" class="form-control"></div>
+            <div class="col-md-4"><label class="form-label small">Road factor (days without GPS tracking)</label><input type="number" step="0.05" min="1" max="3" name="travel[factor]" value="<?= esc((string) $tc['factor']) ?>" class="form-control"><div class="form-text">1.3 = roads are 30% longer than a straight line.</div></div>
+            <div class="col-md-4 d-flex align-items-center"><div class="form-check"><input type="hidden" name="travel[return]" value="0"><input class="form-check-input" type="checkbox" name="travel[return]" value="1" id="tret" <?= $tc['return'] ? 'checked' : '' ?>><label class="form-check-label small" for="tret">Count the way back to the office</label></div></div>
+            <div class="col-12"><label class="form-label small mb-1">Own rate for some people (e.g. car ₹8, bike ₹3.5; empty = the rate above)</label>
+                <div class="row g-2"><?php foreach (db_connect()->table('users')->select('id, username')->where('active', 1)->where('deleted_at', null)->orderBy('username')->get()->getResultArray() as $su): ?>
+                    <div class="col-6 col-md-4 d-flex align-items-center gap-2"><span class="small text-truncate" style="width:100px"><?= esc($su['username']) ?></span><input type="number" step="0.01" min="0" name="travel[rates][<?= (int) $su['id'] ?>]" value="<?= isset($tc['rates'][$su['id']]) ? esc((string) $tc['rates'][$su['id']]) : '' ?>" placeholder="<?= esc((string) $tc['rate']) ?>" class="form-control form-control-sm"></div>
+                <?php endforeach ?></div></div>
         <?php elseif ($group === 'Website form leads'): ?>
             <div class="col-12 border-top pt-3">
     <p class="small mb-2">Your website (or the agency that made it) sends each form as it is filled. Give them these three things:</p>

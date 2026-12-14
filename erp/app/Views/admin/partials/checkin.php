@@ -6,8 +6,12 @@
 if ((! can('map.view') && ! can('map.all')) || ! \App\Libraries\Features::on('map')) {
     return;
 }
+// While "Start my day" tracking is on, visits are marked by GPS by themselves: no button needed.
+if (\App\Libraries\FieldTrack::isOn((int) auth()->id())) {
+    return;
+}
 ?>
-<button type="button" class="btn btn-sm btn-outline-success js-checkin <?= esc($cls ?? '') ?>" data-kind="<?= esc($kind) ?>" data-ref="<?= (int) $ref ?>" title="Record that you are at the site now (uses your phone's GPS)"><i class="bi bi-geo-alt-fill"></i> Check in</button>
+<button type="button" class="btn btn-sm btn-outline-success js-checkin <?= esc($cls ?? '') ?>" data-kind="<?= esc($kind) ?>" data-ref="<?= (int) $ref ?>" title="Mark this visit done now (uses your phone's GPS). Not needed when your day is tracked: visits are marked by themselves."><i class="bi bi-geo-alt-fill"></i> Mark visited</button>
 <?php if (empty($GLOBALS['__checkinJs'])): $GLOBALS['__checkinJs'] = true; ?>
 <script>
 document.addEventListener('click', (e) => {
@@ -15,7 +19,7 @@ document.addEventListener('click', (e) => {
     if (!b) return;
     if (!navigator.geolocation) { alert('This browser cannot read the GPS location.'); return; }
     const html = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Getting location…';
-    const done = (t, ok) => { b.innerHTML = html; b.disabled = false; if (ok) { b.classList.replace('btn-outline-success', 'btn-success'); b.innerHTML = '<i class="bi bi-check2-circle"></i> Checked in'; } alert(t); };
+    const done = (t, ok) => { b.innerHTML = html; b.disabled = false; if (ok) { b.classList.replace('btn-outline-success', 'btn-success'); b.innerHTML = '<i class="bi bi-check2-circle"></i> Visited'; } alert(t); };
     navigator.geolocation.getCurrentPosition(async (p) => {
         const f = new FormData();
         f.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>'); f.append('kind', b.dataset.kind); f.append('ref', b.dataset.ref);

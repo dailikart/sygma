@@ -5,6 +5,8 @@
     <li>Field staff see the tasks assigned to them (site surveys, deliveries, installations, AMC visits, complaints, lead follow-ups) under <strong>My tasks</strong> and tap <span class="btnname">Go today</span> only on the ones they will do today. Only those go into the route and the <span class="btnname">Navigate (best route)</span> button (Google Maps, free).</li>
     <li>Staying near a chosen client's site marks the visit <strong>visited</strong> by itself (by GPS); no check-in tap needed.</li>
     <li><strong>My Team</strong> shows, per person, visits chosen / visited / not yet, and the petrol allowance for the day's GPS km.</li>
+    <li>No separate check-in step: while the day is tracked, visits are marked by GPS and stops at saved places (store, supplier, EB office) are named by themselves. <span class="btnname">Mark visited</span> appears only when the day is not tracked. Check-ins moved to <em>My Team → Visit log</em>.</li>
+    <li>Travel allowance rates (rate per km, each person's own rate) are now set in <em>Settings → More → Travel allowance</em>; the Travel allowance page is just for approving and paying.</li>
     <li>Field staff menus show only what they use: My Day, Today's Visits and Travel allowance. Sygma Field app updated to version 1.1: staff download it again from the same link.</li>
 </ul>
 <h4><i class="bi bi-android2"></i> Sygma Field app and the team travel dashboard</h4>

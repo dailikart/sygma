@@ -68,7 +68,6 @@
         </div>
     </details>
     <?php endif ?>
-    <?php if ($mine): ?><?= view('admin/partials/checkin_place') ?><?php endif ?>
 </div>
 <div class="col-lg-7"><div id="rmap"></div></div>
 </div>

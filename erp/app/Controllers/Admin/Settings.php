@@ -47,6 +47,8 @@ class Settings extends AdminController
             'officeLng'      => 'Office longitude',
             'checkinRadiusM' => ['Check-in counts as "at the site" within (metres)', 'number'],
         ],
+        'Travel allowance' => [], // rates per km: own block in the view
+
         'Website form leads' => [
             'websiteEnabled' => ['Import leads from our website form', 'bool'],
         ],
@@ -147,6 +149,10 @@ class Settings extends AdminController
                     setting('Solar.' . $key, $value);
                 }
             }
+        }
+
+        if (($t = $this->request->getPost('travel')) && is_array($t)) {
+            \App\Libraries\TravelAllowance::saveRates($t);
         }
 
         // Encryption always matches the standard ports (465 = SSL, 587 = TLS).

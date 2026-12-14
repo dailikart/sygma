@@ -103,17 +103,7 @@ class Travel extends AdminController
     public function rates()
     {
         $this->requirePermission('map.all');
-        $p     = $this->request->getPost();
-        $rates = [];
-        foreach ((array) ($p['rates'] ?? []) as $uid => $r) {
-            if ((int) $uid > 0 && is_numeric($r) && $r !== '') {
-                $rates[(int) $uid] = round(max(0, (float) $r), 2);
-            }
-        }
-        setting()->set('Solar.travelRate', (string) round(max(0, (float) ($p['rate'] ?? 0)), 2));
-        setting()->set('Solar.travelRoadFactor', (string) min(3, max(1, (float) ($p['factor'] ?? 1.3))));
-        setting()->set('Solar.travelReturn', ! empty($p['return']));
-        setting()->set('Solar.travelRates', json_encode($rates));
+        T::saveRates((array) $this->request->getPost());
 
         return redirect()->back()->with('message', 'Rates saved.');
     }

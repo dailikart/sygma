@@ -26,7 +26,7 @@
         <?php foreach ((float) $q['gst'] > 0 ? \App\Libraries\OwnerBilling::taxSplit((float) $q['gst'], $q['to_state']) : [] as $t => $a): ?><tr><td colspan="3" class="text-end"><?= $t ?> <?= rtrim(rtrim(number_format((float) $q['gst_rate'] / ($t === 'IGST' ? 1 : 2), 2), '0'), '.') ?>%</td><td class="text-end">₹<?= number_format($a, 2) ?></td></tr><?php endforeach ?>
         <tr class="fw-bold"><td colspan="3" class="text-end">Total</td><td class="text-end">₹<?= number_format((float) $q['total'], 2) ?></td></tr>
     </table>
-    <?php if ((float) $q['yearly_fee'] > 0): ?><p class="small mb-1">From the second year: <b>₹<?= number_format((float) $q['yearly_fee'] * (1 + (float) $q['gst_rate'] / 100), 2) ?></b> per year incl. GST.</p><?php endif ?>
+    <?php if ((float) $q['yearly_fee'] > 0 && (float) $q['setup_fee'] > 0): ?><p class="small mb-1">From the second year: <b>₹<?= number_format((float) $q['yearly_fee'] * (1 + (float) $q['gst_rate'] / 100), 2) ?></b> per year incl. GST.</p><?php endif ?>
     <?php if ($q['valid_until']): ?><p class="small text-muted mb-0">Valid until <?= date('d M Y', strtotime($q['valid_until'])) ?></p><?php endif ?>
 </div></div>
 </div>

@@ -4,7 +4,7 @@ echo view('pdf/_owner_head', ['biz' => $biz, 'title' => 'QUOTATION', 'no' => $q[
     <td width="60%" class="box"><span class="muted small">To</span><br><b><?= esc($q['to_name']) ?></b><?= $q['to_company'] ? '<br>' . esc($q['to_company']) : '' ?>
         <?= $q['to_address'] ? '<br>' . esc($q['to_address']) : '' ?><?= $q['to_gstin'] ? '<br>GSTIN: ' . esc($q['to_gstin']) : '' ?>
         <?= $q['to_phone'] ? '<br>' . esc($q['to_phone']) : '' ?><?= $q['to_email'] ? ' · ' . esc($q['to_email']) : '' ?></td>
-    <td width="40%" class="box small"><b>Sygma Solar Suite</b> – solar business software<br>Plan: <?= esc((string) $q['plan']) ?><?= $q['users'] ? '<br>Users: ' . (int) $q['users'] : '' ?>
+    <td width="40%" class="box small"><b>Sygma Solar Suite</b> – solar business software<br>Plan: <?= esc((string) $q['plan']) ?><?= ($u = \App\Libraries\OwnerBilling::usersText($q)) !== '' ? '<br>Users: ' . esc($u) : '' ?>
         <?= $q['valid_until'] ? '<br>Valid until: <b>' . date('d M Y', strtotime($q['valid_until'])) . '</b>' : '' ?></td>
 </tr></table>
 <table class="lines">

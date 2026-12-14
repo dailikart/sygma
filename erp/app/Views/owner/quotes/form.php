@@ -32,8 +32,11 @@ $items = (array) json_decode((string) ($q['items'] ?? ''), true); for ($i = coun
 <div class="card mb-3"><div class="card-body">
     <h2 class="h6">Offer</h2>
     <div class="row g-2">
-        <div class="col-md-5"><label class="form-label small">Plan</label><input name="plan" class="form-control form-control-sm" value="<?= $v('plan') ?>"></div>
-        <div class="col-md-3"><label class="form-label small">Users</label><input type="number" min="1" name="users" class="form-control form-control-sm" value="<?= $v('users') ?>"></div>
+        <?php $qPlans = \App\Libraries\Features::plans(); $qCur = (string) old('plan', $q['plan'] ?? ''); $qOpts = []; $qUsers = [];
+            foreach ($qPlans as $pp) { $qOpts[$pp['title']] = $pp['title'] . ' – ' . ($pp['users'] ? $pp['users'] . ' users' : 'unlimited users'); $qUsers[$pp['title']] = $pp['users']; }
+            if ($qCur !== '' && ! isset($qOpts[$qCur])) { $qOpts[$qCur] = $qCur; } $qOpts[''] = 'Custom'; ?>
+        <div class="col-md-5"><label class="form-label small">Plan</label><select name="plan" id="qPlan" class="form-select form-select-sm"><?php foreach ($qOpts as $pv => $pl): ?><option value="<?= esc($pv) ?>" <?= $qCur === (string) $pv ? 'selected' : '' ?>><?= esc($pl) ?></option><?php endforeach ?></select></div>
+        <div class="col-md-3"><label class="form-label small">Users</label><input type="number" min="1" name="users" id="qUsers" class="form-control form-control-sm" value="<?= $v('users') ?>" placeholder="Unlimited"><div class="form-text">Empty = unlimited</div></div>
         <div class="col-md-4"><label class="form-label small">GST %</label><input type="number" step="0.01" min="0" max="28" name="gst_rate" class="form-control form-control-sm" value="<?= $v('gst_rate') ?>"></div>
         <div class="col-md-6"><label class="form-label small">One-time setup fee ₹ (before GST)</label><input type="number" step="0.01" min="0" name="setup_fee" class="form-control form-control-sm calc" value="<?= $v('setup_fee') ?>" placeholder="e.g. 25000"></div>
         <div class="col-md-6"><label class="form-label small">Yearly subscription / AMC ₹ (before GST)</label><input type="number" step="0.01" min="0" name="yearly_fee" class="form-control form-control-sm calc" value="<?= $v('yearly_fee') ?>" placeholder="e.g. 4000"></div>
@@ -64,6 +67,8 @@ $items = (array) json_decode((string) ($q['items'] ?? ''), true); for ($i = coun
     const d = f.querySelectorAll('[name="item_qty[]"]'), r = f.querySelectorAll('[name="item_rate[]"]'); d.forEach((q, i) => s += n(q.value || 1) * n(r[i].value));
     const g = s * n(f.gst_rate.value) / 100, fmt = x => '₹' + x.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     out.innerHTML = 'Subtotal ' + fmt(s) + ' · GST ' + fmt(g) + ' · <b>Total ' + fmt(s + g) + '</b>'; };
-  f.addEventListener('input', run); run(); })();
+  f.addEventListener('input', run); run();
+  const pu = <?= json_encode($qUsers) ?>, ps = document.getElementById('qPlan');
+  ps.addEventListener('change', () => { if (ps.value in pu) document.getElementById('qUsers').value = pu[ps.value] ?? ''; }); })();
 </script>
 <?= $this->endSection() ?>

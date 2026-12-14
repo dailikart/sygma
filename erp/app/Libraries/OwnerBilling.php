@@ -155,6 +155,17 @@ class OwnerBilling
 
     // ---- quotations ------------------------------------------------------------
 
+    /** "25 users", "Unlimited users" (plan without a limit, e.g. Pro) or "" (custom, not given). */
+    public static function usersText(array $q): string
+    {
+        if ((int) ($q['users'] ?? 0) > 0) {
+            return (int) $q['users'] . ' users';
+        }
+        $k = Features::planKey((string) ($q['plan'] ?? ''));
+
+        return $k !== null && empty(Features::plans()[$k]['users']) ? 'Unlimited users' : '';
+    }
+
     /** @return list<array{d:string,qty:float,rate:float,amt:float}> */
     public static function quoteLines(array $q): array
     {
@@ -163,7 +174,7 @@ class OwnerBilling
             $lines[] = ['d' => 'One-time setup, data import and training', 'qty' => 1, 'rate' => (float) $q['setup_fee']];
         }
         if ((float) $q['yearly_fee'] > 0) {
-            $lines[] = ['d' => 'Yearly subscription' . ($q['plan'] ? ' – ' . $q['plan'] : '') . ($q['users'] ? ' (' . (int) $q['users'] . ' users)' : '')
+            $lines[] = ['d' => 'Yearly subscription' . ($q['plan'] ? ' – ' . $q['plan'] : '') . (($u = self::usersText($q)) !== '' ? ' (' . $u . ')' : '')
                 . ': cloud hosting, updates, backups and support', 'qty' => 1, 'rate' => (float) $q['yearly_fee']];
         }
         foreach ((array) json_decode((string) ($q['items'] ?? ''), true) as $it) {

@@ -155,6 +155,7 @@ On the live server, add these cron entries (`crontab -e`, adjust the path):
 ```bash
 0 8 * * * cd /var/www/solar && php spark amc:remind >> /dev/null 2>&1
 30 9 * * * cd /var/www/solar && php spark payments:remind >> /dev/null 2>&1
+*/15 * * * * cd /var/www/solar && php spark meta:pull >> /dev/null 2>&1   # multi-company: missed Meta lead-ad leads
 ```
 
 `amc:remind` notifies the service team and the customer before each AMC visit

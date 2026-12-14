@@ -316,6 +316,22 @@ class OwnerLeads extends Owner
         ]);
     }
 
+    /** "Fetch leads from Meta": leads of the last 30 days that did not arrive by themselves. */
+    public function metaPull()
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+        $r   = L::pullMeta(30);
+        $msg = $r['pages'] ? 'Checked ' . implode(', ', $r['pages']) . ': ' . $r['forms'] . ' lead form(s), ' . $r['added'] . ' new lead(s) added, ' . $r['skipped'] . ' already here.' : '';
+        L::set('metaPullLast', date('Y-m-d H:i:s') . ' · ' . trim($msg . ' ' . implode(' ', $r['errors'])));
+        if ($r['added']) {
+            Saas::log('leads_meta', null, $r['added'] . ' lead(s) fetched from Meta', (int) $this->me['id']);
+        }
+
+        return redirect()->to(site_url('owner/leads/settings'))->with($r['errors'] ? 'error' : 'message', trim($msg . ' ' . implode(' ', $r['errors'])) ?: 'Nothing found.');
+    }
+
     // ---- Meta Lead Ads webhook (no owner login; Meta signs each call) --------
 
     public function metaVerify()

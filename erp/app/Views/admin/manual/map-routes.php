@@ -28,24 +28,25 @@
     <li>Managers choose the <em>Person</em> to see each technician's route.</li>
 </ol>
 
-<h4>GPS check-in</h4>
+<h4>Visits marked by GPS (and Mark visited)</h4>
 <ol class="steps">
-    <li>At the site tap <span class="btnname">Check in</span> (on the Day Route, the lead page, the AMC contract's visit row or the complaint page). Allow location when the phone asks.</li>
+    <li>While the day is tracked (<span class="btnname">Start my day</span>), visits are marked <strong>visited</strong> by themselves when the person stays at the site; there is nothing to tap.</li>
+    <li>Not tracking today? Tap <span class="btnname">Mark visited</span> at the site (Today's Visits, the lead page, the AMC visit row or the complaint page). Allow location when the phone asks.</li>
     <li>Sygma records the time and position and how far it is from the saved site: <span class="badge text-bg-success">at the site</span> within the distance set in <span class="path">Settings → Map &amp; routes</span> (default 300 m), otherwise <span class="badge text-bg-danger">away</span>.</li>
-    <li><span class="path">Map &amp; Routes → Check-ins</span>: all check-ins by date and person; the check-in also shows on the customer timeline.</li>
+    <li>Managers: <span class="path">My Team → Visit log</span>: all visits by date and person; the check-in also shows on the customer timeline.</li>
 </ol>
 
 <h4 id="field-work">Site survey, delivery and installation</h4>
 <ol class="steps">
     <li>On the project, the manager assigns the stage to a person with a planned date (<span class="btnname">Assign</span> on the Site survey, Delivery or Installation card).</li>
-    <li>That day it is on the person's <span class="path">Day Route</span>, with Go (navigation) and <span class="btnname">Check in</span>.</li>
-    <li>They can also tap <span class="btnname">Check in</span> on the stage card of the project page when they reach the site.</li>
-    <li>The first check-in saves the customer's location, so AMC and service visits later can be found on the map.</li>
+    <li>It is in the person's <span class="path">Today's Visits → My tasks</span>; they tap <span class="btnname">Go today</span> and navigate.</li>
+    <li>Reaching the site marks it visited by GPS (or <span class="btnname">Mark visited</span> when not tracking).</li>
+    <li>The first visit saves the customer's location, so AMC and service visits later can be found on the map.</li>
 </ol>
 
 <h4 id="undo-checkin">Checked in by mistake? Undo it</h4>
 <ul>
-    <li>On <span class="path">Day Route</span>, next to <strong>Checked in</strong>, tap <span class="btnname">Undo</span>. Or in <span class="path">Map &amp; Routes → Check-ins</span>, tap <span class="btnname">Undo</span> on that row.</li>
+    <li>On <span class="path">Today's Visits</span>, next to <strong>Visited</strong>, tap <span class="btnname">Undo</span>. Or in <span class="path">My Team → Visit log</span>, tap <span class="btnname">Undo</span> on that row.</li>
     <li>Staff can undo their own check-ins on the same day. The manager can remove any check-in.</li>
     <li>If that check-in saved the site's location, the location is cleared too, so the next real check-in saves the right spot.</li>
     <li>Once the travel allowance for that day is approved or paid, check-ins of that day can no longer be removed.</li>
@@ -54,10 +55,9 @@
 <h4 id="places">Store, supplier, EB office and other places</h4>
 <ol class="steps">
     <li>Manager: <span class="path">Map &amp; Routes → Places</span> → add your store, main suppliers, the EB office, the bank (name and type is enough).</li>
-    <li>Staff: on <span class="path">Day Route</span> or <span class="path">Check-ins</span>, <strong>Check in at another place</strong> → choose the place → (optional note, e.g. "picked up 10 panels") → <span class="btnname">Check in here</span>.</li>
-    <li>Not in the list? Choose <em>Somewhere else – type it</em> and type where you are.</li>
-    <li>A place without a location shows on the Map after the first check-in there, or the manager pins it now: <span class="path">Map</span> → <em>Without a location</em> → click the place → click its spot on the map.</li>
-    <li>The first check-in at a saved place saves its location. These trips count in the travel allowance too.</li>
+    <li>Staff do nothing: on the tracked route, a stop at a saved place is named after it (e.g. <em>Office → Main store → Kumar Residence</em>).</li>
+    <li>A place without a location is pinned by the manager: <span class="path">Map</span> → <em>Without a location</em> → click the place → click its spot on the map.</li>
+    <li>These trips count in the travel allowance too.</li>
 </ol>
 
 <h4 id="phone">On the phone</h4>
@@ -112,8 +112,8 @@
 <h5>Set up (once, manager)</h5>
 <ol class="steps">
     <li>Set the office location in <span class="path">Settings → More → Map &amp; routes</span>. Every day starts (and ends) there.</li>
-    <li><span class="path">Map &amp; Routes → Travel allowance</span> → <strong>Rates</strong> box: the rate per km for everyone (e.g. ₹3.5 for a bike), the road factor, and whether the way back to the office counts.</li>
-    <li>People with a different rate (e.g. a car at ₹8): type their own rate next to their name. Leave it empty to use the common rate. Click <span class="btnname">Save rates</span>.</li>
+    <li><span class="path">Settings → More → Travel allowance</span>: the rate per km for everyone (e.g. ₹3.5 for a bike), the road factor, and whether the way back to the office counts.</li>
+    <li>People with a different rate (e.g. a car at ₹8): type their own rate next to their name. Leave it empty to use the common rate. Click <span class="btnname">Save</span>.</li>
     <li>The amount on this page changes live with every check-in; nothing is final until the manager clicks <span class="btnname">Approve</span>. Check-ins made far from the saved site are marked <span class="badge text-bg-danger">away</span>: check them before approving and correct the km if needed.</li>
 </ol>
 <h5>Every week or month</h5>

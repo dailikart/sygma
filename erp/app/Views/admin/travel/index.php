@@ -85,7 +85,7 @@ $off   = $cfg['office'];
 <?php endif ?>
 
 <div class="row g-3">
-<div class="col-lg-<?= $all ? 7 : 12 ?>"><div class="card"><div class="card-header fw-semibold">Approved claims (last 6 months)</div>
+<div class="col-12"><?php if ($all): ?><div class="small text-muted mb-2"><i class="bi bi-gear"></i> Rate ₹<?= esc((string) $cfg['rate']) ?> per km<?= $cfg['rates'] ? ' · own rate for ' . count($cfg['rates']) . ' person(s)' : '' ?> · <a href="<?= site_url('admin/settings#travel-rates') ?>">change rates in Settings</a></div><?php endif ?><div class="card"><div class="card-header fw-semibold">Approved claims (last 6 months)</div>
 <div class="table-responsive"><table class="table table-sm align-middle mb-0">
     <thead><tr><th>Period</th><?php if ($all): ?><th>Person</th><?php endif ?><th class="text-end">km</th><th class="text-end">Amount</th><th>Status</th><th>Approved by</th></tr></thead><tbody>
     <?php foreach ($claims as $c): ?>
@@ -99,20 +99,5 @@ $off   = $cfg['office'];
     <?php if (! $claims): ?><tr><td colspan="6" class="text-muted text-center py-3">Nothing approved yet.</td></tr><?php endif ?>
 </tbody></table></div></div></div>
 
-<?php if ($all): ?>
-<div class="col-lg-5"><form method="post" action="<?= site_url('admin/travel/rates') ?>" class="card"><?= csrf_field() ?>
-    <div class="card-header fw-semibold">Rates</div><div class="card-body">
-    <div class="row g-2 mb-2">
-        <div class="col-6"><label class="form-label small mb-0">Rate per km (₹), everyone</label><input type="number" step="0.01" min="0" name="rate" value="<?= esc((string) $cfg['rate']) ?>" class="form-control form-control-sm"></div>
-        <div class="col-6"><label class="form-label small mb-0">Road factor</label><input type="number" step="0.05" min="1" max="3" name="factor" value="<?= esc((string) $cfg['factor']) ?>" class="form-control form-control-sm"><div class="form-text">1.3 = roads are 30% longer than a straight line.</div></div>
-    </div>
-    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="return" value="1" id="tret" <?= $cfg['return'] ? 'checked' : '' ?>><label class="form-check-label small" for="tret">Count the way back to the office at the end of the day</label></div>
-    <label class="form-label small mb-0">Own rate for some people (e.g. car ₹8, bike ₹3.5; empty = the rate above)</label>
-    <div class="row g-1 mb-2"><?php foreach ($staff as $s): ?>
-        <div class="col-6 d-flex align-items-center gap-1"><span class="small text-truncate" style="width:90px"><?= esc($s['username']) ?></span><input type="number" step="0.01" min="0" name="rates[<?= $s['id'] ?>]" value="<?= isset($cfg['rates'][$s['id']]) ? esc((string) $cfg['rates'][$s['id']]) : '' ?>" class="form-control form-control-sm" placeholder="<?= esc((string) $cfg['rate']) ?>"></div>
-    <?php endforeach ?></div>
-    <button class="btn btn-sm btn-primary">Save rates</button>
-</div></form></div>
-<?php endif ?>
 </div>
 <?= $this->endSection() ?>

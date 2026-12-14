@@ -1,8 +1,7 @@
 <?= $this->extend('admin/layout') ?>
-<?= $this->section('title') ?>Check-ins<?= $this->endSection() ?>
+<?= $this->section('title') ?>Visit log<?= $this->endSection() ?>
 <?= $this->section('content') ?>
 <?php $kinds = \App\Libraries\FieldMap::KINDS; ?>
-<?= view('admin/partials/checkin_place') ?>
 <form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
     <div><label class="form-label small mb-0">From</label><input type="date" name="from" value="<?= esc($from) ?>" class="form-control form-control-sm"></div>
     <div><label class="form-label small mb-0">To</label><input type="date" name="to" value="<?= esc($to) ?>" class="form-control form-control-sm"></div>

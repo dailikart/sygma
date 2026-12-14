@@ -23,7 +23,8 @@ $kmAll = array_sum(array_map(static fn ($x) => (float) ($x['day']['km'] ?? 0), $
     <a class="btn btn-sm btn-outline-secondary" href="?date=<?= date('Y-m-d', strtotime($date . ' -1 day')) ?>"><i class="bi bi-chevron-left"></i></a>
     <?php if (! $today): ?><a class="btn btn-sm btn-outline-secondary" href="?date=<?= date('Y-m-d', strtotime($date . ' +1 day')) ?>"><i class="bi bi-chevron-right"></i></a><?php endif ?>
     <?php if ($today): ?><span class="small text-muted ms-1"><i class="bi bi-arrow-repeat"></i> updates every minute</span><?php endif ?>
-    <a href="<?= site_url('field-app') ?>" target="_blank" class="btn btn-sm btn-outline-success ms-auto"><i class="bi bi-android2"></i> Field app for staff</a>
+    <a href="<?= site_url('admin/checkins?' . http_build_query(['from' => $date, 'to' => $date])) ?>" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-list-check"></i> Visit log</a>
+    <a href="<?= site_url('field-app') ?>" target="_blank" class="btn btn-sm btn-outline-success"><i class="bi bi-android2"></i> Field app for staff</a>
 </form>
 <div class="row g-2 mb-3">
     <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">On route now</div><div class="fs-4 fw-bold text-success"><?= $today ? $onNow : '–' ?></div></div></div></div>

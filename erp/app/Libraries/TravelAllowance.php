@@ -26,6 +26,21 @@ class TravelAllowance
         ];
     }
 
+    /** Saves the rates (Settings → Travel allowance): rate, factor, return, rates[userId]. */
+    public static function saveRates(array $p): void
+    {
+        $rates = [];
+        foreach ((array) ($p['rates'] ?? []) as $uid => $r) {
+            if ((int) $uid > 0 && is_numeric($r) && $r !== '') {
+                $rates[(int) $uid] = round(max(0, (float) $r), 2);
+            }
+        }
+        setting()->set('Solar.travelRate', (string) round(max(0, (float) ($p['rate'] ?? 0)), 2));
+        setting()->set('Solar.travelRoadFactor', (string) min(3, max(1, (float) ($p['factor'] ?? 1.3))));
+        setting()->set('Solar.travelReturn', ! empty($p['return']));
+        setting()->set('Solar.travelRates', json_encode($rates));
+    }
+
     public static function rateFor(int $userId, ?array $cfg = null): float
     {
         $cfg ??= self::config();

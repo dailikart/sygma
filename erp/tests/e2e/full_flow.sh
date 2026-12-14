@@ -1156,7 +1156,9 @@ has "…flags the check-in made far from the site" "$TV" "1 away</span>"
 has "…and names it in the day route" "$(curl -s -b "$A" "$B/admin/travel?user=$SVU")" "away 6.6 km"
 eq "…not for the store" "$(code "$W/store1" admin/travel)" "403"
 hasnt "technician sees only their own travel" "$(curl -s -b "$W/service1" "$B/admin/travel")" "Whole team"
-r=$(post "$A" admin/travel admin/travel/rates -F rate=3.5 -F factor=1.3 -F return=1 -F "rates[$SVU]=4"); eq "own rate per km saved" "$(q "select value from settings where \`key\`='travelRates'")" "{\"$SVU\":4}"
+has "rates are in Settings, not on the travel page" "$(curl -s -b "$A" "$B/admin/settings")" 'name="travel[rate]"'
+hasnt "…travel page only links to them" "$(curl -s -b "$A" "$B/admin/travel")" 'name="rates['
+r=$(post "$A" admin/settings admin/settings -F "travel[rate]=3.5" -F "travel[factor]=1.3" -F "travel[return]=1" -F "travel[rates][$SVU]=4"); eq "own rate per km saved from Settings" "$(q "select value from settings where \`key\`='travelRates'")" "{\"$SVU\":4}"
 WK=$(date -d '-3 days' +%F); TO=$(date -d '+1 day' +%F)
 r=$(post "$A" admin/travel admin/travel/approve -F user=$SVU -F from=$WK -F to=$TO)
 eq "approved: km from GPS × own rate" "$(q "select concat(status,'|',rate,'|',km=gps_km,'|',amount=round(km*4),'|',km>0,'|',visits) from travel_claims where user_id=$SVU")" "approved|4|1|1|1|3"
@@ -1180,7 +1182,7 @@ eq "delivery driver can open the day route" "$(code "$W/driver1" admin/map/route
 eq "store cannot manage places" "$(code "$W/store1" admin/places)" "403"
 r=$(post "$A" admin/places admin/places -F name="Main store" -F type=store); PL=$(q "select id from field_places where name='Main store'")
 has "places list shows the store" "$(curl -s -b "$A" "$B/admin/places")" "Main store"
-has "day route offers check-in at another place" "$(curl -s -b "$W/suresh" "$B/admin/map/route")" "Check in at another place"
+hasnt "no separate check-in box on today's visits (tracking names the places)" "$(curl -s -b "$W/suresh" "$B/admin/map/route")" "Check in at another place"
 has "check-in at the store saves its location" "$(ajax "$W/suresh" admin/checkins -F kind=place -F ref=$PL -F lat=11.2751 -F lng=77.5871 -F acc=10)" "saved as the place location"
 eq "…on the place" "$(q "select concat(latitude,',',longitude) from field_places where id=$PL")" "11.275100,77.587100"
 has "Map shows saved places" "$(curl -s -b "$A" "$B/admin/map/data?layers=places")" "Main store"
@@ -1219,6 +1221,7 @@ tj() { curl -s -b "$W/suresh" -c "$W/suresh" -H "X-CSRF-TOKEN: $SCT" -H 'Content
 has "start my day without GPS is refused" "$(tj start '{}')" "NoGPSlocation"
 has "start my day" "$(tj start '{"lat":11.2751,"lng":77.5871,"acc":10}')" '"ok":true'
 has "…pages now record the route" "$(curl -s -b "$W/suresh" "$B/admin/tasks")" 'data-track="on"'
+hasnt "…no Mark visited buttons while tracked (GPS marks visits)" "$(curl -s -b "$W/suresh" "$B/admin/map/route")" "js-checkin"
 mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "DELETE FROM gps_points WHERE day_id IN (SELECT id FROM field_days WHERE user_id=$SUU)" 2>/dev/null
 # Today's visits: an installation assigned to suresh, next to the supplier stop of the simulated day
 SGCU=$(q "select customer_id from projects where id=$SGP")
@@ -1243,7 +1246,7 @@ has "day report: leg A → B" "$TD" "A → B"; has "…leg B → C" "$TD" "B →
 has "…start named from the check-in at the store" "$TD" "Main store"; has "…stop named after the survey customer" "$TD" "$SGC"; has "…and the supplier" "$TD" "Kerala Solar Traders pickup"
 has "…how long they stayed" "$TD" "stayed 34 min"
 eq "staying 20 min near the chosen site marks it visited by itself" "$(q "select count(*) from checkins where user_id=$SUU and kind='stage' and ref_id=$IN and note like '%(GPS)'")" "1"
-TM=$(curl -s -b "$A" "$B/admin/track/team"); has "My Team: chosen vs visited" "$TM" "1 chosen"; has "…visited" "$TM" "1 visited</span>"; has "…petrol allowance from the km" "$TM" "Petrol allowance: km ×"
+TM=$(curl -s -b "$A" "$B/admin/track/team"); has "My Team: chosen vs visited" "$TM" "1 chosen"; has "…link to the visit log" "$TM" "admin/checkins?from="; has "…visited" "$TM" "1 visited</span>"; has "…petrol allowance from the km" "$TM" "Petrol allowance: km ×"
 has "manager's My Team shows the person on route" "$(curl -s -b "$A" "$B/admin/track/team")" "bi-broadcast\"></i> On route"
 eq "…field staff cannot open My Team" "$(code "$W/suresh" admin/track/team)" "403"
 has "end my day" "$(tj end '{}')" '"ok":true'

@@ -18,7 +18,6 @@ $menu = [
         ['Travel Report', 'admin/track/day', ['map.all']],
         ['Travel allowance', 'admin/travel', ['map.view', 'map.all']],
         ['Map', 'admin/map', ['map.all']],
-        ['Check-ins', 'admin/checkins', ['map.all']],
         ['Places', 'admin/places', ['map.all']],
     ]],
     ['Sales', null, 'bi-receipt', ['invoices.view', 'payments.manage', 'quotations.view', 'quotations.manage', 'designs.view', 'designs.manage'], [

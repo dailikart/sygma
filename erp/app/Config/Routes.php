@@ -28,6 +28,7 @@ $routes->group('owner', static function ($routes): void {
     $routes->get('leads/new', 'OwnerLeads::create');
     $routes->post('leads', 'OwnerLeads::store');
     $routes->match(['GET', 'POST'], 'leads/settings', 'OwnerLeads::settings');
+    $routes->post('leads/meta-pull', 'OwnerLeads::metaPull');
     $routes->get('leads/(:num)', 'OwnerLeads::show/$1');
     $routes->post('leads/(:num)', 'OwnerLeads::update/$1');
     $routes->post('leads/(:num)/note', 'OwnerLeads::note/$1');

@@ -25,6 +25,14 @@ $out = match (true) {
     $path === '/me/businesses' => ['data' => [['id' => '900']]],
     $path === '/900/owned_pages' => ['data' => [['id' => '555002', 'name' => 'Sun A Business Page', 'access_token' => 'PAGETOKEN556']]],
     $path === '/900/client_pages' => ['data' => []],
+    // owner's own Page: fetch missed leads
+    $path === '/me' && ($q['access_token'] ?? '') === 'OWNERPAGE' => ['id' => '100684679463366', 'name' => 'Dailikart'],
+    $path === '/100684679463366/subscribed_apps' => ['success' => ($q['access_token'] ?? '') === 'OWNERPAGE'],
+    $path === '/100684679463366/leadgen_forms' => ['data' => [['id' => '6601', 'name' => 'Solar enquiry']]],
+    $path === '/6601/leads' => ['data' => [
+        ['id' => '424200222', 'created_time' => date('c'), 'field_data' => [['name' => 'full_name', 'values' => ['Already Here']]]],
+        ['id' => '424200333', 'created_time' => date('c'), 'campaign_name' => 'Dec campaign', 'field_data' => [['name' => 'full_name', 'values' => ['Missed Lead Kumar']], ['name' => 'phone_number', 'values' => ['+91 98400 33333']], ['name' => 'city', 'values' => ['Erode']]]],
+    ]],
     // Messenger / Instagram
     preg_match('~^/55500\d$~', $path) === 1 && str_contains((string) ($q['fields'] ?? ''), 'instagram_business_account') => $path === '/555001' ? ['id' => '555001', 'instagram_business_account' => ['id' => '17841400001', 'username' => 'sunasolar']] : ['id' => substr($path, 1)],
     $path === '/9001001' => ['first_name' => 'Kavin', 'last_name' => 'R', 'id' => '9001001'],

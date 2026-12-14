@@ -220,6 +220,14 @@ class OwnerLeads
 
             return $f;
         }
+
+        return self::metaFields($data);
+    }
+
+    /** A lead from the Graph API (field_data, campaign_name, ad_name, platform) → lead fields. */
+    public static function metaFields(array $data): array
+    {
+        $f   = ['note' => '', 'campaign' => ''];
         $map   = ['full_name' => 'name', 'name' => 'name', 'phone_number' => 'phone', 'phone' => 'phone', 'email' => 'email', 'city' => 'city', 'state' => 'state',
             'company_name' => 'company_name', 'company' => 'company_name'];
         $first = $last = '';
@@ -244,6 +252,93 @@ class OwnerLeads
         $f['note'] = trim($f['note']);
 
         return $f;
+    }
+
+    /** GET/POST on the Graph API with a token; returns the JSON (with 'error' on failure). */
+    private static function graphCall(string $method, string $path, array $q): array
+    {
+        $url = rtrim(self::get('metaGraphUrl', 'https://graph.facebook.com/v27.0'), '/') . '/' . ltrim($path, '/');
+        $ch  = curl_init($method === 'GET' ? $url . '?' . http_build_query($q) : $url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 8]);
+        if ($method !== 'GET') {
+            curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($q)]);
+        }
+        $body = curl_exec($ch);
+        $err  = $body === false ? curl_error($ch) : '';
+        curl_close($ch);
+        $d = is_string($body) ? json_decode($body, true) : null;
+
+        return is_array($d) ? $d : ['error' => ['message' => $err ?: 'no answer from Meta']];
+    }
+
+    /**
+     * Fetches the leads of your own Page(s) straight from Meta (all lead forms, last $days days) and adds
+     * the ones that are missing, so a lead is never lost when Meta's notification did not arrive.
+     * Also re-subscribes the Page to the app (the usual reason notifications stop).
+     *
+     * @return array{added: int, skipped: int, forms: int, errors: list<string>, pages: list<string>}
+     */
+    public static function pullMeta(int $days = 30): array
+    {
+        $out    = ['added' => 0, 'skipped' => 0, 'forms' => 0, 'errors' => [], 'pages' => []];
+        $tokens = [];
+        if (($t = self::get('metaPageToken')) !== '') {
+            $tokens[] = $t;
+        }
+        foreach (MetaConnect::forCompany(null) as $pg) {
+            $tokens[] = MetaConnect::token($pg);
+        }
+        if (! $tokens) {
+            $out['errors'][] = 'No Page access token saved and no Page connected.';
+
+            return $out;
+        }
+        $since = time() - $days * 86400;
+        foreach (array_unique($tokens) as $tok) {
+            $me = self::graphCall('GET', 'me', ['fields' => 'id,name', 'access_token' => $tok]);
+            if (empty($me['id'])) {
+                $out['errors'][] = 'Page token not accepted by Meta: ' . ($me['error']['message'] ?? '?') . ' → make a new long-lived Page access token and save it.';
+
+                continue;
+            }
+            $out['pages'][] = (string) ($me['name'] ?? $me['id']);
+            $sub = self::graphCall('POST', $me['id'] . '/subscribed_apps', ['subscribed_fields' => 'leadgen', 'access_token' => $tok]);
+            if (empty($sub['success'])) {
+                $out['errors'][] = ($me['name'] ?? $me['id']) . ': could not subscribe the Page to the app (' . ($sub['error']['message'] ?? '?') . ').';
+            }
+            $forms = self::graphCall('GET', $me['id'] . '/leadgen_forms', ['fields' => 'id,name', 'limit' => 100, 'access_token' => $tok]);
+            if (isset($forms['error'])) {
+                $out['errors'][] = ($me['name'] ?? $me['id']) . ': lead forms not readable (' . $forms['error']['message'] . ').';
+
+                continue;
+            }
+            foreach ((array) ($forms['data'] ?? []) as $form) {
+                $out['forms']++;
+                $q = ['fields' => 'id,created_time,field_data,ad_name,campaign_name,platform', 'limit' => 100, 'access_token' => $tok,
+                    'filtering' => json_encode([['field' => 'time_created', 'operator' => 'GREATER_THAN', 'value' => $since]])];
+                for ($page = 0, $next = $form['id'] . '/leads'; $next !== null && $page < 20; $page++) {
+                    $r = self::graphCall('GET', $next, $q);
+                    if (isset($r['error'])) {
+                        $out['errors'][] = 'Form "' . ($form['name'] ?? $form['id']) . '": ' . $r['error']['message'];
+
+                        break;
+                    }
+                    foreach ((array) ($r['data'] ?? []) as $lead) {
+                        $f = self::metaFields($lead);
+                        if (! empty($form['name'])) {
+                            $f['campaign'] = trim(($f['campaign'] ?: '') . ' · form ' . $form['name'], ' ·');
+                        }
+                        [$how] = self::add('meta', 'meta:' . $lead['id'], $f);
+                        $how === 'added' ? $out['added']++ : $out['skipped']++;
+                    }
+                    $after = $r['paging']['cursors']['after'] ?? null;
+                    $next  = ! empty($r['paging']['next']) && $after ? $form['id'] . '/leads' : null;
+                    $q['after'] = $after;
+                }
+            }
+        }
+
+        return $out;
     }
 
     /** Counts per stage + follow-ups due (today or earlier) for open leads. */

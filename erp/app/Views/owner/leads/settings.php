@@ -43,6 +43,8 @@
     <?php if (! $pages): ?><p class="text-muted mb-0">None yet. <?= $ready ? 'Client companies connect theirs in their ERP: Settings → Facebook / Instagram Lead Ads → Connect Facebook.' : 'Enter the App ID and App secret to switch on "Connect Facebook" for you and your clients.' ?></p><?php endif ?>
 </div></div>
 <div class="card mb-3"><div class="card-body small">
+    <form method="post" action="<?= site_url('owner/leads/meta-pull') ?>" class="mb-2"><?= csrf_field() ?><button class="btn btn-sm btn-success"><i class="bi bi-cloud-download"></i> Fetch leads from Meta now</button></form>
+    <p class="text-muted mb-2">Reads every lead form of your Page (last 30 days), adds the leads that are missing, and re-connects the Page to the app. Runs by itself every 15 minutes too.<?php if ($pullLast = \App\Libraries\OwnerLeads::get('metaPullLast')): ?><br><b>Last check:</b> <?= esc($pullLast) ?><?php endif ?></p>
     <h2 class="h6">Last calls from Meta</h2>
     <?php foreach ($hookLog as $h): ?><div class="border-bottom py-1"><span class="text-muted"><?= date('d M H:i', strtotime((string) $h['at'])) ?></span> <?= esc((string) $h['what']) ?></div><?php endforeach ?>
     <?php if (! $hookLog): ?><p class="text-muted mb-0"><i class="bi bi-exclamation-circle"></i> Meta has not called Sygma yet. If you have leads in Meta but none here: check the app is <b>Published</b> (Live), the Page is subscribed (step 6 below) and the webhook field <b>leadgen</b> is on. Then send a test lead (step 7).</p><?php endif ?>

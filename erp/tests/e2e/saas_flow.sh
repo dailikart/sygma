@@ -412,6 +412,14 @@ BODY2='{"object":"page","entry":[{"id":"100684679463366","time":1,"changes":[{"f
 SIG2="sha256=$(printf '%s' "$BODY2" | openssl dgst -sha256 -hmac test-app-secret | sed 's/.* //')"
 curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG2" --data "$BODY2" "$O/owner/webhooks/meta"
 eq "lead from the owner's own Page → owner Leads" "$(q "select count(*) from saas_leads where external_ref='meta:424200222'")|$(q "select count(*) from t_suna_leads where external_ref='FB-424200222'")" "1|0"
+r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppId=123456 -F metaGraphUrl="http://127.0.0.1:$FPORT/v27.0" -F metaPageToken=OWNERPAGE)
+has "setup page: Fetch leads from Meta button" "$(get "$OJ" "$O/owner/leads/settings")" "Fetch leads from Meta now"
+r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/meta-pull")
+has "fetch: missed lead added, the one already here skipped" "$(flash "$OJ" "$O/owner/leads/settings")" "Checked Dailikart: 1 lead form(s), 1 new lead(s) added, 1 already here."
+eq "…missed lead in owner Leads with its answers" "$(q "select concat(name,'|',phone,'|',city) from saas_leads where external_ref='meta:424200333'")" "Missed Lead Kumar|9840033333|Erode"
+r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/meta-pull"); eq "…fetching again adds no duplicates" "$(q "select count(*) from saas_leads where external_ref like 'meta:4242003%'")" "1"
+has "…last check shown" "$(get "$OJ" "$O/owner/leads/settings")" "Last check:"
+r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppId=123456 -F metaGraphUrl="http://127.0.0.1:$FPORT/v27.0" -F clear_metaPageToken=1)
 login "$W/fq" "http://quotes.test:$PORT" boss@quotes.test 'Quote#2026pw' >/dev/null
 LOC2=$(c "$W/fq" -o /dev/null -w '%{redirect_url}' "http://quotes.test:$PORT/admin/meta/connect")
 ST2=$(php -r 'parse_str(parse_url($argv[1], PHP_URL_QUERY), $q); echo $q["state"];' "$LOC2")

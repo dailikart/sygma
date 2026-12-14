@@ -163,6 +163,13 @@ class MetaConnect
             self::call('DELETE', $row['page_id'] . '/subscribed_apps', ['access_token' => $tok]); // best effort
         }
         Saas::db()->table(self::T_PAGES)->where('id', $row['id'])->delete();
+        // Your own Page (owner Page token): keep it subscribed, or your own leads would stop coming.
+        if (($own = OwnerLeads::get('metaPageToken')) !== '') {
+            $me = self::call('GET', 'me', ['fields' => 'id', 'access_token' => $own]);
+            if ((string) ($me['id'] ?? '') === (string) $row['page_id']) {
+                self::call('POST', $row['page_id'] . '/subscribed_apps', ['subscribed_fields' => 'leadgen', 'access_token' => $own]);
+            }
+        }
         Saas::log('meta_disconnected', $row['company_id'] ? (int) $row['company_id'] : null, $row['page_name'] . ' (' . $row['page_id'] . ')', 0);
     }
 

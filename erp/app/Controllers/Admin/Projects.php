@@ -266,28 +266,40 @@ class Projects extends AdminController
         if (! $row || ! Workflow::canAct($row)) {
             throw new \App\Exceptions\ForbiddenException();
         }
-        $label = preg_replace('/[^a-z0-9_]/', '', (string) $this->request->getPost('label')) ?: 'photo';
+        // One file input per document (lfiles[label][]); the older single "label + files[]" form still works.
+        $byLabel = [];
+        foreach ((array) ($this->request->getFiles()['lfiles'] ?? []) as $lab => $list) {
+            $byLabel[preg_replace('/[^a-z0-9_]/', '', (string) $lab) ?: 'photo'] = is_array($list) ? $list : [$list];
+        }
+        if (! $byLabel) {
+            $byLabel[preg_replace('/[^a-z0-9_]/', '', (string) $this->request->getPost('label')) ?: 'photo'] = $this->request->getFileMultiple('files') ?? [];
+        }
         // Check every chosen file first; a refused file used to be skipped silently ("Choose a file").
         $ready = [];
-        foreach ($this->request->getFileMultiple('files') ?? [] as $file) {
-            if ($error = UploadLimits::error($file, $file->getClientName() ?: 'File')) {
-                return $this->back($error);
+        foreach ($byLabel as $lab => $list) {
+            foreach ($list as $file) {
+                if ($file->getError() === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
+                if ($error = UploadLimits::error($file, $file->getClientName() ?: 'File')) {
+                    return $this->back($error);
+                }
+                if (! $file->isValid() || $file->hasMoved()) {
+                    continue;
+                }
+                $ext = UploadLimits::extension($file);
+                if (! in_array($ext, UploadLimits::DOC_EXTENSIONS, true) || $file->getSizeByUnit('mb') > 10) {
+                    return $this->back('Only images / PDF up to 10 MB ("' . $file->getClientName() . '").');
+                }
+                $ready[] = [$lab, $file, $ext];
             }
-            if (! $file->isValid() || $file->hasMoved()) {
-                continue;
-            }
-            $ext = UploadLimits::extension($file);
-            if (! in_array($ext, UploadLimits::DOC_EXTENSIONS, true) || $file->getSizeByUnit('mb') > 10) {
-                return $this->back('Only images / PDF up to 10 MB ("' . $file->getClientName() . '").');
-            }
-            $ready[] = [$file, $ext];
         }
         $n = 0;
-        foreach ($ready as [$file, $ext]) {
-            $name = $label . '-' . time() . $n . '.' . $ext;
+        foreach ($ready as [$lab, $file, $ext]) {
+            $name = $lab . '-' . time() . $n . '.' . $ext;
             $file->move(upload_path() . 'projects/' . $project['id'], $name);
             db_connect()->table('project_files')->insert([
-                'project_id' => $project['id'], 'stage' => $stage, 'label' => $label,
+                'project_id' => $project['id'], 'stage' => $stage, 'label' => $lab,
                 'file_path' => 'projects/' . $project['id'] . '/' . $name, 'original_name' => $file->getClientName(),
                 'uploaded_by' => auth()->id(), 'created_at' => date('Y-m-d H:i:s'),
             ]);
@@ -300,7 +312,9 @@ class Projects extends AdminController
         $msg = $n . ' file(s) uploaded.';
         // EB documents tick their step automatically (dated today) when the step's rule allows it.
         $stepFor = ['pcr_copy' => 'pcr_uploaded', 'sanction_letter' => 'sanction', 'eb_receipt' => 'eb_charges_paid', 'commissioning_report' => 'meter_installed'];
+        foreach (array_unique(array_column($ready, 0)) as $label) {
         if ($stage === 'eb_process' && isset($stepFor[$label]) && $row['status'] === 'active') {
+            $row   = Workflow::stage((int) $project['id'], 'eb_process'); // fresh steps after an earlier tick
             $step  = $stepFor[$label];
             $title = config('Workflow')->ebSteps[$step];
             $steps = $row['data']['steps'] ?? [];
@@ -315,6 +329,7 @@ class Projects extends AdminController
             } elseif ($block !== null) {
                 $msg .= ' "' . $title . '" not ticked yet – ' . $block . '.';
             }
+        }
         }
 
         return redirect()->to('admin/projects/' . $project['id'] . '#stage-' . $stage)->with('message', $msg);

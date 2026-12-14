@@ -7,7 +7,9 @@
     <li><strong>Back to all stages</strong> on a dispatch-only project undoes <em>Make dispatch only</em>.</li>
     <li><strong>Dispatch on advance</strong> (<span class="path">Settings → More → Material dispatch</span>): dispatch material after an advance (e.g. 50%) instead of the full invoice amount.</li>
     <li><strong>Project stage staff</strong> (<span class="path">Settings → More</span>): the usual person for each stage; new projects assign them by themselves, so each person finds their stage in My Tasks. <a href="<?= site_url('admin/manual/projects') ?>">Projects</a>.</li>
-    <li><strong>Customer documents</strong> (Aadhaar, EB bill, property tax …) are now only in the project's <em>Subsidy</em> stage, and none is mandatory: the PCR step no longer waits for them.</li>
+    <li><strong>Stage photos in one go</strong>: each stage lists its photos / documents one per row (e.g. panel photo, net-meter agreement, serial no. photo); choose the files on each row and click <span class="btnname">Upload selected files</span> once.</li>
+    <li>On the <strong>customer page</strong> the documents moved to the bottom (projects, invoices, timeline and payments first).</li>
+    <li><strong>Customer documents</strong> (Aadhaar, EB bill, property tax …) are now only in the project's <em>Application (PM Surya Ghar)</em> stage, and none is mandatory: the PCR step no longer waits for them.</li>
 </ul>
 <h4><i class="bi bi-pin-map"></i> Today's visits: choose, navigate, visited by itself</h4>
 <ul>

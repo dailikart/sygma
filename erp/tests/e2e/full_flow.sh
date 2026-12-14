@@ -1354,9 +1354,17 @@ eq "…landscape page as saved" "$(pdfinfo "$W/cert.pdf" | grep -o 'Page size: *
 curl -s -b "$A" -o "$W/cert2.pdf" "$B/admin/projects/1/completion/pdf?orientation=portrait"
 eq "…portrait on request" "$(pdfinfo "$W/cert2.pdf" | grep -o 'Page size: *[0-9.]* x [0-9.]*' | awk '{print ($3>$5)?"landscape":"portrait"}')" "portrait"
 eq "driver cannot open the certificate (403)" "$(code "$W/driver1" admin/projects/1/completion)" "403"
+# default person per stage (Settings → Project stage staff), given to each new project
+SU=$(q "select id from users where username='suresh'"); EB1=$(q "select id from users where username='eb1'")
+post "$A" admin/settings admin/settings -F "stagestaff[survey]=$SU" -F "stagestaff[eb_process]=$EB1" -F "stagestaff[dispatch]=" >/dev/null
+eq "stage staff saved in Settings" "$(q "select value from settings where \`key\`='stageStaff'")" "{\"survey\":$SU,\"eb_process\":$EB1}"
+has "settings page lists the stages with their person" "$(curl -s -b "$A" "$B/admin/settings")" 'name="stagestaff[survey]"'
 post "$M" admin/invoices/new admin/invoices -F customer_id=1 -F invoice_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=2 -F create_project=1 -F finance_mode=cash -F 'items[0][description]=2 kW system' -F 'items[0][qty]=1' -F 'items[0][rate]=100000' -F 'items[0][tax_percent]=12' >/dev/null
 CP=$(q "select project_id from invoices where id=(select max(id) from invoices)")
 eq "B2C invoice: installation project with application and payment stages" "$(q "select group_concat(stage order by sequence) from project_stages where project_id=$CP")" "survey,application,payment,dispatch,delivery,installation,eb_process"
+eq "new project: survey and EB stages given to the default people, others open" "$(q "select group_concat(concat(stage,':',coalesce(assigned_to,'-')) order by sequence) from project_stages where project_id=$CP and stage in ('survey','dispatch','eb_process')")" "survey:$SU,dispatch:-,eb_process:$EB1"
+eq "…the survey person is notified (My Tasks)" "$(q "select count(*) from notifications where user_id=$SU and link='admin/projects/$CP'")" "1"
+post "$A" admin/settings admin/settings -F "stagestaff[survey]=" >/dev/null
 # customer status page: whom to call for the current stage
 SV=$(q "select id from users where username='suresh'"); q "update users set phone='9443012345' where id=$SV"
 post "$A" admin/projects/$CP admin/projects/$CP/assign -F stage_id="$(q "select id from project_stages where project_id=$CP and stage='survey'")" -F user_id=$SV -F planned_date="$D" >/dev/null

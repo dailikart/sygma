@@ -70,6 +70,15 @@ class Workflow
         }
     }
 
+    /** Default person for each project stage (Settings → Project stage staff): [stage => userId]. */
+    public static function stageStaff(): array
+    {
+        $map   = json_decode((string) setting('Solar.stageStaff'), true) ?: [];
+        $staff = staff_options();
+
+        return array_filter(array_map('intval', $map), static fn ($uid) => isset($staff[$uid]));
+    }
+
     /**
      * Undo "dispatch only": a product-sale project gets all its installation stages back
      * (survey, application, installation, EB, subsidy …). Stages already done stay done;
@@ -90,7 +99,7 @@ class Workflow
             if (isset($have[$key])) {
                 $db->table('project_stages')->where('id', $have[$key]['id'])->update(['sequence' => $seq]);
             } else {
-                $db->table('project_stages')->insert(['project_id' => $projectId, 'stage' => $key, 'sequence' => $seq, 'status' => 'pending',
+                $db->table('project_stages')->insert(['project_id' => $projectId, 'stage' => $key, 'sequence' => $seq, 'status' => 'pending', 'assigned_to' => self::stageStaff()[$key] ?? null,
                     'data' => json_encode($key === 'subsidy' ? ['status' => 'not_applied'] : [])]);
             }
         }
@@ -138,13 +147,15 @@ class Workflow
         $projectId = (int) $db->insertID();
         $db->table('invoices')->where('id', $invoiceId)->update(['project_id' => $projectId]);
 
-        $seq = 0;
+        $seq   = 0;
+        $staff = self::stageStaff();
         foreach (self::activeStages((string) $invoice['subsidy_type'], $productSale) as $key => $stage) {
             $db->table('project_stages')->insert([
                 'project_id' => $projectId,
                 'stage'      => $key,
                 'sequence'   => ++$seq,
                 'status'     => 'pending',
+                'assigned_to' => $staff[$key] ?? null,
                 'data'       => json_encode($key === 'subsidy' ? ['status' => 'not_applied'] : []),
             ]);
         }

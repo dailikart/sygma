@@ -29,6 +29,7 @@
 <ul>
     <li>One card per stage. The current stage is open for editing; finished stages show who completed them and when.</li>
     <li><strong>Assign</strong>: an admin can choose the person for a stage. "Anyone in role" means everyone with that role sees it in My Tasks.</li>
+    <li><strong>Same person every time?</strong> Set it once in <span class="path">Administration → Settings → More → Project stage staff</span> (e.g. survey = Suresh, EB / Net Meter = Kumar). Each new project gives every stage to its person: the stage appears in their <strong>My Tasks</strong> when it starts and they are notified. To change one project, use <em>Assign</em> on it as before.</li>
     <li>Each completed stage notifies the next team (bell + My Tasks), and the customer gets a message at key points (dispatched, delivered, commissioned) if email / WhatsApp is set up.</li>
     <li><span class="btnname">Put on hold</span> / <span class="btnname">Resume</span>: pause a project (e.g. customer not ready). <span class="btnname">Open in Maps</span> opens the site address.</li>
 </ul>

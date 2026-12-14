@@ -112,6 +112,12 @@ $used = array_unique(array_map($tabOf, array_keys($fields)));
                 <button type="submit" form="waConnectForm" class="btn btn-sm btn-success mt-2"><i class="bi bi-whatsapp"></i> Connect WhatsApp</button>
             <?php endif ?>
             </div>
+        <?php elseif ($group === 'Project stage staff'): $wfc = config('Workflow'); $ss = \App\Libraries\Workflow::stageStaff(); ?>
+            <div class="col-12" id="stage-staff"><p class="small text-muted mb-0">The person who usually does each stage. A new project gives each stage to this person: it appears in their <strong>My Tasks</strong> when the stage starts, and they are notified. Change it on a project with <em>Assign</em> as usual. <em>Anyone in the role</em> = no fixed person.</p></div>
+            <?php foreach (\App\Libraries\Workflow::activeStages(null, false) as $sk => $sd): ?>
+                <div class="col-md-6 col-lg-4"><label class="form-label small"><i class="bi <?= esc($sd['icon']) ?>"></i> <?= esc($sd['title']) ?></label>
+                    <select name="stagestaff[<?= esc($sk) ?>]" class="form-select"><?= select_options(staff_can($sd['permission']) ?: staff_options(), $ss[$sk] ?? '', 'Anyone in the role') ?></select></div>
+            <?php endforeach ?>
         <?php elseif ($group === 'Travel allowance'): $tc = \App\Libraries\TravelAllowance::config(); ?>
             <div class="col-12" id="travel-rates"><p class="small text-muted mb-0">Petrol allowance = km driven (GPS-tracked days) × rate per km. Approve and pay it in <a href="<?= site_url('admin/travel') ?>">Map &amp; Routes → Travel allowance</a>.</p></div>
             <div class="col-md-4"><label class="form-label small">Rate per km (₹), everyone</label><input type="number" step="0.01" min="0" name="travel[rate]" value="<?= esc((string) $tc['rate']) ?>" class="form-control"></div>

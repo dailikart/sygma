@@ -217,6 +217,7 @@ class Leads extends AdminController
             'followups' => db_connect()->table('lead_followups')->where('lead_id', $lead['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
             'statuses'  => config('Workflow')->leadStatuses,
             'staff'     => staff_can('leads.view', (int) $lead['assigned_to']),
+            'series'    => \App\Libraries\LeadSeries::since() !== null && trim((string) $lead['phone']) !== '' ? \App\Libraries\LeadSeries::forLead($lead) : [],
         ]);
     }
 

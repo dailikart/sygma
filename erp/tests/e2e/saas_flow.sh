@@ -465,6 +465,10 @@ wa <<'J'
 {"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"messages":[{"from":"919876500001","id":"wamid.IN1","timestamp":"1","type":"text","text":{"body":"Hi, I need rooftop solar"}}]}}]}]}
 J
 eq "the same message twice is stored once" "$(q "select count(*) from t_suna_wa_messages where wa_message_id='wamid.IN1'")" "1"
+wa <<'J'
+{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"contacts":[{"profile":{"name":"Ravi Shankar"},"wa_id":"919876500001"}],"messages":[{"from":"919876500001","id":"wamid.IN4","timestamp":"4","type":"text","text":{"body":"STOP"}}]}}]}]}
+J
+eq "lead replies STOP → no more lead series messages" "$(q "select messages_stopped is not null from t_suna_leads where id=$LID")" "1"
 WOUT=$(q "select wa_message_id from t_suna_wa_messages where direction='out' order by id limit 1")
 printf '{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"statuses":[{"id":"%s","status":"read","recipient_id":"919876500001"}]}}]}]}' "$WOUT" | wa
 eq "delivery status (read) recorded" "$(q "select status from t_suna_wa_messages where wa_message_id='$WOUT'")" "read"

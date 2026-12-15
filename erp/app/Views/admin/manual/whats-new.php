@@ -1,5 +1,9 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-whatsapp"></i> Lead message series</h4>
+<ul>
+    <li><strong>Lead Messages to Send</strong> (<span class="path">Marketing</span>): WhatsApp messages for every new lead on day 0, 1, 3 and 7 (welcome + subsidy, rising bills, what customers save, easy payment). Ready texts you can change, with a picture if you like; staff send each one in one tap. Switch it on in <em>Set up the messages</em>. <a href="<?= site_url('admin/manual/leads') ?>#lead-messages">Leads</a>.</li>
+</ul>
 <h4><i class="bi bi-bar-chart"></i> Lead follow-up report, Quick Quote templates</h4>
 <ul>
     <li><strong>Lead Follow-up Report</strong> (<span class="path">Marketing</span>): for the sales head, per salesperson: open leads, never followed up, overdue, follow-ups done, time to the first call, won, lost and win %, plus the list of leads that need attention. <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>

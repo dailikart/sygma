@@ -165,6 +165,15 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('leads', 'Leads::index');
     $routes->get('leads/new', 'Leads::form');
     $routes->get('leads/team', 'Leads::team');
+    $routes->get('leads/messages', 'LeadMessages::index');
+    $routes->get('leads/messages/setup', 'LeadMessages::setup');
+    $routes->post('leads/messages/toggle', 'LeadMessages::toggle');
+    $routes->post('leads/messages/save', 'LeadMessages::save');
+    $routes->post('leads/messages/save/(:num)', 'LeadMessages::save/$1');
+    $routes->post('leads/messages/(:num)/delete', 'LeadMessages::delete/$1');
+    $routes->get('leads/messages/(:num)/image', 'LeadMessages::image/$1');
+    $routes->post('leads/messages/mark', 'LeadMessages::mark');
+    $routes->post('leads/(:num)/messages-stop', 'LeadMessages::stop/$1');
     $routes->get('leads/(:num)/edit', 'Leads::form/$1');
     $routes->post('leads/save', 'Leads::save');
     $routes->post('leads/assign', 'Leads::assign');

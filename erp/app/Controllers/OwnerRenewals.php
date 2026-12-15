@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\OwnerBilling as B;
+use App\Libraries\OwnerInvoices as I;
 use App\Libraries\OwnerLeads as L;
 use App\Libraries\Pdf;
 use App\Libraries\Saas;
@@ -48,6 +49,7 @@ class OwnerRenewals extends Owner
         return $this->page('owner/renewals', ['list' => $list, 'counts' => $counts, 'show' => $show, 'received' => $received, 'year' => $year, 'recent' => $recent, 'title' => 'Renewals']);
     }
 
+    /** Company page → New invoice (renewal / setup / other); with "Payment received now" the receipt is made too. */
     public function pay($id)
     {
         if ($r = $this->guard()) {
@@ -55,13 +57,16 @@ class OwnerRenewals extends Owner
         }
         $c = $this->company($id);
         try {
-            $p = B::recordPayment($c, $this->request->getPost(), (int) $this->me['id']);
+            $inv = I::forCompany($c, $this->request->getPost(), (int) $this->me['id']);
         } catch (\RuntimeException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
-        $msg = 'Payment saved, invoice ' . $p['invoice_no'] . '.' . ($p['period_to'] ? ' Paid until ' . date('d-m-Y', strtotime($p['period_to'])) . '.' : '');
+        $c   = Saas::find((int) $c['id']);
+        $msg = 'Invoice ' . $inv['invoice_no'] . ' made' . ($inv['status'] === 'paid' ? ' and paid' . ($inv['period_to'] ? '; paid until ' . date('d-m-Y', strtotime((string) $c['expires_on'])) : '') : '') . '.';
         if ($this->request->getPost('email_invoice') && filter_var($c['email'], FILTER_VALIDATE_EMAIL)) {
-            $res = $this->sendInvoice($p, Saas::find((int) $c['id']));
+            $file = Pdf::toFile('pdf/owner_sales_invoice', ['inv' => $inv, 'lines' => I::lines($inv), 'biz' => B::biz(), 'link' => I::link($inv)], str_replace('/', '-', $inv['invoice_no']));
+            $res  = B::mail((string) $c['email'], 'Invoice ' . $inv['invoice_no'] . ' – Sygma Solar Suite', I::sendText($inv), [['path' => $file, 'name' => str_replace('/', '-', $inv['invoice_no']) . '.pdf']]);
+            @unlink($file);
             $msg .= $res['ok'] ? ' Invoice emailed to ' . $c['email'] . '.' : ' Invoice not emailed: ' . $res['error'];
         }
 
@@ -74,7 +79,8 @@ class OwnerRenewals extends Owner
             return $r;
         }
         [$p, $c] = $this->payment($id);
-        Pdf::stream('pdf/owner_invoice', ['p' => $p, 'c' => $c, 'biz' => B::biz()], str_replace('/', '-', $p['invoice_no']));
+        [$view, $data] = $this->pdfFor($p, $c);
+        Pdf::stream($view, $data, str_replace('/', '-', $p['invoice_no']));
     }
 
     public function emailInvoice($id)
@@ -84,8 +90,9 @@ class OwnerRenewals extends Owner
         }
         [$p, $c] = $this->payment($id);
         $res = $this->sendInvoice($p, $c);
+        $to  = $p['invoice_id'] ? (string) (I::find((int) $p['invoice_id'])['to_email'] ?? '') : (string) ($c['email'] ?? '');
 
-        return redirect()->to(site_url('owner/companies/' . $c['id']) . '#billing')->with($res['ok'] ? 'message' : 'error', $res['ok'] ? 'Invoice emailed to ' . $c['email'] . '.' : 'Not emailed: ' . $res['error']);
+        return redirect()->back()->with($res['ok'] ? 'message' : 'error', $res['ok'] ? 'Emailed to ' . $to . '.' : 'Not emailed: ' . $res['error']);
     }
 
     public function deletePayment($id)
@@ -94,7 +101,18 @@ class OwnerRenewals extends Owner
             return $r;
         }
         [$p, $c] = $this->payment($id);
-        $last = Saas::db()->table(B::T_PAYMENTS)->selectMax('id', 'm')->where('company_id', $c['id'])->get()->getRow()->m ?? 0;
+        if ($p['invoice_id']) {
+            $last = Saas::db()->table(B::T_PAYMENTS)->selectMax('id', 'm')->where('invoice_id', $p['invoice_id'])->get()->getRow()->m ?? 0;
+            if ((int) $last !== (int) $p['id']) {
+                return redirect()->back()->with('error', 'Only the latest payment of an invoice can be deleted.');
+            }
+            Saas::db()->table(B::T_PAYMENTS)->where('id', $p['id'])->delete();
+            $inv = I::refresh((int) $p['invoice_id']);
+            Saas::log('payment_deleted', $c ? (int) $c['id'] : null, $p['invoice_no'] . ' ₹' . number_format((float) $p['total'], 2) . ' for ' . $inv['invoice_no'], (int) $this->me['id']);
+
+            return redirect()->to(site_url('owner/invoices/' . $inv['id']))->with('message', 'Payment ' . $p['invoice_no'] . ' deleted. Balance ' . B::inr(I::balance($inv)) . '.');
+        }
+        $last = Saas::db()->table(B::T_PAYMENTS)->selectMax('id', 'm')->where('company_id', $c['id'])->where('invoice_id', null)->get()->getRow()->m ?? 0;
         if ((int) $last !== (int) $p['id']) {
             return redirect()->back()->with('error', 'Only the latest payment of a company can be deleted.');
         }
@@ -151,19 +169,29 @@ class OwnerRenewals extends Owner
         return $this->page('owner/business', ['b' => B::biz(), 'smtp' => B::smtp(), 'env' => config('Email'), 'title' => 'Business details']);
     }
 
-    /** Paid invoice for the customer, from the WhatsApp link (no login; signed link). */
+    /** Paid invoice / receipt for the customer, from the WhatsApp link (no login; signed link). */
     public function publicInvoice($id, $token)
     {
+        $this->ready();
         $p = Saas::db()->table(B::T_PAYMENTS)->where('id', (int) $id)->get()->getRowArray();
         if (! $p || ! hash_equals(Saas::sign('invoice|' . $p['id'] . '|' . $p['invoice_no']), (string) $token)) {
             throw PageNotFoundException::forPageNotFound();
         }
-        Pdf::stream('pdf/owner_invoice', ['p' => $p, 'c' => Saas::find((int) $p['company_id']), 'biz' => B::biz()], str_replace('/', '-', $p['invoice_no']), true);
+        [$view, $data] = $this->pdfFor($p, Saas::find((int) $p['company_id']));
+        Pdf::stream($view, $data, str_replace('/', '-', $p['invoice_no']), true);
     }
 
-    private function sendInvoice(array $p, array $c): array
+    private function sendInvoice(array $p, ?array $c): array
     {
         $b    = B::biz();
+        if ($p['invoice_id'] && ($inv = I::find((int) $p['invoice_id']))) {
+            $name = str_replace('/', '-', $p['invoice_no']);
+            $file = Pdf::toFile('pdf/owner_receipt', ['p' => $p, 'inv' => $inv, 'biz' => $b], $name);
+            $res  = B::mail((string) $inv['to_email'], 'Payment receipt ' . $p['invoice_no'] . ' – Sygma Solar Suite', I::receiptText($p, $inv), [['path' => $file, 'name' => $name . '.pdf']]);
+            @unlink($file);
+
+            return $res;
+        }
         $name = str_replace('/', '-', $p['invoice_no']);
         $file = Pdf::toFile('pdf/owner_invoice', ['p' => $p, 'c' => $c, 'biz' => $b], $name);
         $res  = B::mail((string) $c['email'], 'Invoice ' . $p['invoice_no'] . ' – Sygma Solar Suite', 'Dear ' . ($c['contact_name'] ?: $c['name']) . ",\n\nThank you for your payment of "
@@ -181,6 +209,13 @@ class OwnerRenewals extends Owner
             throw PageNotFoundException::forPageNotFound();
         }
 
-        return [$p, $this->company($p['company_id'])];
+        return [$p, (int) $p['company_id'] ? $this->company($p['company_id']) : null];
+    }
+
+    /** Receipt (payment against an invoice) or the older pay-and-invoice PDF. */
+    private function pdfFor(array $p, ?array $c): array
+    {
+        return $p['invoice_id'] ? ['pdf/owner_receipt', ['p' => $p, 'inv' => I::find((int) $p['invoice_id']), 'biz' => B::biz()]]
+            : ['pdf/owner_invoice', ['p' => $p, 'c' => $c, 'biz' => B::biz()]];
     }
 }

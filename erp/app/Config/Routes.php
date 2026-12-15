@@ -54,6 +54,14 @@ $routes->group('owner', static function ($routes): void {
     $routes->get('q/(:segment)', 'OwnerQuotes::publicView/$1');
     $routes->get('q/(:segment)/pdf', 'OwnerQuotes::publicPdf/$1');
     $routes->post('q/(:segment)/accept', 'OwnerQuotes::publicAccept/$1');
+    $routes->post('quotes/(:num)/invoice', 'OwnerSales::fromQuote/$1');
+    $routes->get('invoices', 'OwnerSales::index');
+    $routes->get('invoices/(:num)', 'OwnerSales::show/$1');
+    $routes->get('invoices/(:num)/pdf', 'OwnerSales::pdf/$1');
+    $routes->post('invoices/(:num)/receive', 'OwnerSales::receive/$1');
+    $routes->post('invoices/(:num)/email', 'OwnerSales::email/$1');
+    $routes->post('invoices/(:num)/cancel', 'OwnerSales::cancel/$1');
+    $routes->get('inv/(:segment)', 'OwnerSales::publicPdf/$1');
     $routes->get('renewals', 'OwnerRenewals::index');
     $routes->post('companies/(:num)/payments', 'OwnerRenewals::pay/$1');
     $routes->post('companies/(:num)/remind', 'OwnerRenewals::remind/$1');

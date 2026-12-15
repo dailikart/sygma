@@ -362,23 +362,36 @@ QC=$(q "select id from saas_companies where code='quotes'")
 eq "company created with renewal amount" "$(q "select concat(yearly_fee,'|',billing_months) from saas_companies where id=$QC")|$(q "select stage from saas_leads where id=$QL")" "4000.00|12|won"
 P=$(get "$OJ" "$O/owner/renewals"); has "Renewals lists the company due in 5 days" "$P" "Quote Solar"; has "…with a WhatsApp reminder" "$P" "wa.me/919000077777"
 OLD=$(date -d '+5 days' +%F)
-r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/companies/$QC/payments" -F kind=renewal -F amount=4000 -F gst_rate=18 -F paid_on="$D" -F mode=upi -F reference=UTR123 -F extend=1)
-eq "first payment: invoice SI/…, GST, a year from the payment date (not on top of the year set at creation)" "$(q "select concat(invoice_no like 'SI/%/0001','|',total,'|',period_from,'|',period_to) from saas_payments where company_id=$QC")|$(q "select expires_on from saas_companies where id=$QC")" \
-  "1|4720.00|$D|$(date -d "$D +1 year -1 day" +%F)|$(date -d "$D +1 year -1 day" +%F)"
-r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/companies/$QC/payments" -F kind=renewal -F amount=4000 -F gst_rate=18 -F paid_on="$D" -F mode=upi -F extend=1)
-eq "next renewal continues from the paid-until date" "$(q "select expires_on from saas_companies where id=$QC")" "$(date -d "$D +2 year -1 day" +%F)"
-r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/payments/$(q "select max(id) from saas_payments where company_id=$QC")/delete")
-eq "…deleting it puts paid-until back" "$(q "select count(*) from saas_payments where company_id=$QC")|$(q "select expires_on from saas_companies where id=$QC")" "1|$(date -d "$D +1 year -1 day" +%F)"
-PID=$(q "select id from saas_payments where company_id=$QC")
-eq "invoice PDF" "$(c "$OJ" -o /dev/null -w '%{http_code} %{content_type}' "$O/owner/payments/$PID/invoice")" "200 application/pdf"
-CP=$(get "$OJ" "$O/owner/companies/$QC")
-has "payment row: WhatsApp with thanks, invoice no and paid-until" "$CP" "wa.me/919000077777?text=Dear%20"
-IL=$(echo "$CP" | grep -o "owner%2Fi%2F$PID%2F[a-f0-9]*" | head -1 | sed "s/%2F/\//g")
-eq "…its invoice link opens without a login" "$(c "$W/anon" -o /dev/null -w '%{http_code} %{content_type}' "$O/$IL")" "200 application/pdf"
-eq "…a wrong link does not" "$(c "$W/anon" -o /dev/null -w '%{http_code}' "$O/owner/i/$PID/0000000000")" "404"
-hasnt "after renewal: not due any more" "$(get "$OJ" "$O/owner/renewals")" 'class="fw-semibold">Quote Solar'
-r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/payments/$PID/delete")
-eq "deleting the latest payment moves paid-until back" "$(q "select count(*) from saas_payments where company_id=$QC")|$(q "select expires_on from saas_companies where id=$QC")" "0|$OLD"
+r=$(post "$OJ" "$O/owner/quotes/$QID" "$O/owner/quotes/$QID/invoice")
+IV=$(q "select id from saas_invoices where quote_id=$QID")
+eq "accepted quotation → invoice SI/… for the company, unpaid, subscription period from today" "$(q "select concat(invoice_no like 'SI/%/0001','|',company_id=$QC,'|',total,'|',status,'|',period_from,'|',period_to) from saas_invoices where id=$IV")" "1|1|37760.00|unpaid|$D|$(date -d "$D +1 year -1 day" +%F)"
+r=$(post "$OJ" "$O/owner/quotes/$QID" "$O/owner/quotes/$QID/invoice"); eq "…converting again keeps the one invoice" "$(q "select count(*) from saas_invoices where quote_id=$QID")" "1"
+has "quotation page links to its invoice" "$(get "$OJ" "$O/owner/quotes/$QID")" "owner/invoices/$IV"
+P=$(get "$OJ" "$O/owner/invoices"); has "invoice list" "$P" "Quote Solar"; has "…side menu with Invoices and Invoice dues" "$P" 'Invoice dues<span class="badge'
+has "dues list: balance and a WhatsApp reminder" "$(get "$OJ" "$O/owner/invoices?show=due")" "wa.me/919000077777?text=Dear%20Quote%20Solar"
+r=$(post "$OJ" "$O/owner/invoices/$IV" "$O/owner/invoices/$IV/receive" -F amount=20000 -F paid_on="$D" -F mode=upi -F reference=UTR123)
+eq "part payment → receipt RC/…, part paid, paid-until not moved yet" "$(q "select concat(p.invoice_no like 'RC/%/0001','|',p.company_id=$QC,'|',i.status,'|',i.paid) from saas_payments p join saas_invoices i on i.id=p.invoice_id where i.id=$IV")|$(q "select expires_on from saas_companies where id=$QC")" "1|1|partial|20000.00|$OLD"
+r=$(post "$OJ" "$O/owner/invoices/$IV" "$O/owner/invoices/$IV/receive" -F amount=20000 -F paid_on="$D" -F mode=upi); has "more than the balance refused" "$(get "$OJ" "$O/owner/invoices/$IV")" "more than the balance"
+r=$(post "$OJ" "$O/owner/invoices/$IV" "$O/owner/invoices/$IV/receive" -F amount=17760 -F paid_on="$D" -F mode=bank -F reference=NEFT9)
+eq "balance paid → invoice paid, company paid until a year from today" "$(q "select concat(status,'|',paid) from saas_invoices where id=$IV")|$(q "select expires_on from saas_companies where id=$QC")" "paid|37760.00|$(date -d "$D +1 year -1 day" +%F)"
+RC=$(q "select max(id) from saas_payments where invoice_id=$IV")
+eq "receipt PDF" "$(c "$OJ" -o /dev/null -w '%{http_code} %{content_type}' "$O/owner/payments/$RC/invoice")" "200 application/pdf"
+eq "invoice PDF" "$(c "$OJ" -o /dev/null -w '%{http_code} %{content_type}' "$O/owner/invoices/$IV/pdf")" "200 application/pdf"
+eq "customer invoice link opens without a login" "$(c "$W/anon" -o /dev/null -w '%{http_code} %{content_type}' "$O/owner/inv/$(q "select token from saas_invoices where id=$IV")")" "200 application/pdf"
+eq "…a wrong link does not" "$(c "$W/anon" -o /dev/null -w '%{http_code}' "$O/owner/inv/0000000000000000000000000000000000000000")" "404"
+IP=$(get "$OJ" "$O/owner/invoices/$IV")
+has "receipt on WhatsApp with thanks and the receipt link" "$IP" "Thank%20you%20for%20your%20payment%20of%20%E2%82%B917%2C760.00"
+IL=$(echo "$IP" | grep -o "owner%2Fi%2F$RC%2F[a-f0-9]*" | head -1 | sed "s/%2F/\//g")
+eq "…receipt link opens without a login" "$(c "$W/anon" -o /dev/null -w '%{http_code} %{content_type}' "$O/$IL")" "200 application/pdf"
+hasnt "after payment: not due any more" "$(get "$OJ" "$O/owner/renewals")" 'class="fw-semibold">Quote Solar'
+r=$(post "$OJ" "$O/owner/invoices/$IV" "$O/owner/payments/$(q "select min(id) from saas_payments where invoice_id=$IV")/delete"); eq "only the latest payment of an invoice can be deleted" "$(q "select count(*) from saas_payments where invoice_id=$IV")" "2"
+r=$(post "$OJ" "$O/owner/invoices/$IV" "$O/owner/payments/$RC/delete")
+eq "deleting the last payment: part paid again, paid-until back" "$(q "select concat(status,'|',paid) from saas_invoices where id=$IV")|$(q "select expires_on from saas_companies where id=$QC")" "partial|20000.00|$OLD"
+r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/companies/$QC/payments" -F kind=renewal -F amount=4000 -F gst_rate=18 -F invoice_date="$D" -F due_date="$D" -F extend=1 -F paid_now=1 -F paid_on="$D" -F mode=upi)
+eq "company page: new renewal invoice, paid at once" "$(q "select concat(total,'|',status,'|',period_from) from saas_invoices where company_id=$QC and kind='renewal'")|$(q "select expires_on from saas_companies where id=$QC")" "4720.00|paid|$D|$(date -d "$D +1 year -1 day" +%F)"
+r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/companies/$QC/payments" -F kind=renewal -F amount=4000 -F gst_rate=18 -F extend=1)
+eq "…next renewal invoice: from after paid-until, unpaid → paid-until unchanged" "$(q "select concat(status,'|',period_from) from saas_invoices where company_id=$QC and kind='renewal' order by id desc limit 1")|$(q "select expires_on from saas_companies where id=$QC")" "unpaid|$(date -d "$D +1 year" +%F)|$(date -d "$D +1 year -1 day" +%F)"
+has "company page lists its invoices" "$(get "$OJ" "$O/owner/companies/$QC")" "owner/invoices/$IV"
 mysql -u"$DBUSER" -p"$DBPASS" "$DB" -e "UPDATE saas_companies SET expires_on='$(date -d '+7 days' +%F)', reminded_on=NULL WHERE id=$QC" 2>/dev/null
 has "saas:remind: reminder on the 7-day mark" "$(php spark saas:remind --force 2>&1)" "quotes: "
 eq "…recorded on the company" "$(q "select concat(reminded_on,'|',reminded_days) from saas_companies where id=$QC")" "$D|7"

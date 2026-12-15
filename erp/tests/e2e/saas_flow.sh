@@ -363,8 +363,12 @@ eq "company created with renewal amount" "$(q "select concat(yearly_fee,'|',bill
 P=$(get "$OJ" "$O/owner/renewals"); has "Renewals lists the company due in 5 days" "$P" "Quote Solar"; has "…with a WhatsApp reminder" "$P" "wa.me/919000077777"
 OLD=$(date -d '+5 days' +%F)
 r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/companies/$QC/payments" -F kind=renewal -F amount=4000 -F gst_rate=18 -F paid_on="$D" -F mode=upi -F reference=UTR123 -F extend=1)
-eq "renewal payment: invoice SI/…, GST, paid-until +1 year from the old date" "$(q "select concat(invoice_no like 'SI/%/0001','|',total,'|',period_from,'|',period_to) from saas_payments where company_id=$QC")|$(q "select expires_on from saas_companies where id=$QC")" \
-  "1|4720.00|$(date -d "$OLD +1 day" +%F)|$(date -d "$OLD +1 year" +%F)|$(date -d "$OLD +1 year" +%F)"
+eq "first payment: invoice SI/…, GST, a year from the payment date (not on top of the year set at creation)" "$(q "select concat(invoice_no like 'SI/%/0001','|',total,'|',period_from,'|',period_to) from saas_payments where company_id=$QC")|$(q "select expires_on from saas_companies where id=$QC")" \
+  "1|4720.00|$D|$(date -d "$D +1 year -1 day" +%F)|$(date -d "$D +1 year -1 day" +%F)"
+r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/companies/$QC/payments" -F kind=renewal -F amount=4000 -F gst_rate=18 -F paid_on="$D" -F mode=upi -F extend=1)
+eq "next renewal continues from the paid-until date" "$(q "select expires_on from saas_companies where id=$QC")" "$(date -d "$D +2 year -1 day" +%F)"
+r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/payments/$(q "select max(id) from saas_payments where company_id=$QC")/delete")
+eq "…deleting it puts paid-until back" "$(q "select count(*) from saas_payments where company_id=$QC")|$(q "select expires_on from saas_companies where id=$QC")" "1|$(date -d "$D +1 year -1 day" +%F)"
 PID=$(q "select id from saas_payments where company_id=$QC")
 eq "invoice PDF" "$(c "$OJ" -o /dev/null -w '%{http_code} %{content_type}' "$O/owner/payments/$PID/invoice")" "200 application/pdf"
 CP=$(get "$OJ" "$O/owner/companies/$QC")

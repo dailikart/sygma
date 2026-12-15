@@ -442,6 +442,7 @@ r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/meta-pull")
 has "fetch: missed lead added, the one already here skipped" "$(flash "$OJ" "$O/owner/leads/settings")" "Checked Dailikart: 1 lead form(s), 1 new lead(s) added, 1 earlier lead(s) filled in with name and phone, 0 already here."
 eq "…the lead that came with only its ID now has name and phone" "$(q "select concat(name,'|',phone) from saas_leads where external_ref='meta:424200222'")" "Already Here|9840022222"
 eq "…missed lead in owner Leads with its answers" "$(q "select concat(name,'|',phone,'|',city) from saas_leads where external_ref='meta:424200333'")" "Missed Lead Kumar|9840033333|Erode"
+eq "…received date = when the customer filled the form, not when it was fetched" "$(q "select date_format(created_at,'%Y-%m-%d %H:%i') from saas_leads where external_ref='meta:424200333'")" "$(TZ=Asia/Kolkata date -d "$(TZ=UTC date -d '-3 days 10:15' -Iseconds)" '+%Y-%m-%d %H:%M')"
 has "…Reconnect button stays available with a saved token" "$(get "$OJ" "$O/owner/leads/settings")" "Reconnect your own Page"
 r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/meta-pull"); has "…second fetch: nothing new, nothing to fill" "$(flash "$OJ" "$O/owner/leads/settings")" "0 new lead(s) added, 2 already here."
 eq "…fetching again adds no duplicates" "$(q "select count(*) from saas_leads where external_ref like 'meta:4242003%'")" "1"

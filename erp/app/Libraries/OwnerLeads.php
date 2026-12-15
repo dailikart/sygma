@@ -161,7 +161,7 @@ class OwnerLeads
             'email' => $email ?: null, 'city' => self::s($f['city'] ?? null, 80), 'state' => self::s($f['state'] ?? null, 60),
             'source' => isset(self::SOURCES[$source]) ? $source : 'other', 'campaign' => self::s($f['campaign'] ?? null, 190),
             'external_ref' => $ref ?: null, 'stage' => 'new', 'interest' => self::s($f['interest'] ?? null, 255),
-            'next_followup' => date('Y-m-d'), 'notes' => $note ?: null, 'created_at' => $now, 'updated_at' => $now,
+            'next_followup' => date('Y-m-d'), 'notes' => $note ?: null, 'created_at' => self::receivedAt($f) ?? $now, 'updated_at' => $now,
         ]);
         $id = (int) $db->insertID();
         self::note($id, 'created', 'Lead from ' . (self::SOURCES[$source] ?? $source) . (! empty($f['campaign']) ? ' – ' . $f['campaign'] : ''), $ownerId);
@@ -185,6 +185,9 @@ class OwnerLeads
             return false;
         }
         $set = ['phone' => $phone ?: null, 'email' => $email ?: null, 'updated_at' => date('Y-m-d H:i:s')];
+        if ($at = self::receivedAt($f)) {
+            $set['created_at'] = $at;
+        }
         if (($n = trim((string) ($f['name'] ?? ''))) !== '') {
             $set['name'] = mb_substr($n, 0, 150);
         }
@@ -201,6 +204,14 @@ class OwnerLeads
         self::note((int) $lead['id'], 'enquiry', 'Details read from Meta: ' . trim(($set['name'] ?? $lead['name']) . ' ' . ($phone ?: $email)), $ownerId);
 
         return true;
+    }
+
+    /** The time Meta says the form was filled (Y-m-d H:i:s), if known and sensible. */
+    private static function receivedAt(array $f): ?string
+    {
+        $at = (string) ($f['received_at'] ?? '');
+
+        return $at !== '' && strtotime($at) <= time() && strtotime($at) > time() - 400 * 86400 ? $at : null;
     }
 
     /** Kinds of history entry that mean the lead was actually contacted. */
@@ -280,6 +291,10 @@ class OwnerLeads
         $f['name'] = ($f['name'] ?? '') ?: trim($first . ' ' . $last);
         $f['campaign'] = trim(($data['campaign_name'] ?? '') . (! empty($data['ad_name']) ? ' / ' . $data['ad_name'] : '') . (! empty($data['platform']) ? ' (' . $data['platform'] . ')' : ''));
         $f['note'] = trim($f['note']);
+        // when the customer filled the form (a lead fetched later still shows its real date)
+        if (! empty($data['created_time']) && ($t = strtotime((string) $data['created_time'])) && $t <= time()) {
+            $f['received_at'] = date('Y-m-d H:i:s', $t);
+        }
 
         return $f;
     }

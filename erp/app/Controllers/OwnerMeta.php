@@ -83,6 +83,9 @@ class OwnerMeta extends Owner
             try {
                 M::connect(['id' => $p['id'], 'name' => $p['name'], 'access_token' => $p['token']], $state['c'] ? (int) $state['c'] : null, (string) $state['w']);
                 $done[] = $p['name'];
+                if (! $state['c']) {
+                    $this->dropOldToken((string) $p['id']);
+                }
             } catch (\Throwable $e) {
                 $errors[] = $e->getMessage();
             }
@@ -93,6 +96,22 @@ class OwnerMeta extends Owner
         }
 
         return redirect()->to($this->back($state, 'meta_connected', implode(', ', $done) . ($errors ? ' (not connected: ' . implode(' ', $errors) . ')' : '')));
+    }
+
+    /**
+     * Your own Page connected by Facebook login keeps a token that does not expire: the Page access
+     * token typed in earlier (for the same Page, or one that no longer works) is then not needed.
+     */
+    private function dropOldToken(string $pageId): void
+    {
+        $old = \App\Libraries\OwnerLeads::get('metaPageToken');
+        if ($old === '') {
+            return;
+        }
+        $me = M::call('GET', 'me', ['fields' => 'id', 'access_token' => $old]);
+        if (empty($me['id']) || (string) $me['id'] === $pageId) {
+            \App\Libraries\OwnerLeads::set('metaPageToken', '');
+        }
     }
 
     private function back(array $state, string $k, string $msg): string

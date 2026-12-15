@@ -130,9 +130,9 @@ class OwnerLeads
         $db  = Saas::db();
         $now = date('Y-m-d H:i:s');
         if ($ref) {
-            $have = $db->table(self::T_LEADS)->select('id')->where('external_ref', $ref)->get()->getRowArray();
+            $have = $db->table(self::T_LEADS)->where('external_ref', $ref)->get()->getRowArray();
             if ($have) {
-                return ['skipped', (int) $have['id']];
+                return [self::fillMissing($have, $f, $ownerId) ? 'filled' : 'skipped', (int) $have['id']];
             }
         }
         $phone = LeadInbox::phone((string) ($f['phone'] ?? ''));
@@ -171,6 +171,36 @@ class OwnerLeads
         }
 
         return ['added', $id];
+    }
+
+    /**
+     * A lead saved earlier with only its Meta lead ID (the answers could not be read then, e.g. the
+     * Page token had expired): fill in the name, phone, email … now that they are known.
+     */
+    private static function fillMissing(array $lead, array $f, ?int $ownerId): bool
+    {
+        $phone = LeadInbox::phone((string) ($f['phone'] ?? ''));
+        $email = strtolower(trim((string) ($f['email'] ?? '')));
+        if ((string) ($lead['phone'] ?? '') !== '' || (string) ($lead['email'] ?? '') !== '' || ($phone === '' && $email === '')) {
+            return false;
+        }
+        $set = ['phone' => $phone ?: null, 'email' => $email ?: null, 'updated_at' => date('Y-m-d H:i:s')];
+        if (($n = trim((string) ($f['name'] ?? ''))) !== '') {
+            $set['name'] = mb_substr($n, 0, 150);
+        }
+        foreach (['company_name' => 150, 'city' => 80, 'state' => 60, 'campaign' => 190, 'interest' => 255] as $k => $max) {
+            if (empty($lead[$k]) && ($v = self::s($f[$k] ?? null, $max)) !== null) {
+                $set[$k] = $v;
+            }
+        }
+        $note = trim((string) ($f['note'] ?? ''));
+        if ($note !== '') {
+            $set['notes'] = trim(preg_replace('/^Lead ID \d+: (could not read the answers|add the Page access token)[^\n]*\n?/m', '', (string) $lead['notes']) . "\n" . $note);
+        }
+        Saas::db()->table(self::T_LEADS)->where('id', $lead['id'])->update($set);
+        self::note((int) $lead['id'], 'enquiry', 'Details read from Meta: ' . trim(($set['name'] ?? $lead['name']) . ' ' . ($phone ?: $email)), $ownerId);
+
+        return true;
     }
 
     /** Kinds of history entry that mean the lead was actually contacted. */
@@ -280,7 +310,7 @@ class OwnerLeads
      */
     public static function pullMeta(int $days = 30): array
     {
-        $out    = ['added' => 0, 'skipped' => 0, 'forms' => 0, 'errors' => [], 'pages' => []];
+        $out    = ['added' => 0, 'filled' => 0, 'skipped' => 0, 'forms' => 0, 'errors' => [], 'pages' => []];
         $tokens = [];
         if (($t = self::get('metaPageToken')) !== '') {
             $tokens[] = $t;
@@ -329,7 +359,7 @@ class OwnerLeads
                             $f['campaign'] = trim(($f['campaign'] ?: '') . ' · form ' . $form['name'], ' ·');
                         }
                         [$how] = self::add('meta', 'meta:' . $lead['id'], $f);
-                        $how === 'added' ? $out['added']++ : $out['skipped']++;
+                        $out[$how === 'merged' ? 'skipped' : $how]++;
                     }
                     $after = $r['paging']['cursors']['after'] ?? null;
                     $next  = ! empty($r['paging']['next']) && $after ? $form['id'] . '/leads' : null;

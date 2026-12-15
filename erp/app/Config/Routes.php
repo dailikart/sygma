@@ -58,6 +58,7 @@ $routes->group('owner', static function ($routes): void {
     $routes->post('companies/(:num)/payments', 'OwnerRenewals::pay/$1');
     $routes->post('companies/(:num)/remind', 'OwnerRenewals::remind/$1');
     $routes->get('payments/(:num)/invoice', 'OwnerRenewals::invoice/$1');
+    $routes->get('i/(:num)/(:segment)', 'OwnerRenewals::publicInvoice/$1/$2');
     $routes->post('payments/(:num)/email', 'OwnerRenewals::emailInvoice/$1');
     $routes->post('payments/(:num)/delete', 'OwnerRenewals::deletePayment/$1');
     $routes->match(['GET', 'POST'], 'business', 'OwnerRenewals::business');

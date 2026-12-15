@@ -151,6 +151,16 @@ class OwnerRenewals extends Owner
         return $this->page('owner/business', ['b' => B::biz(), 'smtp' => B::smtp(), 'env' => config('Email'), 'title' => 'Business details']);
     }
 
+    /** Paid invoice for the customer, from the WhatsApp link (no login; signed link). */
+    public function publicInvoice($id, $token)
+    {
+        $p = Saas::db()->table(B::T_PAYMENTS)->where('id', (int) $id)->get()->getRowArray();
+        if (! $p || ! hash_equals(Saas::sign('invoice|' . $p['id'] . '|' . $p['invoice_no']), (string) $token)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        Pdf::stream('pdf/owner_invoice', ['p' => $p, 'c' => Saas::find((int) $p['company_id']), 'biz' => B::biz()], str_replace('/', '-', $p['invoice_no']), true);
+    }
+
     private function sendInvoice(array $p, array $c): array
     {
         $b    = B::biz();

@@ -31,7 +31,8 @@
 <div class="col-lg-5">
 <div class="card mb-3"><div class="card-body small">
     <div class="d-flex align-items-center mb-2"><h2 class="h6 mb-0 me-auto">Connected Facebook Pages</h2>
-        <?php if ($ready && ! $hasToken): ?><a class="btn btn-sm btn-primary" href="<?= site_url('owner/meta/connect') ?>" title="Only for YOUR own Page (your leads). Clients connect theirs in their own ERP."><i class="bi bi-facebook"></i> Connect your own Page</a><?php endif ?></div>
+        <?php if ($ready): ?><a class="btn btn-sm btn-primary" href="<?= site_url('owner/meta/connect') ?>" title="Only for YOUR own Page (your leads). Gives a token that does not expire. Clients connect theirs in their own ERP."><i class="bi bi-facebook"></i> <?= $hasToken || $ownPages ? 'Reconnect' : 'Connect' ?> your own Page</a><?php endif ?></div>
+    <?php if ($tokenBad): ?><div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle"></i> Leads are coming in without name and phone: the Page access token is missing or has stopped working (a token copied from Graph API Explorer lasts only an hour). Click <b>Reconnect your own Page</b>, log in with Facebook and tick your Page: Sygma then keeps a token that does not expire. Afterwards click <b>Fetch leads from Meta now</b>: leads that came in with only a Lead ID get their name and phone filled in.</div><?php endif ?>
     <?php if ($hasToken): ?><p class="text-muted mb-2">Your own Page is connected with the Page access token on the left; its leads come to your Leads.</p><?php endif ?>
     <?php foreach ($pages as $pg): ?>
     <div class="d-flex align-items-center gap-2 border-bottom py-1"><div class="flex-grow-1"><b><?= esc((string) $pg['page_name']) ?></b> <span class="text-muted"><?= esc($pg['page_id']) ?></span>

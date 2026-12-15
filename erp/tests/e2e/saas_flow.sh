@@ -434,12 +434,18 @@ BODY2='{"object":"page","entry":[{"id":"100684679463366","time":1,"changes":[{"f
 SIG2="sha256=$(printf '%s' "$BODY2" | openssl dgst -sha256 -hmac test-app-secret | sed 's/.* //')"
 curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG2" --data "$BODY2" "$O/owner/webhooks/meta"
 eq "lead from the owner's own Page → owner Leads" "$(q "select count(*) from saas_leads where external_ref='meta:424200222'")|$(q "select count(*) from t_suna_leads where external_ref='FB-424200222'")" "1|0"
+eq "…token missing: saved with only the Lead ID" "$(q "select concat(name,'|',ifnull(phone,'-')) from saas_leads where external_ref='meta:424200222'")" "Enquiry|-"
+has "setup page: warns that the token stopped working" "$(get "$OJ" "$O/owner/leads/settings")" "the Page access token is missing or has stopped working"
 r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppId=123456 -F metaGraphUrl="http://127.0.0.1:$FPORT/v27.0" -F metaPageToken=OWNERPAGE)
 has "setup page: Fetch leads from Meta button" "$(get "$OJ" "$O/owner/leads/settings")" "Fetch leads from Meta now"
 r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/meta-pull")
-has "fetch: missed lead added, the one already here skipped" "$(flash "$OJ" "$O/owner/leads/settings")" "Checked Dailikart: 1 lead form(s), 1 new lead(s) added, 1 already here."
+has "fetch: missed lead added, the one already here skipped" "$(flash "$OJ" "$O/owner/leads/settings")" "Checked Dailikart: 1 lead form(s), 1 new lead(s) added, 1 earlier lead(s) filled in with name and phone, 0 already here."
+eq "…the lead that came with only its ID now has name and phone" "$(q "select concat(name,'|',phone) from saas_leads where external_ref='meta:424200222'")" "Already Here|9840022222"
 eq "…missed lead in owner Leads with its answers" "$(q "select concat(name,'|',phone,'|',city) from saas_leads where external_ref='meta:424200333'")" "Missed Lead Kumar|9840033333|Erode"
-r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/meta-pull"); eq "…fetching again adds no duplicates" "$(q "select count(*) from saas_leads where external_ref like 'meta:4242003%'")" "1"
+eq "…received date = when the customer filled the form, not when it was fetched" "$(q "select date_format(created_at,'%Y-%m-%d %H:%i') from saas_leads where external_ref='meta:424200333'")" "$(TZ=Asia/Kolkata date -d "$(TZ=UTC date -d '-3 days 10:15' -Iseconds)" '+%Y-%m-%d %H:%M')"
+has "…Reconnect button stays available with a saved token" "$(get "$OJ" "$O/owner/leads/settings")" "Reconnect your own Page"
+r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/meta-pull"); has "…second fetch: nothing new, nothing to fill" "$(flash "$OJ" "$O/owner/leads/settings")" "0 new lead(s) added, 2 already here."
+eq "…fetching again adds no duplicates" "$(q "select count(*) from saas_leads where external_ref like 'meta:4242003%'")" "1"
 has "…last check shown" "$(get "$OJ" "$O/owner/leads/settings")" "Last check:"
 r=$(post "$OJ" "$O/owner/leads/settings" "$O/owner/leads/settings" -F metaAppId=123456 -F metaGraphUrl="http://127.0.0.1:$FPORT/v27.0" -F clear_metaPageToken=1)
 login "$W/fq" "http://quotes.test:$PORT" boss@quotes.test 'Quote#2026pw' >/dev/null

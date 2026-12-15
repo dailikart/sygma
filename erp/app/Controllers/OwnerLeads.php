@@ -302,6 +302,8 @@ class OwnerLeads extends Owner
             'verify'   => L::secret('metaVerifyToken'),
             'hasSecret' => L::get('metaAppSecret') !== '',
             'hasToken' => L::get('metaPageToken') !== '',
+            'ownPages' => MetaConnect::forCompany(null),
+            'tokenBad' => str_contains(L::get('metaPullLast'), 'token not accepted') || (bool) preg_match('/could not read the answers|add the Page access token/', (string) ((json_decode(L::get('metaHookLog', '[]'), true) ?: [[]])[0]['what'] ?? '')),
             'hasSystem' => L::get('metaSystemToken') !== '',
             'numbers'  => \App\Libraries\Saas::db()->table(\App\Libraries\WaCloud::T_NUMBERS . ' n')->select('n.*, c.name company')->join(\App\Libraries\Saas::T_COMPANIES . ' c', 'c.id = n.company_id', 'left')->get()->getResultArray(),
             'graph'    => L::get('metaGraphUrl', 'https://graph.facebook.com/v27.0'),
@@ -323,10 +325,10 @@ class OwnerLeads extends Owner
             return $r;
         }
         $r   = L::pullMeta(30);
-        $msg = $r['pages'] ? 'Checked ' . implode(', ', $r['pages']) . ': ' . $r['forms'] . ' lead form(s), ' . $r['added'] . ' new lead(s) added, ' . $r['skipped'] . ' already here.' : '';
+        $msg = $r['pages'] ? 'Checked ' . implode(', ', $r['pages']) . ': ' . $r['forms'] . ' lead form(s), ' . $r['added'] . ' new lead(s) added, ' . ($r['filled'] ? $r['filled'] . ' earlier lead(s) filled in with name and phone, ' : '') . $r['skipped'] . ' already here.' : '';
         L::set('metaPullLast', date('Y-m-d H:i:s') . ' · ' . trim($msg . ' ' . implode(' ', $r['errors'])));
-        if ($r['added']) {
-            Saas::log('leads_meta', null, $r['added'] . ' lead(s) fetched from Meta', (int) $this->me['id']);
+        if ($r['added'] || $r['filled']) {
+            Saas::log('leads_meta', null, $r['added'] . ' lead(s) fetched from Meta, ' . $r['filled'] . ' filled in', (int) $this->me['id']);
         }
 
         return redirect()->to(site_url('owner/leads/settings'))->with($r['errors'] ? 'error' : 'message', trim($msg . ' ' . implode(' ', $r['errors'])) ?: 'Nothing found.');

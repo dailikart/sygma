@@ -32,7 +32,7 @@ class MetaPull extends BaseCommand
             return;
         }
         $r = OwnerLeads::pullMeta(3);
-        $m = $r['added'] . ' added, ' . $r['skipped'] . ' already here' . ($r['errors'] ? '. ' . implode(' ', $r['errors']) : '');
+        $m = $r['added'] . ' added, ' . ($r['filled'] ? $r['filled'] . ' filled in, ' : '') . $r['skipped'] . ' already here' . ($r['errors'] ? '. ' . implode(' ', $r['errors']) : '');
         OwnerLeads::set('metaPullLast', date('Y-m-d H:i:s') . ' (automatic) · ' . $m);
         CLI::write($m);
     }

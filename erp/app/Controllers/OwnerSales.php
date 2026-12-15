@@ -22,7 +22,7 @@ class OwnerSales extends Owner
         $show = (string) ($this->request->getGet('show') ?: 'all');
         $b    = Saas::db()->table(I::T . ' i')->select('i.*, c.name AS company')->join(Saas::T_COMPANIES . ' c', 'c.id = i.company_id', 'left');
         if ($show === 'due') {
-            $b->whereIn('i.status', ['unpaid', 'partial'])->orderBy('i.due_date')->orderBy('i.id');
+            $b->whereIn('i.status', ['unpaid', 'partial'])->orderBy('i.id', 'DESC');
         } else {
             if (isset(I::STATUS[$show])) {
                 $b->where('i.status', $show);

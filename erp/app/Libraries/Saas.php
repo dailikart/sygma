@@ -773,6 +773,12 @@ class Saas
         return $d;
     }
 
+    /** Signature for public links (e.g. a paid invoice sent on WhatsApp). */
+    public static function sign(string $data, int $len = 24): string
+    {
+        return substr(hash_hmac('sha256', $data, self::secret()), 0, $len);
+    }
+
     private static function secret(): string
     {
         $k = (string) (env('saas.secret') ?: env('encryption.key') ?: config('Encryption')->key);

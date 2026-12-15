@@ -32,6 +32,25 @@
         </div>
     </div></div>
 
+    <?php if ($series): $mine = can('leads.manage') || (int) $lead['assigned_to'] === (int) auth()->id(); $open = \App\Libraries\LeadSeries::eligible($lead); ?>
+    <div class="card mt-3" id="lead-series"><div class="card-header d-flex align-items-center"><span class="fw-semibold"><i class="bi bi-whatsapp text-success"></i> Message series</span>
+        <?php if ($mine && ! in_array($lead['status'], ['confirmed', 'lost'], true)): ?>
+        <form method="post" action="<?= site_url('admin/leads/' . $lead['id'] . '/messages-stop') ?>" class="ms-auto"><?= csrf_field() ?>
+            <?php if ($lead['messages_stopped']): ?><input type="hidden" name="restart" value="1"><button class="btn btn-sm btn-outline-primary">Restart</button>
+            <?php else: ?><button class="btn btn-sm btn-outline-danger" title="The lead said STOP or does not want messages" data-confirm="No more series messages to <?= esc($lead['name']) ?>?">Stop messages</button><?php endif ?></form>
+        <?php endif ?></div>
+    <ul class="list-group list-group-flush small">
+        <?php if ($lead['messages_stopped']): ?><li class="list-group-item text-danger">Stopped on <?= date('d-m-Y', strtotime($lead['messages_stopped'])) ?>: no more messages.</li><?php elseif (! $open): ?><li class="list-group-item text-muted">Not in the series (<?= in_array($lead['status'], ['confirmed', 'lost'], true) ? 'lead closed' : 'lead added before the series was switched on' ?>). You can still send any message.</li><?php endif ?>
+        <?php foreach ($series as $r): ?>
+        <li class="list-group-item">
+            <div class="d-flex align-items-center gap-2 flex-wrap"><span class="badge text-bg-light border">Day <?= (int) $r['step']['day_no'] ?></span> <?= esc($r['step']['title']) ?>
+                <span class="ms-auto"><?php if ($r['log']): ?><span class="badge text-bg-<?= $r['state'] === 'sent' ? 'success' : 'secondary' ?>"><?= $r['state'] === 'sent' ? 'Sent' : 'Skipped' ?> <?= date('d-m', strtotime($r['log']['created_at'])) ?> · <?= esc(user_name($r['log']['user_id'])) ?></span>
+                <?php elseif ($r['state'] === 'due' && $open): ?><span class="badge text-bg-warning">Due</span><?php elseif ($open): ?><span class="text-muted"><?= fdate($r['due']) ?></span><?php endif ?></span></div>
+            <?php if ($mine && ! $lead['messages_stopped'] && ($r['state'] === 'due' || ! $r['log'])): ?><div class="mt-1"><?= view('admin/leads/_series_send', ['lead' => $lead, 'step' => $r['step'], 'text' => $r['text']]) ?></div><?php endif ?>
+        </li>
+        <?php endforeach ?>
+    </ul></div>
+    <?php endif ?>
     <?php if (can('designs.manage') && \App\Libraries\Features::on('design')): ?><a href="<?= site_url('admin/designs/new?lead=' . $lead['id']) ?>" class="btn btn-primary w-100 mt-3"><i class="bi bi-badge-3d"></i> Design roof in 3D</a><?php endif ?>
     <?php if (can('quotations.manage')): ?><a href="<?= site_url('admin/quotations/quick?lead=' . $lead['id']) ?>" class="btn btn-primary w-100 mt-3"><i class="bi bi-lightning-charge"></i> Quick Quote for this lead</a><a href="<?= site_url('admin/quotations/new?lead=' . $lead['id']) ?>" class="btn btn-outline-primary w-100 mt-2"><i class="bi bi-file-earmark-text"></i> Create quotation for this lead</a><?php endif ?>
     <?php if (! $lead['customer_id'] && can('leads.manage') && can('customers.manage') && $lead['status'] !== 'lost'): ?>
@@ -68,3 +87,4 @@
 </div>
 </div>
 <?= $this->endSection() ?>
+<?= $this->section('scripts') ?><?= view('admin/leads/_series_js') ?><?= $this->endSection() ?>

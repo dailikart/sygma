@@ -367,6 +367,11 @@ eq "renewal payment: invoice SI/…, GST, paid-until +1 year from the old date" 
   "1|4720.00|$(date -d "$OLD +1 day" +%F)|$(date -d "$OLD +1 year" +%F)|$(date -d "$OLD +1 year" +%F)"
 PID=$(q "select id from saas_payments where company_id=$QC")
 eq "invoice PDF" "$(c "$OJ" -o /dev/null -w '%{http_code} %{content_type}' "$O/owner/payments/$PID/invoice")" "200 application/pdf"
+CP=$(get "$OJ" "$O/owner/companies/$QC")
+has "payment row: WhatsApp with thanks, invoice no and paid-until" "$CP" "wa.me/919000077777?text=Dear%20"
+IL=$(echo "$CP" | grep -o "owner%2Fi%2F$PID%2F[a-f0-9]*" | head -1 | sed "s/%2F/\//g")
+eq "…its invoice link opens without a login" "$(c "$W/anon" -o /dev/null -w '%{http_code} %{content_type}' "$O/$IL")" "200 application/pdf"
+eq "…a wrong link does not" "$(c "$W/anon" -o /dev/null -w '%{http_code}' "$O/owner/i/$PID/0000000000")" "404"
 hasnt "after renewal: not due any more" "$(get "$OJ" "$O/owner/renewals")" 'class="fw-semibold">Quote Solar'
 r=$(post "$OJ" "$O/owner/companies/$QC" "$O/owner/payments/$PID/delete")
 eq "deleting the latest payment moves paid-until back" "$(q "select count(*) from saas_payments where company_id=$QC")|$(q "select expires_on from saas_companies where id=$QC")" "0|$OLD"
@@ -465,6 +470,10 @@ wa <<'J'
 {"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"messages":[{"from":"919876500001","id":"wamid.IN1","timestamp":"1","type":"text","text":{"body":"Hi, I need rooftop solar"}}]}}]}]}
 J
 eq "the same message twice is stored once" "$(q "select count(*) from t_suna_wa_messages where wa_message_id='wamid.IN1'")" "1"
+wa <<'J'
+{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"contacts":[{"profile":{"name":"Ravi Shankar"},"wa_id":"919876500001"}],"messages":[{"from":"919876500001","id":"wamid.IN4","timestamp":"4","type":"text","text":{"body":"STOP"}}]}}]}]}
+J
+eq "lead replies STOP → no more lead series messages" "$(q "select messages_stopped is not null from t_suna_leads where id=$LID")" "1"
 WOUT=$(q "select wa_message_id from t_suna_wa_messages where direction='out' order by id limit 1")
 printf '{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"statuses":[{"id":"%s","status":"read","recipient_id":"919876500001"}]}}]}]}' "$WOUT" | wa
 eq "delivery status (read) recorded" "$(q "select status from t_suna_wa_messages where wa_message_id='$WOUT'")" "read"

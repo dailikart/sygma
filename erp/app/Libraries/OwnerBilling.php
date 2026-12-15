@@ -471,6 +471,20 @@ class OwnerBilling
         return ['Your Sygma Solar Suite login – ' . $c['name'], $body];
     }
 
+    /** Public link to a paid invoice (customer opens / downloads it without a login). */
+    public static function invoiceLink(array $p): string
+    {
+        return site_url('owner/i/' . (int) $p['id'] . '/' . Saas::sign('invoice|' . $p['id'] . '|' . $p['invoice_no']));
+    }
+
+    /** WhatsApp text for a payment: thanks, amount, invoice no, paid-until and the PDF link. */
+    public static function paymentWaText(array $p, array $c): string
+    {
+        return 'Dear ' . ($c['contact_name'] ?: $c['name']) . ",\n\nThank you for your payment of " . self::inr((float) $p['total']) . '. We have received it.'
+            . "\nInvoice: " . $p['invoice_no'] . ($p['period_to'] ? "\nYour Sygma Solar Suite subscription is paid until " . date('d M Y', strtotime($p['period_to'])) . '.' : '')
+            . "\n\nDownload the invoice (PDF): " . self::invoiceLink($p) . "\n\nRegards,\n" . self::biz()['bizName'];
+    }
+
     public static function inr(float $n): string
     {
         return '₹' . number_format($n, 2);

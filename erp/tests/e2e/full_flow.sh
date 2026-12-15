@@ -1403,6 +1403,50 @@ eq "'Back to all stages': installation stages back, done stages kept, work at di
 post "$A" admin/projects/$CP admin/projects/$CP/product-sale >/dev/null
 eq "…and dispatch only again" "$(q "select group_concat(concat(stage,':',status) order by sequence) from project_stages where project_id=$CP and status<>'done'")" "dispatch:active"
 
+section "Lead message series"
+# lead message series (free: staff send from their own WhatsApp)
+eq "series off at first: nothing to send" "$(curl -s -b "$M" "$B/admin/leads/messages" | grep -c 'is <b>off</b>')" "1"
+SP=$(curl -s -b "$M" "$B/admin/leads/messages/setup")
+has "set-up page: 4 ready messages, Day 0 first" "$(echo "$SP" | grep -o 'Day [0-9]*</span>' | tr '\n' ',')" "Day 0</span>,Day 1</span>,Day 3</span>,Day 7</span>,"
+has "…preview with a sample lead's first name" "$SP" "Hi Karthik, thank you"
+post "$M" admin/leads/messages/setup admin/leads/messages/toggle -F on=1 >/dev/null
+eq "series switched on" "$(q "select count(*) from settings where \`key\`='leadSeriesSince' and value<>''")" "1"
+lead "Series Lead" 9876500011 "" Erode b2c 3
+SL=$(q "select id from leads where name='Series Lead'")
+LM=$(curl -s -b "$M" "$B/admin/leads/messages")
+has "new lead listed with the Day 0 message" "$LM" "Welcome + subsidy"
+has "…WhatsApp link with the number and the text for that lead" "$LM" "https://wa.me/919876500011?text=Hi%20Series%2C%20thank%20you"
+hasnt "…older leads are not messaged" "$LM" "Ramesh K"
+W0=$(q "select id from lead_messages where day_no=0")
+r=$(jpost "$M" admin/leads/messages admin/leads/messages/mark -F lead_id=$SL -F message_id=$W0 -F status=sent)
+has "tap WhatsApp → marked as sent" "$r" '"ok": true'
+eq "…logged by the person" "$(q "select concat(status,'|',user_id=(select id from users where username='ravi')) from lead_message_log where lead_id=$SL")" "sent|1"
+hasnt "…day 1 not due yet: lead gone from the list" "$(curl -s -b "$M" "$B/admin/leads/messages")" "Series Lead"
+q "update leads set created_at = created_at - interval 3 day where id=$SL; update settings set value = date_format(str_to_date(value, '%Y-%m-%d %H:%i:%s') - interval 3 day, '%Y-%m-%d %H:%i:%s') where \`key\`='leadSeriesSince'" >/dev/null
+has "3 days later: the day-1 message comes first" "$(curl -s -b "$M" "$B/admin/leads/messages")" "Your bill keeps rising"
+post "$M" admin/leads/messages admin/leads/messages/mark -F lead_id=$SL -F message_id=$(q "select id from lead_messages where day_no=1") -F status=skipped >/dev/null
+has "skip → the day-3 message next" "$(curl -s -b "$M" "$B/admin/leads/messages")" "What customers save"
+LP=$(curl -s -b "$M" "$B/admin/leads/$SL")
+eq "lead page: series card with sent / skipped / due / later" "$(echo "$LP" | grep -c 'id="lead-series"')|$(echo "$LP" | grep -o '>Sent [0-9-]*\|>Skipped [0-9-]*\|>Due<' | sed 's/ [0-9-]*//' | tr '\n' ',')" "1|>Sent,>Skipped,>Due<,"
+eq "store user cannot mark messages" "$(curl -s -b "$W/store1" -o /dev/null -w '%{http_code}' "$B/admin/leads/messages")" "403"
+post "$M" admin/leads/$SL admin/leads/$SL/messages-stop >/dev/null
+eq "stop messages for a lead" "$(q "select messages_stopped is not null from leads where id=$SL")" "1"
+flash "$M" admin/leads >/dev/null; hasnt "…not listed any more" "$(curl -s -b "$M" "$B/admin/leads/messages")" "admin/leads/$SL\""
+post "$M" admin/leads/$SL admin/leads/$SL/messages-stop -F restart=1 >/dev/null
+flash "$M" admin/leads >/dev/null; has "restart → listed again" "$(curl -s -b "$M" "$B/admin/leads/messages")" "admin/leads/$SL\""
+printf '\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\1\0\0\0\1\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\0\0\x01\x01\0\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82' > "$W/offer.png"
+r=$(post "$M" admin/leads/messages/setup admin/leads/messages/save -F day_no=2 -F title="Offer poster" -F message="Hi {name}, see our {kw} offer" -F is_active=1 -F image=@"$W/offer.png")
+NM=$(q "select id from lead_messages where title='Offer poster'")
+eq "message with a picture added" "$(q "select concat(day_no,'|',image_path like 'lead-messages/msg-%.png') from lead_messages where id=$NM")" "2|1"
+eq "…picture served for sharing" "$(curl -s -b "$M" -o /dev/null -w '%{http_code} %{content_type}' "$B/admin/leads/messages/$NM/image")" "200 image/png"
+LM=$(curl -s -b "$M" "$B/admin/leads/messages")
+has "…'With picture' button with the lead's kW filled in" "$LM" "Hi Series, see our 3 kW offer"
+r=$(post "$M" admin/leads/messages/setup admin/leads/messages/save -F day_no=2 -F title="" -F message="x"); has "message without a title refused" "$(flash "$M" admin/leads/messages/setup)" "Give the message a title"
+post "$M" admin/leads/messages/setup admin/leads/messages/$NM/delete >/dev/null
+eq "message deleted" "$(q "select count(*) from lead_messages where title='Offer poster'")" "0"
+post "$M" admin/leads/messages/setup admin/leads/messages/toggle -F on=0 >/dev/null
+has "series switched off" "$(curl -s -b "$M" "$B/admin/leads/messages")" "is <b>off</b>"
+
 section "Saved role rights and modules added later"
 post "$A" admin/roles admin/roles -F 'perm[accounts][payments.manage]=1' -F 'perm[accounts][accounts.view]=1' -F 'perm[admin][leads.view]=1' >/dev/null
 eq "saved matrix: accounts loses payroll" "$(code "$W/acct1" admin/payroll)" "403"
@@ -1412,7 +1456,7 @@ eq "reset → defaults again (payroll for accounts)" "$(code "$W/acct1" admin/pa
 
 section "Every admin page loads for the Super Admin"
 PAGES="admin admin/designs admin/designs/new admin/tasks admin/notifications admin/profile admin/users admin/users/new admin/roles admin/settings admin/user-log admin/message-log admin/whatsapp-templates
-admin/leads admin/leads/1 admin/leads/new admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due
+admin/leads admin/leads/1 admin/leads/new admin/leads/messages admin/leads/messages/setup admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due
 admin/projects admin/projects/1 admin/projects/2 admin/projects/1/completion admin/dispatches admin/dispatches/2 admin/amc admin/amc-plans admin/amc/contracts/1
 admin/stock admin/stock/item/1 admin/stock/item/1/lots admin/stock/lots admin/stock/adjust admin/items admin/items/new admin/items/1/edit admin/kits admin/kits/1/edit admin/installation-types admin/item-categories admin/locations
 admin/suppliers admin/purchase-orders admin/purchase-orders/1 admin/purchase-orders/new admin/purchases admin/purchases/1 admin/purchases/new admin/purchase-returns admin/purchase-returns/1

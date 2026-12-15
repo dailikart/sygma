@@ -8,6 +8,7 @@ $menu = [
     ['My Tasks', 'admin/tasks', 'bi-list-check', []],
     ['Marketing', null, 'bi-megaphone', ['leads.view', 'customers.view'], [
         ['Leads', 'admin/leads', ['leads.view']],
+        ['Lead Messages to Send', 'admin/leads/messages', ['leads.view']],
         ['Lead Follow-up Report', 'admin/leads/team', ['leads.manage']],
         ['Customers', 'admin/customers', ['customers.view']],
         ['Chat Inbox', 'admin/whatsapp', ['leads.view']],

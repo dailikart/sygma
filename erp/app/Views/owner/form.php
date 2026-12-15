@@ -138,6 +138,7 @@ $state = \App\Controllers\Owner::class;
             <td><?= esc((string) $pm['description']) ?></td><td class="text-end text-nowrap"><?= \App\Libraries\OwnerBilling::inr((float) $pm['total']) ?></td>
             <td class="text-nowrap"><a class="btn btn-sm btn-link p-0" target="_blank" href="<?= site_url('owner/payments/' . $pm['id'] . '/invoice') ?>">PDF</a>
                 <form method="post" action="<?= site_url('owner/payments/' . $pm['id'] . '/email') ?>" class="d-inline"><?= csrf_field() ?><button class="btn btn-sm btn-link p-0 ms-2" <?= $c['email'] ? '' : 'disabled' ?>>Email</button></form>
+                <?php $wp = preg_replace('/\D/', '', (string) $c['phone']); if ($wp !== ''): ?><a class="btn btn-sm btn-link p-0 ms-2 text-success" target="_blank" href="https://wa.me/<?= strlen($wp) === 10 ? '91' . $wp : $wp ?>?text=<?= rawurlencode(\App\Libraries\OwnerBilling::paymentWaText($pm, $c)) ?>"><i class="bi bi-whatsapp"></i> WhatsApp</a><?php endif ?>
                 <?php if ($i === 0): ?><form method="post" action="<?= site_url('owner/payments/' . $pm['id'] . '/delete') ?>" class="d-inline"><?= csrf_field() ?><button class="btn btn-sm btn-link p-0 ms-2 text-danger" data-confirm="Delete payment <?= esc($pm['invoice_no']) ?>? The paid-until date moves back.">Delete</button></form><?php endif ?></td></tr>
         <?php endforeach ?>
     </table></div>

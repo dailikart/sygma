@@ -70,6 +70,8 @@ class Solar extends BaseConfig
     public string $payReminderDays = '3,0,-3,-7';
     public bool $payReminderEmail = true;
     public bool $waAutoReply = true;
+    /** Lead message series: on since this date-time (empty = off). Only leads added from then on get the series. */
+    public string $leadSeriesSince = '';
     public string $waWelcome = "Hi {name}! Thank you for contacting {company}. Please reply with a number:";
     public string $waMenu = "1 | Get a free quote | Please send a photo of your latest EB bill and your area / city. Our engineer will call you with the right system size and price.\n2 | PM Surya Ghar subsidy | Homes get a subsidy of up to Rs 78,000 for rooftop solar. Send a photo of your EB bill and we will check your eligibility and call you.\n3 | Talk to an engineer | Sure! Our engineer will call you shortly on this number.\n4 | Service / complaint | Please describe the problem and send a photo. Our service team will call you.";
     public string $waBillThanks = "Thank you, we received it! Our engineer will call you shortly.";

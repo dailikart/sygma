@@ -102,6 +102,11 @@ class WaInbox
                 : Notifier::role('marketing', $title, mb_substr($text, 0, 150), 'admin/whatsapp?c=' . $contact['id']);
         }
 
+        // "STOP" → no more lead series messages for this lead
+        if ($leadId && $type === 'text' && in_array(strtolower(trim($text, " .!\t\n")), ['stop', 'unsubscribe'], true)) {
+            LeadSeries::stop($leadId);
+        }
+
         self::autoReply(array_merge($contact, ['name' => $name ?: $contact['name']]), $newChat, $type, $text, $leadId, static function (string $msg) use ($contact, $number): void {
             $r = WaCloud::sendText($number, $contact['wa_id'], $msg);
             self::recordOut($contact['wa_id'], 'text', $msg, $r['id'] ?? null, null, $r['ok'] ? 'sent' : 'failed', $r['ok'] ? null : ($r['error'] ?? ''));

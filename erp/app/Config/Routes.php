@@ -58,6 +58,7 @@ $routes->group('owner', static function ($routes): void {
     $routes->post('companies/(:num)/payments', 'OwnerRenewals::pay/$1');
     $routes->post('companies/(:num)/remind', 'OwnerRenewals::remind/$1');
     $routes->get('payments/(:num)/invoice', 'OwnerRenewals::invoice/$1');
+    $routes->get('i/(:num)/(:segment)', 'OwnerRenewals::publicInvoice/$1/$2');
     $routes->post('payments/(:num)/email', 'OwnerRenewals::emailInvoice/$1');
     $routes->post('payments/(:num)/delete', 'OwnerRenewals::deletePayment/$1');
     $routes->match(['GET', 'POST'], 'business', 'OwnerRenewals::business');
@@ -165,6 +166,15 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('leads', 'Leads::index');
     $routes->get('leads/new', 'Leads::form');
     $routes->get('leads/team', 'Leads::team');
+    $routes->get('leads/messages', 'LeadMessages::index');
+    $routes->get('leads/messages/setup', 'LeadMessages::setup');
+    $routes->post('leads/messages/toggle', 'LeadMessages::toggle');
+    $routes->post('leads/messages/save', 'LeadMessages::save');
+    $routes->post('leads/messages/save/(:num)', 'LeadMessages::save/$1');
+    $routes->post('leads/messages/(:num)/delete', 'LeadMessages::delete/$1');
+    $routes->get('leads/messages/(:num)/image', 'LeadMessages::image/$1');
+    $routes->post('leads/messages/mark', 'LeadMessages::mark');
+    $routes->post('leads/(:num)/messages-stop', 'LeadMessages::stop/$1');
     $routes->get('leads/(:num)/edit', 'Leads::form/$1');
     $routes->post('leads/save', 'Leads::save');
     $routes->post('leads/assign', 'Leads::assign');

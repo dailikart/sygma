@@ -36,6 +36,17 @@
     <li><strong>Needs attention</strong>: every open lead that was never followed up or whose follow-up date has passed, with the person and the reason. Choose a person to see only theirs.</li>
 </ul>
 
+<h4 id="lead-messages">Lead message series (WhatsApp messages for new leads)</h4>
+<p>A few WhatsApp messages every new lead gets over the first days: a welcome with the subsidy, why bills keep rising, what customers save, easy payment and a free quote. Leads that hear from you again and again convert better.</p>
+<ol>
+    <li><span class="path">Marketing → Lead Messages to Send → Set up the messages</span>: four messages are ready (day 0, 1, 3 and 7). Edit the text, change the day, add your own (in Tamil too) and attach a picture such as your offer poster. <code>{name}</code> becomes the lead's first name, <code>{company}</code> your company name, <code>{phone}</code> your company phone, <code>{kw}</code> / <code>{bill}</code> the lead's kW and bill.</li>
+    <li>Click <span class="btnname">Switch on</span>. Leads added from then on get the series; older leads are not messaged.</li>
+    <li>Each day, open <span class="path">Marketing → Lead Messages to Send</span>. Salespeople see their own leads; the sales head sees everyone's (filter by person). Tap <span class="btnname">WhatsApp</span>: WhatsApp opens with the message typed in for that lead, press send. On the phone, <span class="btnname">With picture</span> sends the picture with the text (choose WhatsApp, then the customer). <span class="btnname">Skip</span> leaves a message out.</li>
+    <li>Each lead gets one message at a time; the next one comes on its day. The lead page shows the series: sent (by whom), skipped, due and coming.</li>
+    <li>If the lead says STOP, click <span class="btnname">Stop messages</span> on the lead page. A STOP sent to your connected WhatsApp Business number stops it by itself. Confirmed and lost leads leave the series.</li>
+</ol>
+<p class="small text-muted">This is free: messages go from your staff's own WhatsApp. Sending fully by itself, with nobody tapping, needs the WhatsApp Business API with Meta-approved marketing templates, which Meta charges for each message; it is not switched on.</p>
+
 <h4>Send a quotation</h4>
 <p>On the lead page click <span class="btnname">Create quotation for this lead</span>. See <a href="<?= site_url('admin/manual/quotations') ?>">Quotations</a>. Converting the quotation later creates the customer automatically.</p>
 <h4>Convert to customer</h4>

@@ -11,8 +11,12 @@
     <style>
         :root { --sy-dark: #1c1917; --sy-amber: #d97706; }
         body { background: #f7f5f2; }
-        .navbar { background: var(--sy-dark); }
-        .navbar .nav-link { color: #e7e5e4; } .navbar .nav-link.active, .navbar .nav-link:hover { color: #fbbf24; }
+        .topbar { background: var(--sy-dark); height: 56px; position: sticky; top: 0; z-index: 1030; }
+        .side { --bs-offcanvas-width: 230px; --bs-offcanvas-bg: var(--sy-dark); background-color: var(--sy-dark) !important; }
+        @media (min-width: 768px) { .side { width: 220px; flex-shrink: 0; min-height: calc(100vh - 56px); position: sticky; top: 56px; align-self: flex-start; } }
+        .side-group { color: #a8a29e; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; padding: .9rem .75rem .3rem; }
+        .side-link { display: flex; align-items: center; gap: .55rem; color: #e7e5e4; text-decoration: none; padding: .45rem .75rem; border-radius: .4rem; font-size: .93rem; }
+        .side-link:hover { background: #292524; color: #fff; } .side-link.active { background: #44403c; color: #fbbf24; }
         .btn-primary { --bs-btn-bg: var(--sy-amber); --bs-btn-border-color: var(--sy-amber); --bs-btn-hover-bg: #b45309; --bs-btn-hover-border-color: #b45309; --bs-btn-active-bg: #92400e; }
         a { color: #b45309; } .card { border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
         .stat .num { font-size: 1.5rem; font-weight: 600; }
@@ -20,35 +24,60 @@
     </style>
 </head>
 <body>
-<nav class="navbar navbar-expand-md navbar-dark mb-4">
-    <div class="container-xl">
-        <a class="navbar-brand d-flex align-items-center gap-2" href="<?= site_url('owner') ?>"><img src="<?= base_url('logo-sm.png') ?>" alt="" style="height:30px"><img src="<?= base_url('wordmark-light.png') ?>" alt="Sygma Solar Suite" style="height:22px"><span class="badge text-bg-warning ms-1">Owner</span></a>
-        <?php if (! empty($me)): ?>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
-        <div class="collapse navbar-collapse" id="nav">
-            <?php $u = trim(service('uri')->getRoutePath(), '/'); ?>
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link <?= $u === 'owner' || str_starts_with($u, 'owner/companies') ? 'active' : '' ?>" href="<?= site_url('owner') ?>">Companies</a></li>
-                <li class="nav-item"><a class="nav-link <?= str_starts_with($u, 'owner/leads') ? 'active' : '' ?>" href="<?= site_url('owner/leads') ?>">Leads<?php $due = \App\Libraries\OwnerLeads::counts()['due'] ?? 0; if ($due): ?> <span class="badge text-bg-danger"><?= $due ?></span><?php endif ?></a></li>
-                <li class="nav-item"><a class="nav-link <?= str_starts_with($u, 'owner/quotes') ? 'active' : '' ?>" href="<?= site_url('owner/quotes') ?>">Quotations</a></li>
-                <li class="nav-item"><a class="nav-link <?= $u === 'owner/renewals' ? 'active' : '' ?>" href="<?= site_url('owner/renewals') ?>">Renewals<?php $rd = count(\App\Libraries\OwnerBilling::due(15)); if ($rd): ?> <span class="badge text-bg-warning"><?= $rd ?></span><?php endif ?></a></li>
-                <li class="nav-item"><a class="nav-link <?= str_starts_with($u, 'owner/trial') ? 'active' : '' ?>" href="<?= site_url('owner/trial/settings') ?>">Free trial</a></li>
-                <li class="nav-item"><a class="nav-link <?= $u === 'owner/log' ? 'active' : '' ?>" href="<?= site_url('owner/log') ?>">Activity</a></li>
-                <li class="nav-item"><a class="nav-link <?= $u === 'owner/account' ? 'active' : '' ?>" href="<?= site_url('owner/account') ?>">Owner logins</a></li>
-                <li class="nav-item"><a class="nav-link <?= $u === 'owner/business' ? 'active' : '' ?>" href="<?= site_url('owner/business') ?>">Business details</a></li>
-            </ul>
-            <span class="navbar-text small me-3"><?= esc($me['email']) ?></span>
-            <a class="btn btn-sm btn-outline-light" href="<?= site_url('owner/logout') ?>">Sign out</a>
-        </div>
-        <?php endif ?>
-    </div>
-</nav>
+<?php if (! empty($me)):
+    $u = trim(service('uri')->getRoutePath(), '/');
+    $on = static fn (bool $b) => $b ? ' active' : '';
+    $leadDue = \App\Libraries\OwnerLeads::counts()['due'] ?? 0;
+    $renew   = count(\App\Libraries\OwnerBilling::due(15));
+    $invDue  = count(\App\Libraries\OwnerInvoices::due());
+    $menu = [
+        ['', [['Companies', 'owner', 'bi-buildings', $u === 'owner' || str_starts_with($u, 'owner/companies'), 0]]],
+        ['Sales', [
+            ['Leads', 'owner/leads', 'bi-people', str_starts_with($u, 'owner/leads'), $leadDue],
+            ['Quotations', 'owner/quotes', 'bi-file-text', str_starts_with($u, 'owner/quotes'), 0],
+            ['Invoices', 'owner/invoices', 'bi-receipt', str_starts_with($u, 'owner/invoices') && service('request')->getGet('show') !== 'due', 0],
+            ['Invoice dues', 'owner/invoices?show=due', 'bi-hourglass-split', $u === 'owner/invoices' && service('request')->getGet('show') === 'due', $invDue],
+        ]],
+        ['Subscriptions', [
+            ['Renewals', 'owner/renewals', 'bi-arrow-repeat', $u === 'owner/renewals', $renew],
+            ['Free trial', 'owner/trial/settings', 'bi-gift', str_starts_with($u, 'owner/trial'), 0],
+        ]],
+        ['Settings', [
+            ['Business details', 'owner/business', 'bi-briefcase', $u === 'owner/business', 0],
+            ['Owner logins', 'owner/account', 'bi-person-lock', $u === 'owner/account', 0],
+            ['Activity', 'owner/log', 'bi-clock-history', $u === 'owner/log', 0],
+        ]],
+    ];
+?>
+<header class="topbar d-flex align-items-center gap-2 px-3">
+    <button class="btn btn-sm btn-outline-light d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#side" aria-label="Menu"><i class="bi bi-list"></i></button>
+    <a class="d-flex align-items-center gap-2 text-decoration-none" href="<?= site_url('owner') ?>"><img src="<?= base_url('logo-sm.png') ?>" alt="" style="height:28px"><img src="<?= base_url('wordmark-light.png') ?>" alt="Sygma Solar Suite" style="height:20px"><span class="badge text-bg-warning">Owner</span></a>
+    <span class="ms-auto small text-light opacity-75 d-none d-sm-inline"><?= esc($me['email']) ?></span>
+    <a class="btn btn-sm btn-outline-light" href="<?= site_url('owner/logout') ?>">Sign out</a>
+</header>
+<div class="d-flex">
+<aside class="offcanvas-md offcanvas-start side" tabindex="-1" id="side">
+    <div class="offcanvas-header d-md-none"><span class="fw-semibold text-light">Menu</span><button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#side"></button></div>
+    <nav class="offcanvas-body d-block p-2">
+        <?php foreach ($menu as [$group, $items]): ?>
+        <?php if ($group !== ''): ?><div class="side-group"><?= $group ?></div><?php endif ?>
+        <?php foreach ($items as [$label, $url, $icon, $active, $badge]): ?>
+        <a class="side-link<?= $on($active) ?>" href="<?= site_url($url) ?>"><i class="bi <?= $icon ?>"></i> <?= $label ?><?php if ($badge): ?><span class="badge rounded-pill text-bg-<?= $label === 'Leads' ? 'danger' : 'warning' ?> ms-auto"><?= $badge ?></span><?php endif ?></a>
+        <?php endforeach ?>
+        <?php endforeach ?>
+    </nav>
+</aside>
+<main class="flex-grow-1 px-3 px-lg-4 py-4" style="min-width:0">
+<?php else: ?>
+<header class="topbar d-flex align-items-center px-3 mb-4"><a class="d-flex align-items-center gap-2 text-decoration-none" href="<?= site_url('owner') ?>"><img src="<?= base_url('logo-sm.png') ?>" alt="" style="height:28px"><img src="<?= base_url('wordmark-light.png') ?>" alt="Sygma Solar Suite" style="height:20px"><span class="badge text-bg-warning">Owner</span></a></header>
 <main class="container-xl pb-5">
+<?php endif ?>
     <?php foreach (['message' => 'success', 'error' => 'danger'] as $k => $cls): if ($m = session()->getFlashdata($k)): ?>
         <div class="alert alert-<?= $cls ?> alert-dismissible fade show"><?= esc($m) ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
     <?php endif; endforeach ?>
     <?= $this->renderSection('content') ?>
 </main>
+<?php if (! empty($me)): ?></div><?php endif ?>
 <script src="<?= base_url('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script>
 document.addEventListener('submit', e => { const b = e.target.querySelector('[data-confirm]'); if (b && ! confirm(b.dataset.confirm)) e.preventDefault(); });

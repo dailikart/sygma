@@ -45,7 +45,12 @@
     <h2 class="h6">Customer's answer</h2>
     <?php if ($q['status'] === 'accepted'): ?>
         <p class="small mb-2"><i class="bi bi-check-circle text-success"></i> Accepted <?= date('d M Y, h:i A', strtotime($q['accepted_at'])) ?> (<?= esc((string) $q['accepted_by']) ?>).</p>
-        <?php if ($q['lead_id']): ?><a class="btn btn-sm btn-success" href="<?= site_url('owner/companies/new?lead=' . $q['lead_id']) ?>"><i class="bi bi-building-add"></i> Create the company</a><?php endif ?>
+        <div class="d-flex flex-wrap gap-2">
+        <?php if ($inv = \App\Libraries\OwnerInvoices::forQuote((int) $q['id'])): ?><a class="btn btn-sm btn-primary" href="<?= site_url('owner/invoices/' . $inv['id']) ?>"><i class="bi bi-receipt"></i> Invoice <?= esc($inv['invoice_no']) ?> (<?= \App\Libraries\OwnerInvoices::STATUS[$inv['status']][0] ?>)</a>
+        <?php else: ?><form method="post" action="<?= site_url('owner/quotes/' . $q['id'] . '/invoice') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-primary"><i class="bi bi-receipt"></i> Convert to invoice</button></form><?php endif ?>
+        <?php if ($q['lead_id'] && ! ($lc = \App\Libraries\Saas::db()->table(\App\Libraries\OwnerLeads::T_LEADS)->select('company_id')->where('id', $q['lead_id'])->get()->getRow()->company_id ?? null)): ?><a class="btn btn-sm btn-success" href="<?= site_url('owner/companies/new?lead=' . $q['lead_id']) ?>"><i class="bi bi-building-add"></i> Create the company</a>
+        <?php elseif (! empty($lc)): ?><a class="btn btn-sm btn-outline-success" href="<?= site_url('owner/companies/' . $lc) ?>"><i class="bi bi-building"></i> Open the company</a><?php endif ?>
+        </div>
     <?php else: ?>
     <form method="post" action="<?= site_url('owner/quotes/' . $q['id'] . '/status') ?>" class="d-flex gap-2"><?= csrf_field() ?>
         <button name="status" value="accepted" class="btn btn-sm btn-outline-success">Accepted (by phone)</button>

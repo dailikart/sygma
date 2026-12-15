@@ -173,6 +173,7 @@ class Owner extends BaseController
         if (($leadId = (int) ($p['lead_id'] ?? 0)) && ($l = Saas::db()->table(OwnerLeads::T_LEADS)->where('id', $leadId)->get()->getRowArray()) && ! $l['company_id']) {
             Saas::db()->table(OwnerLeads::T_LEADS)->where('id', $leadId)->update(['stage' => 'won', 'company_id' => $c['id'], 'next_followup' => null, 'updated_at' => date('Y-m-d H:i:s')]);
             OwnerLeads::note($leadId, 'company', 'Won – company created: ' . $c['name'] . ' (' . $c['domain'] . ')', (int) $this->me['id']);
+            \App\Libraries\OwnerInvoices::linkCompany($leadId, (int) $c['id']);
         }
 
         $sent = '';
@@ -215,10 +216,11 @@ class Owner extends BaseController
         $log = Saas::db()->table(Saas::T_LOG . ' l')->select('l.*, o.name AS owner')->join(Saas::T_OWNERS . ' o', 'o.id = l.owner_id', 'left')
             ->where('l.company_id', $c['id'])->orderBy('l.id', 'DESC')->limit(30)->get()->getResultArray();
 
-        $payments = Saas::db()->table(OwnerBilling::T_PAYMENTS)->where('company_id', $c['id'])->orderBy('id', 'DESC')->get()->getResultArray();
+        $payments = Saas::db()->table(OwnerBilling::T_PAYMENTS)->where('company_id', $c['id'])->where('invoice_id', null)->orderBy('id', 'DESC')->get()->getResultArray();
+        $invoices = Saas::db()->table(\App\Libraries\OwnerInvoices::T)->where('company_id', $c['id'])->orderBy('id', 'DESC')->get()->getResultArray();
 
         return $this->page('owner/form', ['c' => $c, 'catalogue' => Features::config()->catalogue, 'base' => (string) env('saas.baseDomain', ''), 'log' => $log,
-            'payments' => $payments, 'biz' => OwnerBilling::biz()] + $info);
+            'payments' => $payments, 'invoices' => $invoices, 'biz' => OwnerBilling::biz()] + $info);
     }
 
     public function update($id)

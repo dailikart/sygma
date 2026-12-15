@@ -115,22 +115,39 @@ $state = \App\Controllers\Owner::class;
         <span class="text-muted align-self-center"><?= $c['reminded_on'] ? 'Last reminder ' . date('d M Y', strtotime($c['reminded_on'])) : 'Automatic reminders 30, 15, 7, 3, 1 days before and after the date.' ?></span>
     </div>
     <?php endif ?>
+    <?php if (! empty($invoices)): ?>
+    <div class="table-responsive mb-3"><table class="table table-sm small mb-0">
+        <thead><tr><th>Invoice</th><th>Date</th><th>For</th><th class="text-end">Total</th><th class="text-end">Balance</th><th>Status</th></tr></thead>
+        <?php foreach ($invoices as $iv): $st = \App\Libraries\OwnerInvoices::STATUS[$iv['status']] ?? [$iv['status'], 'secondary']; $ivl = \App\Libraries\OwnerInvoices::lines($iv); ?>
+        <tr><td class="text-nowrap"><a href="<?= site_url('owner/invoices/' . $iv['id']) ?>" class="fw-semibold"><?= esc($iv['invoice_no']) ?></a></td><td class="text-nowrap"><?= date('d-m-Y', strtotime($iv['invoice_date'])) ?></td>
+            <td><?= esc((string) ($ivl[0]['d'] ?? '')) ?><?= count($ivl) > 1 ? ' +' . (count($ivl) - 1) : '' ?></td><td class="text-end text-nowrap"><?= \App\Libraries\OwnerBilling::inr((float) $iv['total']) ?></td>
+            <td class="text-end text-nowrap<?= \App\Libraries\OwnerInvoices::balance($iv) > 0 ? ' text-danger' : '' ?>"><?= \App\Libraries\OwnerBilling::inr(\App\Libraries\OwnerInvoices::balance($iv)) ?></td><td><span class="badge text-bg-<?= $st[1] ?>"><?= $st[0] ?></span></td></tr>
+        <?php endforeach ?>
+    </table></div>
+    <?php endif ?>
     <form method="post" action="<?= site_url('owner/companies/' . $c['id'] . '/payments') ?>" class="border rounded p-2 mb-3 bg-light"><?= csrf_field() ?>
-        <div class="small fw-semibold mb-2">Record a payment (makes the invoice)</div>
+        <div class="small fw-semibold mb-2">New invoice (renewal, setup fee …)</div>
         <div class="row g-2">
             <div class="col-md-3"><select name="kind" class="form-select form-select-sm" id="payKind"><option value="renewal">Renewal</option><option value="setup">Setup fee</option><option value="other">Other</option></select></div>
             <div class="col-md-3"><input type="number" step="0.01" min="0" name="amount" class="form-control form-control-sm" placeholder="Amount before GST" value="<?= esc((string) ($c['yearly_fee'] ?? '')) ?>" required></div>
             <div class="col-md-2"><div class="input-group input-group-sm"><input type="number" step="0.01" min="0" max="28" name="gst_rate" class="form-control" value="<?= esc($biz['gstRate']) ?>"><span class="input-group-text">% GST</span></div></div>
-            <div class="col-md-4"><input type="date" name="paid_on" class="form-control form-control-sm" value="<?= date('Y-m-d') ?>"></div>
-            <div class="col-md-3"><select name="mode" class="form-select form-select-sm"><?php foreach (\App\Libraries\OwnerBilling::MODES as $k => $t): ?><option value="<?= $k ?>"><?= $t ?></option><?php endforeach ?></select></div>
-            <div class="col-md-4"><input name="reference" class="form-control form-control-sm" placeholder="UTR / cheque no."></div>
-            <div class="col-md-5"><input name="description" class="form-control form-control-sm" placeholder="Invoice text (optional)"></div>
-            <div class="col-12 small"><label class="me-3"><input type="checkbox" name="extend" value="1" checked class="form-check-input"> Renewal: move paid-until forward by <?= [12 => 'a year', 6 => '6 months', 3 => '3 months', 1 => 'a month', 24 => '2 years', 36 => '3 years'][(int) ($c['billing_months'] ?? 12)] ?? 'the billing period' ?></label>
-                <label><input type="checkbox" name="email_invoice" value="1" class="form-check-input" <?= $c['email'] ? 'checked' : 'disabled' ?>> Email the invoice to <?= esc($c['email'] ?: '(no email)') ?></label></div>
+            <div class="col-md-4"><div class="input-group input-group-sm"><span class="input-group-text">Date</span><input type="date" name="invoice_date" class="form-control" value="<?= date('Y-m-d') ?>"></div></div>
+            <div class="col-md-4"><div class="input-group input-group-sm"><span class="input-group-text">Due</span><input type="date" name="due_date" class="form-control" value="<?= date('Y-m-d') ?>"></div></div>
+            <div class="col-md-8"><input name="description" class="form-control form-control-sm" placeholder="Invoice text (optional)"></div>
+            <div class="col-12 small"><label class="me-3"><input type="checkbox" name="extend" value="1" checked class="form-check-input"> Renewal: paid-until moves forward by <?= [12 => 'a year', 6 => '6 months', 3 => '3 months', 1 => 'a month', 24 => '2 years', 36 => '3 years'][(int) ($c['billing_months'] ?? 12)] ?? 'the billing period' ?> once the invoice is paid</label>
+                <label><input type="checkbox" name="email_invoice" value="1" class="form-check-input" <?= $c['email'] ? '' : 'disabled' ?>> Email the invoice to <?= esc($c['email'] ?: '(no email)') ?></label></div>
+            <div class="col-12 small"><label><input type="checkbox" name="paid_now" value="1" class="form-check-input" onchange="document.getElementById('paidNow').classList.toggle('d-none', !this.checked)"> Payment already received</label></div>
+            <div class="col-12 d-none" id="paidNow"><div class="row g-2">
+                <div class="col-md-4"><input type="date" name="paid_on" class="form-control form-control-sm" value="<?= date('Y-m-d') ?>"></div>
+                <div class="col-md-4"><select name="mode" class="form-select form-select-sm"><?php foreach (\App\Libraries\OwnerBilling::MODES as $k => $t): ?><option value="<?= $k ?>"><?= $t ?></option><?php endforeach ?></select></div>
+                <div class="col-md-4"><input name="reference" class="form-control form-control-sm" placeholder="UTR / cheque no."></div>
+            </div></div>
         </div>
-        <button class="btn btn-sm btn-primary mt-2">Save payment</button>
+        <button class="btn btn-sm btn-primary mt-2">Make invoice</button>
+        <span class="small text-muted ms-2">Payments are then recorded on the invoice (part payments are fine).</span>
     </form>
     <?php if (! empty($payments)): ?>
+    <div class="small fw-semibold">Earlier payments (invoice made with the payment)</div>
     <div class="table-responsive"><table class="table table-sm small mb-0">
         <thead><tr><th>Invoice</th><th>Paid on</th><th>For</th><th class="text-end">Total</th><th></th></tr></thead>
         <?php foreach ($payments as $i => $pm): ?>

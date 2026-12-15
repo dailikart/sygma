@@ -91,6 +91,7 @@ class OwnerBilling
             // paid-until before this payment, so deleting the payment puts it back exactly
             $forge->addColumn(self::T_PAYMENTS, ['prev_expires_on' => ['type' => 'DATE', 'null' => true]]);
         }
+        OwnerInvoices::install($db, $forge);
         $t = Saas::T_COMPANIES;
         if ($db->tableExists($t, false) && ! $db->fieldExists('yearly_fee', $t)) {
             $forge->addColumn($t, [
@@ -491,6 +492,12 @@ class OwnerBilling
         return 'Dear ' . ($c['contact_name'] ?: $c['name']) . ",\n\nThank you for your payment of " . self::inr((float) $p['total']) . '. We have received it.'
             . "\nInvoice: " . $p['invoice_no'] . ($p['period_to'] ? "\nYour Sygma Solar Suite subscription is paid until " . date('d M Y', strtotime($p['period_to'])) . '.' : '')
             . "\n\nDownload the invoice (PDF): " . self::invoiceLink($p) . "\n\nRegards,\n" . self::biz()['bizName'];
+    }
+
+    /** Trimmed text cut to $max, or null when empty (for other owner libraries). */
+    public static function sOut($v, int $max): ?string
+    {
+        return self::s($v, $max);
     }
 
     public static function inr(float $n): string

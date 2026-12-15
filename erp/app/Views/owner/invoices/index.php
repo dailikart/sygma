@@ -16,10 +16,11 @@
     <?php endforeach ?>
 </ul>
 <div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
-    <thead><tr class="small text-muted"><th>Invoice</th><th>Date</th><th>Customer</th><th class="text-end">Total</th><th class="text-end">Received</th><th class="text-end">Balance</th><th>Due</th><th>Status</th><th></th></tr></thead>
+    <thead><tr class="small text-muted"><th>S.No</th><th>Invoice</th><th>Date</th><th>Customer</th><th class="text-end">Total</th><th class="text-end">Received</th><th class="text-end">Balance</th><th>Due</th><th>Status</th><th></th></tr></thead>
     <tbody>
-    <?php foreach ($rows as $r): $bal = I::balance($r); $late = $bal > 0 && $r['due_date'] && $r['due_date'] < date('Y-m-d'); ?>
+    <?php foreach ($rows as $i => $r): $bal = I::balance($r); $late = $bal > 0 && $r['due_date'] && $r['due_date'] < date('Y-m-d'); ?>
     <tr>
+        <td class="small text-muted"><?= $i + 1 ?></td>
         <td class="text-nowrap"><a href="<?= site_url('owner/invoices/' . $r['id']) ?>" class="fw-semibold"><?= esc($r['invoice_no']) ?></a></td>
         <td class="text-nowrap small"><?= date('d-m-Y', strtotime($r['invoice_date'])) ?></td>
         <td><?= esc($r['to_name']) ?><?php if ($r['company'] && $r['company'] !== $r['to_name']): ?><div class="small text-muted"><i class="bi bi-building"></i> <?= esc($r['company']) ?></div><?php endif ?></td>
@@ -31,8 +32,8 @@
         <td class="text-nowrap"><?php if ($bal > 0 && $r['to_phone']): ?><a class="btn btn-sm btn-outline-success" target="_blank" title="Payment reminder on WhatsApp" href="<?= esc(I::waUrl($r['to_phone'], I::sendText($r))) ?>"><i class="bi bi-whatsapp"></i></a><?php endif ?></td>
     </tr>
     <?php endforeach ?>
-    <?php if (! $rows): ?><tr><td colspan="9" class="text-muted small p-3"><?= $show === 'due' ? 'Nothing due. ' : 'No invoices yet. ' ?>An invoice is made from an accepted quotation (<i>Convert to invoice</i>) or from a company's page (<i>New invoice</i>).</td></tr><?php endif ?>
+    <?php if (! $rows): ?><tr><td colspan="10" class="text-muted small p-3"><?= $show === 'due' ? 'Nothing due. ' : 'No invoices yet. ' ?>An invoice is made from an accepted quotation (<i>Convert to invoice</i>) or from a company's page (<i>New invoice</i>).</td></tr><?php endif ?>
     </tbody>
-    <?php if ($rows): ?><tfoot><tr class="small"><td colspan="3" class="text-end text-muted"><?= count($rows) ?> invoice(s)</td><td class="text-end fw-semibold"><?= B::inr($listTotal) ?></td><td colspan="5"></td></tr></tfoot><?php endif ?>
+    <?php if ($rows): ?><tfoot><tr class="small"><td colspan="4" class="text-end text-muted"><?= count($rows) ?> invoice(s)</td><td class="text-end fw-semibold"><?= B::inr($listTotal) ?></td><td colspan="5"></td></tr></tfoot><?php endif ?>
 </table></div></div>
 <?= $this->endSection() ?>

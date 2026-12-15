@@ -87,6 +87,10 @@ class OwnerBilling
             $forge->addKey('company_id');
             $forge->createTable(self::T_PAYMENTS, true);
         }
+        if ($db->tableExists(self::T_PAYMENTS, false) && ! $db->fieldExists('prev_expires_on', self::T_PAYMENTS)) {
+            // paid-until before this payment, so deleting the payment puts it back exactly
+            $forge->addColumn(self::T_PAYMENTS, ['prev_expires_on' => ['type' => 'DATE', 'null' => true]]);
+        }
         $t = Saas::T_COMPANIES;
         if ($db->tableExists($t, false) && ! $db->fieldExists('yearly_fee', $t)) {
             $forge->addColumn($t, [
@@ -289,7 +293,11 @@ class OwnerBilling
         $from = $to = null;
         $months = max(1, (int) ($p['months'] ?? $c['billing_months'] ?? 12));
         if ($kind === 'renewal' && ! empty($p['extend'])) {
-            $start = $c['expires_on'] && $c['expires_on'] >= date('Y-m-d', strtotime('-30 days')) ? date('Y-m-d', strtotime($c['expires_on'] . ' +1 day')) : $paidOn;
+            // The first paid period starts on the payment date (a new company already has a year's paid-until
+            // date from its creation; extending from there would count the first year twice). Later renewals
+            // continue from the current paid-until date.
+            $paidBefore = Saas::db()->table(self::T_PAYMENTS)->where('company_id', $c['id'])->where('period_to IS NOT NULL')->countAllResults() > 0;
+            $start = $paidBefore && $c['expires_on'] && $c['expires_on'] >= date('Y-m-d', strtotime('-30 days')) ? date('Y-m-d', strtotime($c['expires_on'] . ' +1 day')) : $paidOn;
             $from  = $start;
             $to    = date('Y-m-d', strtotime($start . " +{$months} months -1 day"));
         }
@@ -303,7 +311,7 @@ class OwnerBilling
             'invoice_no' => self::nextNo(self::T_PAYMENTS, 'invoice_no', 'SI'), 'company_id' => $c['id'], 'kind' => $kind, 'description' => mb_substr($desc, 0, 255),
             'period_from' => $from, 'period_to' => $to, 'amount' => $amount, 'gst_rate' => $rate, 'gst' => $gst, 'total' => round($amount + $gst, 2),
             'paid_on' => $paidOn, 'mode' => isset(self::MODES[$p['mode'] ?? '']) ? $p['mode'] : null, 'reference' => self::s($p['reference'] ?? null, 100),
-            'note' => self::s($p['note'] ?? null, 255), 'owner_id' => $ownerId, 'created_at' => date('Y-m-d H:i:s'),
+            'note' => self::s($p['note'] ?? null, 255), 'prev_expires_on' => $to ? $c['expires_on'] : null, 'owner_id' => $ownerId, 'created_at' => date('Y-m-d H:i:s'),
         ]);
         $pay = $db->table(self::T_PAYMENTS)->where('id', $db->insertID())->get()->getRowArray();
         $up  = ['updated_at' => date('Y-m-d H:i:s')];

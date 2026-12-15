@@ -100,7 +100,7 @@ class OwnerRenewals extends Owner
         }
         Saas::db()->table(B::T_PAYMENTS)->where('id', $p['id'])->delete();
         if ($p['period_from'] && $p['period_to'] === $c['expires_on']) {
-            Saas::db()->table(Saas::T_COMPANIES)->where('id', $c['id'])->update(['expires_on' => date('Y-m-d', strtotime($p['period_from'] . ' -1 day'))]);
+            Saas::db()->table(Saas::T_COMPANIES)->where('id', $c['id'])->update(['expires_on' => $p['prev_expires_on'] ?? date('Y-m-d', strtotime($p['period_from'] . ' -1 day'))]);
         }
         Saas::log('payment_deleted', (int) $c['id'], $p['invoice_no'] . ' ₹' . number_format((float) $p['total'], 2), (int) $this->me['id']);
 

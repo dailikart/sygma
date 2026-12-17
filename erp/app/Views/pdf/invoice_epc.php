@@ -51,6 +51,9 @@ table { width: 100%; border-collapse: collapse; }
 <table style="margin:4px 0"><tr><td class="box" style="font-size:7.5pt">IRN: <?= esc($inv['irn']) ?><br>Ack No: <?= esc((string) $inv['irn_ack_no']) ?> &nbsp; Ack Date: <?= $inv['irn_ack_date'] ? date('d-m-Y H:i', strtotime($inv['irn_ack_date'])) : '' ?></td>
     <?php if (! empty($inv['irn_qr'])): ?><td style="width:30mm" class="r"><img src="<?= \App\Libraries\QrCode::dataUri((string) $inv['irn_qr']) ?>" style="width:28mm;height:28mm" alt=""></td><?php endif ?></tr></table>
 <?php endif ?>
+<?php if (! empty($inv['ewb_no'])): ?>
+<table style="margin:4px 0"><tr><td class="box" style="font-size:7.5pt"><strong>E-way bill no.</strong> <?= esc($inv['ewb_no']) ?><?= ! empty($inv['ewb_date']) ? ' &nbsp; Date: ' . date('d-m-Y H:i', strtotime($inv['ewb_date'])) : '' ?><?= ! empty($inv['ewb_valid_upto']) ? ' &nbsp; Valid up to: ' . date('d-m-Y H:i', strtotime($inv['ewb_valid_upto'])) : '' ?><?= ! empty($inv['ewb_vehicle_no']) ? ' &nbsp; Vehicle: ' . esc($inv['ewb_vehicle_no']) : '' ?></td></tr></table>
+<?php endif ?>
 
 <table class="grid" style="margin-top:6px">
     <tr><td class="k">Invoice No:</td><td><?= esc($inv['invoice_no']) ?></td><td class="k">Invoice Date:</td><td><?= date('d/m/Y', strtotime($inv['invoice_date'])) ?></td></tr>

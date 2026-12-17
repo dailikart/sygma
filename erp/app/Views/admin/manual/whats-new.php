@@ -1,5 +1,18 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-truck"></i> E-way bill</h4>
+<ul>
+    <li>An <strong>E-way bill</strong> box on the invoice page tells you when the goods need one (over ₹50,000; installation services are left out). Enter the vehicle (filled from the dispatch), distance and transporter once.</li>
+    <li>For customers with GSTIN, the <strong>e-invoice JSON now carries the e-way bill</strong>: one upload gives the IRN and the e-way bill. For any invoice there is an <strong>E-way bill JSON</strong> for the e-way bill portal (bulk upload), or the Part A / Part B details to type in.</li>
+    <li>Goods going to the project site: <strong>Bill to – Ship to</strong> with the site address. The <strong>e-way bill no.</strong> and validity print on the invoice PDF. <a href="<?= site_url('admin/manual/invoices') ?>#ewaybill">Invoices</a>.</li>
+</ul>
+<h4><i class="bi bi-badge-3d"></i> 3D design: tour, sun study, wiring and sizes</h4>
+<ul>
+    <li>New buttons in the 3D view, also on the customer's link: <strong>Tour</strong> (each part, one by one, with its card), numbered <strong>Labels</strong>, <strong>Sun</strong> study for any date (sunrise, sunset, panels in full sun now, hours with no shade), <strong>Wiring</strong> (cables in colour, house see-through), <strong>Joints</strong> (MC4, glands, bends, clamps with counts), <strong>Sizes</strong> (array, leg heights in m and ft), <strong>Person</strong> for scale, <strong>Hide</strong> tank / room / trees, <strong>Top</strong> view, <strong>Reset</strong>, a turning compass, <strong>Measure</strong> and <strong>Picture</strong> (save the view as a PNG with the labels).</li>
+    <li>A summary line on top: roof, facing, kW, panels, inverter, cable metres and units a month.</li>
+    <li><strong>Walk-under structure</strong> in one click (2.4 m), with the usable space under the panels shown. <a href="<?= site_url('admin/manual/roof-design') ?>#3d-tools">3D roof design</a>.</li>
+</ul>
+
 <h4><i class="bi bi-whatsapp"></i> Lead message series</h4>
 <ul>
     <li><strong>Lead Messages to Send</strong> (<span class="path">Marketing</span>): WhatsApp messages for every new lead on day 0, 1, 3 and 7 (welcome + subsidy, rising bills, what customers save, easy payment). Ready texts you can change, with a picture if you like; staff send each one in one tap. Switch it on in <em>Set up the messages</em>. <a href="<?= site_url('admin/manual/leads') ?>#lead-messages">Leads</a>.</li>

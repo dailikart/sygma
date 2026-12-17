@@ -176,12 +176,15 @@ export function pickWall(pts, panelAz, want) {
 
 /**
  * @param o {pts (counter-clockwise), H, parapet, panels: [{c:[x,y]}], front, obs, az, wall, plain, real, face, bare, rise}
- * @returns {group, pick: Mesh[], flows: {name: {path, length}}, wall, lengths, labels: Sprite[], zone}
+ * @returns {group, pick: Mesh[], flows: {name: {path, length}}, wall, lengths, labels: Sprite[], zone, wires: [{kind, t}], joints: [{p, kind}], anchors}
  */
 export function buildHouse(o) {
     const g = new THREE.Group();
     const pts = o.pts, n = pts.length, H = o.H, par = o.parapet || 0;
     const pick = [], flows = {}, labels = [], lengths = {};
+    // for the 3D tools: where each part is (numbered labels, tour), every cable by kind (wiring view) and the joints on them
+    const wires = [], joints = [], anchors = { pits: [] };
+    const wired = (t, kind) => { t.mesh.userData.wire = kind; wires.push({ kind, t }); return t; };
     // main door / front of the house: the side the owner chose (o.face, degrees from north), else the panels' side
     const faceAz = Number.isFinite(+o.face) && o.face !== null && o.face !== '' ? +o.face : o.az;
     const front = pickWall(pts, (faceAz + 180) % 360, null);
@@ -272,6 +275,7 @@ export function buildHouse(o) {
         }
         add(item(key, m));
         pos[key] = { s, y, h, d };
+        anchors[key] = m.position.clone();
         if (!o.plain) { const lb = label(name); lb.position.copy(P(s, 0.45, y + h / 2 + 0.4 + (i % 2) * 0.5)); lb.userData.card = key; pick.push(lb); add(lb); labels.push(lb); }
     });
     const top = (k) => P(pos[k].s, pos[k].d / 2 + 0.01, pos[k].y + pos[k].h / 2);
@@ -290,18 +294,21 @@ export function buildHouse(o) {
         const c1 = inside(sp, op), c2 = inside(drop, op), c3 = inside(drop, 0.35);
         pts3.push(v3(c1[0], c1[1], rY(c1)), v3(c2[0], c2[1], rY(c2)), v3(c3[0], c3[1], rY(c3)), v3(c3[0], c3[1], overY), P(drop, 0.1, overY),
             P(drop, 0.1, pos.dcdb.y + pos.dcdb.h / 2 + 0.35), P(pos.dcdb.s, 0.1, pos.dcdb.y + pos.dcdb.h / 2 + 0.35), top('dcdb'));
-        const t = tube(pts3, M.dc, 0.035); add(item('dccable', t.mesh));
+        const t = wired(tube(pts3, M.dc, 0.035), 'dc'); add(item('dccable', t.mesh));
         flows.dc = t; lengths.dc = t.length;
+        joints.push({ p: pts3[0], kind: 'mc4' }, { p: top('dcdb'), kind: 'gland' });
+        pts3.slice(2, -1).forEach((q, i, a) => { if (i === 0 || q.distanceTo(a[i - 1]) > 0.05) joints.push({ p: q, kind: 'bend' }); });
         // structure earthing strip: alongside the conduit, then down to the DC earth pit
         const e1 = inside(sp + 0.3, op), e2 = inside(drop + 0.25, op), e3 = inside(drop + 0.25, 0.35);
-        const et = tube([v3(e1[0], e1[1], H + 0.1), v3(e1[0], e1[1], rY(e1, -0.04)), v3(e2[0], e2[1], rY(e2, -0.04)), v3(e3[0], e3[1], rY(e3, -0.04)), v3(e3[0], e3[1], overY - 0.05),
-            P(drop + 0.25, 0.06, overY - 0.05), P(drop + 0.25, 0.06, 0.05), P(drop + 0.25, 1.4, 0.05)], M.earth, 0.02);
+        const et = wired(tube([v3(e1[0], e1[1], H + 0.1), v3(e1[0], e1[1], rY(e1, -0.04)), v3(e2[0], e2[1], rY(e2, -0.04)), v3(e3[0], e3[1], rY(e3, -0.04)), v3(e3[0], e3[1], overY - 0.05),
+            P(drop + 0.25, 0.06, overY - 0.05), P(drop + 0.25, 0.06, 0.05), P(drop + 0.25, 1.4, 0.05)], M.earth, 0.02), 'earth');
         add(item('earthing', et.mesh)); lengths.earthDc = et.length;
     }
     // DCDB → inverter (DC), inverter → ACDB → meter → board (AC)
     const seg = (a, b, mat, key) => {
         const y = Math.min(pos[a].y - pos[a].h / 2, pos[b].y - pos[b].h / 2) - 0.18;
-        const t = tube([bot(a), P(pos[a].s, 0.1, y), P(pos[b].s, 0.1, y), bot(b)], mat, 0.025);
+        const t = wired(tube([bot(a), P(pos[a].s, 0.1, y), P(pos[b].s, 0.1, y), bot(b)], mat, 0.025), mat === M.dc ? 'dc' : 'ac');
+        joints.push({ p: bot(a), kind: 'gland' }, { p: bot(b), kind: 'gland' }, { p: P(pos[a].s, 0.1, y), kind: 'bend' }, { p: P(pos[b].s, 0.1, y), kind: 'bend' });
         add(item(key, t.mesh)); return t;
     };
     flows.dc2 = seg('dcdb', 'inverter', M.dc, 'dccable');
@@ -317,13 +324,13 @@ export function buildHouse(o) {
     const pit = (s, key, name) => {
         const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), M.pit); base.position.copy(P(s, 1.4, 0.06)); base.rotation.y = rotY;
         const lid = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.34), M.pitLid); lid.position.set(0, 0.075, 0); base.add(lid);
-        base.receiveShadow = true; add(item(key, base));
+        base.receiveShadow = true; add(item(key, base)); anchors.pits.push(P(s, 1.4, 0.12));
         if (!o.plain) { const lb = label(name); lb.scale.multiplyScalar(0.8); lb.position.copy(P(s, 1.4, 0.75)); lb.userData.card = key; pick.push(lb); add(lb); labels.push(lb); }
     };
     pit(drop + 0.25, 'earthing', 'DC earth');
     pit(pos.inverter.s, 'earthing', 'AC earth');
     const ia = P(pos.inverter.s, pos.inverter.d / 2 + 0.01, pos.inverter.y - pos.inverter.h / 2);
-    const acE = tube([ia.clone().add(new THREE.Vector3(0, 0, 0)), P(pos.inverter.s + 0.12, 0.06, pos.inverter.y - pos.inverter.h / 2), P(pos.inverter.s + 0.12, 0.06, 0.05), P(pos.inverter.s, 1.4, 0.05)], M.earth, 0.018);
+    const acE = wired(tube([ia.clone().add(new THREE.Vector3(0, 0, 0)), P(pos.inverter.s + 0.12, 0.06, pos.inverter.y - pos.inverter.h / 2), P(pos.inverter.s + 0.12, 0.06, 0.05), P(pos.inverter.s, 1.4, 0.05)], M.earth, 0.018), 'earth');
     add(item('earthing', acE.mesh)); lengths.earthAc = acE.length;
 
     // --- lightning arrester: on the staircase room if there is one, else the far corner of the equipment wall
@@ -343,7 +350,7 @@ export function buildHouse(o) {
     const dPts = [v3(laBase[0], laBase[1], laBase[2] + 0.05)];
     if (room) dPts.push(v3(laBase[0] + room.w / 2 + 0.05, laBase[1], laBase[2] + 0.05), v3(laBase[0] + room.w / 2 + 0.05, laBase[1], roofY - 0.03));
     dPts.push(v3(dIn[0], dIn[1], rY(dIn, -0.03)), v3(dIn[0], dIn[1], overY), P(sLa, 0.06, overY), P(sLa, 0.06, 0.05), P(sLa, 1.4, 0.05));
-    const down = tube(dPts, M.laDown, 0.02); add(item('la', down.mesh)); lengths.laDown = down.length;
+    const down = wired(tube(dPts, M.laDown, 0.02), 'la'); add(item('la', down.mesh)); lengths.laDown = down.length;
     pit(sLa, 'earthing', 'LA earth');
     // protection zone (shown on request)
     const zr = Math.max(12, Math.min(40, L * 2.2));
@@ -362,14 +369,16 @@ export function buildHouse(o) {
     const mid = topP.clone().lerp(hook, 0.5); mid.y -= 0.6;
     const sag = new THREE.QuadraticBezierCurve3(topP, mid, hook);
     const wirePts = sag.getPoints(24).concat([P(pos.meter.s, 0.15, pos.meter.y + pos.meter.h / 2 + 0.05), top('meter')]);
-    const wire = tube(wirePts, M.wire, 0.015); add(item('pole', wire.mesh));
+    const wire = wired(tube(wirePts, M.wire, 0.015), 'grid');
+    anchors.pole = topP.clone(); joints.push({ p: top('meter'), kind: 'gland' }); add(item('pole', wire.mesh));
     flows.grid = wire;
 
     // --- garden: paved apron round the house, front path, shrubs and flower pots
     // with the real satellite / site photo on the ground, the made-up wall, gate and shrubs would sit on the real neighbours and road
     if (!o.bare) { addGarden(g, pts, doorAt, wall, L, !!o.real); if (!o.real) addCompound(g, pts, front, doorAt, H); }
 
-    return { group: g, pick, flows, wall, lengths, labels, zone, zoneR: zr, wallMid: P(L / 2, 0, 1.6), outDir: v3(out[0], out[1], 0).normalize(), laTop: v3(laBase[0], laBase[1], laBase[2] + mastH + 0.8) };
+    anchors.la = v3(laBase[0], laBase[1], laBase[2] + mastH + 0.6);
+    return { group: g, pick, flows, wall, lengths, labels, zone, zoneR: zr, wires, joints, anchors, wallMid: P(L / 2, 0, 1.6), outDir: v3(out[0], out[1], 0).normalize(), laTop: v3(laBase[0], laBase[1], laBase[2] + mastH + 0.8) };
 }
 
 /** Front wall: a terracotta block from the ground to the parapet on one side, a balcony with a railing on the other. */

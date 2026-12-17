@@ -5,7 +5,7 @@ if (! \App\Libraries\Features::on('invoices.einvoice') || trim((string) $custome
 }
 $errors = $inv['irn'] ? [] : \App\Libraries\EInvoice::build((int) $inv['id'])[1];
 ?>
-<div class="card mb-3 no-print <?= $inv['irn'] ? 'border-success' : '' ?>"><div class="card-body py-2">
+<div class="card mb-3 no-print <?= $inv['irn'] ? 'border-success' : '' ?>" id="einvoice-box"><div class="card-body py-2">
     <div class="d-flex flex-wrap gap-2 align-items-center">
         <strong><i class="bi bi-qr-code"></i> GST e-invoice</strong>
         <?php if ($inv['irn']): ?>
@@ -19,6 +19,7 @@ $errors = $inv['irn'] ? [] : \App\Libraries\EInvoice::build((int) $inv['id'])[1]
             <span class="badge text-bg-primary">Ready to upload</span>
             <a href="<?= site_url('admin/einvoice/' . $inv['id'] . '/json') ?>" class="btn btn-sm btn-outline-primary"><i class="bi bi-filetype-json"></i> Download JSON</a>
             <a href="https://einvoice1.gst.gov.in/" target="_blank" rel="noopener" class="small">Open portal</a>
+            <?php if (\App\Libraries\EWayBill::ready($inv) && \App\Libraries\EWayBill::hasTransport($inv)): ?><span class="badge text-bg-info">with e-way bill</span><?php endif ?>
         <?php endif ?>
         <?php if (can('invoices.manage') && $inv['status'] !== 'cancelled'): ?>
             <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-bs-toggle="collapse" data-bs-target="#irnForm"><?= $inv['irn'] ? 'Change' : 'Enter IRN from portal' ?></button>

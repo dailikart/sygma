@@ -42,6 +42,9 @@ const S = {
     dirty: false,
     house: Object.assign({ on: true, wall: null, face: null, style: 'plain', load: 1, flow: true, labels: true, zone: false }, saved.house || {}),
 };
+// 3D tools (saved with the design, so the customer's link opens the way the designer left it)
+S.house.tools = Object.assign({ pins: S.house.labels === false ? 'off' : 'names', wire: false, joints: false, dims: false, person: false,
+    paths: true, dayPath: true, ana: false, sun: false, hide: {} }, S.house.tools || {});
 let nextObsId = S.obs.reduce((m, o) => Math.max(m, o.id || 0), 0) + 1;
 
 function rectPts(w, d) { return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]; }
@@ -104,14 +107,37 @@ function obsTop(o) { return o.type === 'tree' ? o.h - S.roof.h : o.h; }
 // ------------------------------------------------------------------ sun
 function lat() { const v = parseFloat($('dLat').value); return Number.isFinite(v) ? v : DEFAULT_LAT; }
 /** Sun altitude / azimuth (degrees; azimuth from north, clockwise) on the 21st of a month at local solar time. */
-function sunPos(month, hour, latitude = lat()) {
-    const n = MONTH_START[month] + 21;
+function sunPos(month, hour, latitude = lat()) { return sunPosDay(MONTH_START[month] + 21, hour, latitude); }
+/** Same for any day of the year (1–365). */
+function sunPosDay(n, hour, latitude = lat()) {
     const decl = 23.44 * Math.sin((2 * Math.PI * (284 + n)) / 365) * D2R;
     const H = 15 * (hour - 12) * D2R, phi = latitude * D2R;
     const alt = Math.asin(Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(H));
     const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(decl) * Math.cos(phi)) + Math.PI;
     return { alt: alt * R2D, az: (az * R2D + 360) % 360 };
 }
+function lng() { const v = parseFloat($('dLng') ? $('dLng').value : ''); return Number.isFinite(v) ? v : 80.27; }
+/** Day of the year shown: the chosen date, else the 21st of the chosen month. */
+function curDay() { const d = +S.sun.day; return d >= 1 && d <= 365 ? d : MONTH_START[+S.sun.month] + 21; }
+function curSun() { return sunPosDay(curDay(), +S.sun.hour); }
+function monthOfDay(n) { let m = 0; while (m < 11 && MONTH_START[m + 1] < n) m++; return m; }
+function dayName(n) { const m = monthOfDay(n); return (n - MONTH_START[m]) + ' ' + MONTHS[m]; }
+/** Equation of time (minutes): how far sun time runs ahead of clock time through the year. */
+function eot(n) { const B = (2 * Math.PI * (n - 81)) / 364; return 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B); }
+const IST_MERIDIAN = 82.5;           // India Standard Time is set by 82.5° E
+/** Sun time (hours, 12 = sun due south) → Indian clock time, and back. */
+function toClock(solar, n = curDay()) { return solar - (lng() - IST_MERIDIAN) / 15 - eot(n) / 60; }
+function toSolar(clock, n = curDay()) { return clock + (lng() - IST_MERIDIAN) / 15 + eot(n) / 60; }
+function hhmm(h) { h = ((h % 24) + 24) % 24; let H = Math.floor(h), m = Math.round((h - H) * 60); if (m === 60) { H++; m = 0; } return String(H).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+/** Sunrise and sunset (sun time) for a day, or null when the sun does not set / rise (far north or south). */
+function sunTimes(n = curDay()) {
+    const decl = 23.44 * Math.sin((2 * Math.PI * (284 + n)) / 365) * D2R, phi = lat() * D2R;
+    const c = (Math.sin(-0.833 * D2R) - Math.sin(phi) * Math.sin(decl)) / (Math.cos(phi) * Math.cos(decl));
+    if (c <= -1 || c >= 1) return null;
+    const H0 = Math.acos(c) * R2D / 15;
+    return { rise: 12 - H0, set: 12 + H0, len: 2 * H0 };
+}
+const POINTS16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 /** Unit vector towards the sun in three.js coordinates. */
 function sunVec3(alt, az) { return new THREE.Vector3(Math.sin(az * D2R) * Math.cos(alt * D2R), Math.sin(alt * D2R), -Math.cos(az * D2R) * Math.cos(alt * D2R)); }
 /** Horizontal shadow displacement (plan metres) per metre of height. */
@@ -361,7 +387,7 @@ function renderPlan() {
     const rs = S.roof.pts.length >= 3 ? roofShape() : null;
     if (rs) rs.planes.forEach((pl) => { if (pl.face.length > 2) el('polygon', { points: ptsAttr(pl.face), class: 'roof-face' + (pl === panelFace() ? ' on' : '') }); });
     // shadows at the chosen month / time
-    const sp = sunPos(+S.sun.month, +S.sun.hour);
+    const sp = curSun();
     if (sp.alt > 1 && S.roof.pts.length >= 3) {
         const st = shadowStep(sp.alt, sp.az);
         const sh = el('g', { 'clip-path': 'url(#roofClip)' });
@@ -659,12 +685,11 @@ $('heatOn').addEventListener('change', () => { renderPlan(); build3d(); });
 
 // sun controls
 function sunLabel() {
-    const sp = sunPos(+S.sun.month, +S.sun.hour);
-    const h = Math.floor(S.sun.hour), m = Math.round((S.sun.hour - h) * 60);
-    $('sunLabel').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · sun ${sp.alt > 0 ? Math.round(sp.alt) + '° high' : 'below horizon'}`;
+    const sp = curSun();
+    $('sunLabel').textContent = `${dayName(curDay())} · ${hhmm(toClock(+S.sun.hour))} IST · sun ${sp.alt > 0 ? Math.round(sp.alt) + '° high' : 'below horizon'}`;
 }
-$('sunMonth').addEventListener('change', () => { S.sun.month = +$('sunMonth').value; sunLabel(); renderPlan(); updateSun(); });
-if ($('sunPathChk')) $('sunPathChk').addEventListener('change', updateSun);
+$('sunMonth').addEventListener('change', () => { S.sun.month = +$('sunMonth').value; S.sun.day = MONTH_START[S.sun.month] + 21; sunLabel(); renderPlan(); updateSun(); });
+if ($('sunPathChk')) { $('sunPathChk').checked = S.house.tools.paths; $('sunPathChk').addEventListener('change', () => { S.house.tools.paths = $('sunPathChk').checked; updateSun(); }); }
 $('sunHour').addEventListener('input', () => { S.sun.hour = +$('sunHour').value; sunLabel(); renderPlan(); updateSun(); });
 let playTimer = null;
 $('btnPlay').addEventListener('click', () => {
@@ -758,7 +783,7 @@ function init3d() {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
     const model = new THREE.Group(); scene.add(model);
-    R = { renderer, scene, camera, controls, sun, hemi, model, casters: [], panelMeshes: new Map(), target: new THREE.Vector3(), box };
+    R = { renderer, scene, camera, controls, sun, hemi, model, ground, casters: [], panelMeshes: new Map(), target: new THREE.Vector3(), box, marks: [] };
     controls.addEventListener('change', render3d);
     new ResizeObserver(resize3d).observe(box);
     pickSetup();
@@ -770,7 +795,7 @@ function resize3d() {
     if (!w || !h) return;
     R.renderer.setSize(w, h, false); R.camera.aspect = w / h; R.camera.updateProjectionMatrix(); render3d();
 }
-function render3d() { if (R) R.renderer.render(R.scene, R.camera); }
+function render3d() { if (R) { R.renderer.render(R.scene, R.camera); placeMarks(); } }
 /** Wall and roof UVs are in metres: repeat 0.5 = one texture tile every 2 m. */
 function rep(t, r) { const c = t.clone(); c.repeat.set(r, r); c.needsUpdate = true; return c; }
 const MAT = {
@@ -879,6 +904,7 @@ function build3d() {
             m.castShadow = true; m.receiveShadow = true; model.add(m); R.casters.push(m);
             const cap = new THREE.Mesh(new THREE.BoxGeometry(L + thk + 0.1, 0.06, thk + 0.1), MAT.coping); // coping on top
             cap.position.copy(m.position); cap.position.y = H + par + 0.03; cap.rotation.y = m.rotation.y; cap.castShadow = true; model.add(cap);
+            m.userData.obs = cap.userData.obs = 'parapet';
         });
     }
     // plinth: darker base band round the building
@@ -907,9 +933,10 @@ function build3d() {
             const crown = new THREE.Mesh(new THREE.SphereGeometry(o.w / 2, 18, 14), MAT.leaf);
             crown.scale.y = Math.max(0.6, (o.h - trunkH) / o.w); crown.position.y = trunkH + ((o.h - trunkH) / 2);
             crown.castShadow = true; g.add(crown); R.casters.push(crown);
-            g.position.copy(v3(o.x, o.y, 0)); model.add(g);
+            g.position.copy(v3(o.x, o.y, 0)); g.userData.obs = 'tree'; model.add(g);
             return;
         }
+        m.userData.obs = o.type;
         m.castShadow = true; m.receiveShadow = true; model.add(m); R.casters.push(m);
     });
     // panels on the structure
@@ -917,6 +944,8 @@ function build3d() {
     const front = +S.p.front || 0, A = S.p.az * D2R, { b } = frame();
     const heat = !R.plain && $('heatOn').checked && S.sim && !S.sim.stale;
     const geo = new THREE.BoxGeometry(a, 0.04, s), postGeo = new THREE.BoxGeometry(0.05, 1, 0.05);
+    const raised = !shape && front >= 1.2;   // walk-under structure: heavier columns, base plates and a brace
+    const colGeo = new THREE.BoxGeometry(0.09, 1, 0.09), plateGeo = new THREE.BoxGeometry(0.24, 0.02, 0.24);
     activePanels().forEach((p) => {
         let mat = MAT.panel;
         if (heat && S.sim.perPanel[p.key] != null) { mat = MAT.panel.clone(); mat.color = new THREE.Color(heatColour(S.sim.perPanel[p.key])); mat.userData.own = true; }
@@ -926,20 +955,26 @@ function build3d() {
         m.castShadow = true; m.receiveShadow = true; m.userData.key = p.key; m.userData.card = 'panels';
         model.add(m); R.casters.push(m); R.panelMeshes.set(p.key, m);
         // two posts: low edge and high edge
+        const legs = [];
         [[-1, front], [1, front + rise]].forEach(([side, hgt]) => {
             if (hgt < 0.05 || shape) return;     // on a sloped roof the panels are clamped flush, no legs
             const off = (side * (s * Math.cos(t))) / 2 * 0.85;
-            const post = new THREE.Mesh(postGeo, MAT.frame);
+            const post = new THREE.Mesh(raised ? colGeo : postGeo, MAT.frame);
             post.scale.y = hgt; post.position.copy(v3(p.c[0] + b[0] * off, p.c[1] + b[1] * off, H + hgt / 2));
-            post.userData.card = 'structure'; R.structPick.push(post);
-            model.add(post);
+            post.userData.card = 'structure'; post.userData.leg = side < 0 ? 'front' : 'back'; post.userData.key = p.key; R.structPick.push(post);
+            if (raised) { post.castShadow = true; const pl = new THREE.Mesh(plateGeo, MAT.frame); pl.position.copy(post.position).setY(H + 0.01); pl.rotation.y = Math.PI - A; model.add(pl); }
+            model.add(post); legs.push(post);
         });
+        if (raised && legs.length === 2) {   // diagonal brace from the foot of the front column to high on the back column
+            const f0 = legs[0].position.clone().setY(H + 0.15), b1 = legs[1].position.clone().setY(H + (front + rise) * 0.75);
+            model.add(beam(f0, b1, 0.025, MAT.frame));
+        }
     });
     // the whole house: equipment, cables, earthing, lightning arrester, EB pole
     if (S.house.on && activePanels().length) {
         R.house = buildHouse({ pts: ccw, H, parapet: par, panels: activePanels(), front, obs: S.obs, az: +S.p.az, wall: S.house.wall, plain: !!R.plain, real: !!tex, face: S.house.face, bare: S.house.style !== 'home', rise: shape ? roofRise : null });
         model.add(R.house.group);
-        R.house.labels.forEach((l) => { l.visible = S.house.labels; });
+        R.house.labels.forEach((l) => { l.visible = false; });   // the numbered labels (HTML, sharp at any zoom) replace these
         R.house.zone.visible = S.house.zone && !R.plain;
         if (!R.plain) makeDots();
     }
@@ -950,21 +985,68 @@ function build3d() {
     R.ext = ext;
     if (R.house && !R.plain && R.aimHouse) aimHouse();
     const sc = R.sun.shadow.camera; sc.left = -ext * 1.8; sc.right = ext * 1.8; sc.top = ext * 1.8; sc.bottom = -ext * 1.8; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
+    R.sunPathKey = null;
+    afterBuild();
     updateSun();
 }
-/** Sun path arcs (21 Jun, 21 Mar/Sep, 21 Dec) and a sun marker, around the building. */
+/** A round bar between two points (braces, dimension ticks). */
+function beam(p1, p2, r, mat) {
+    const d = p2.clone().sub(p1), L = d.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), mat);
+    m.position.copy(p1).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return m;
+}
+/** Small round number tag in the sky (hours on the sun paths). */
+function numSprite(text, bg, size) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    x.fillStyle = bg; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.font = 'bold ' + (text.length > 2 ? 24 : 30) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 32, 34);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, fog: false }));
+    sp.scale.set(size, size, 1); sp.renderOrder = 12;
+    return sp;
+}
+/**
+ * Sun paths around the building: 21 Jun, 21 Mar/Sep and 21 Dec arcs, the chosen day's path with clock hours,
+ * and (on request) the hour figures – where the sun stands at each clock hour through the year (analemma).
+ * Redrawn only when the day, place or switches change, not every step of Play.
+ */
 function drawSunPath() {
     if (!R) return;
-    if (R.sunPath) { R.scene.remove(R.sunPath); R.sunPath.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); R.sunPath = null; }
-    const chk = $('sunPathChk');
-    if (chk && !chk.checked) return;
-    const g = new THREE.Group(), rad = sunRadius();
-    [[5, 0xf97316, 'Jun 21'], [2, 0xfacc15, 'Mar / Sep 21'], [11, 0x3b82f6, 'Dec 21']].forEach(([mo, col]) => {
+    const T = S.house.tools, rad = sunRadius(), n0 = curDay();
+    const key = [n0, lat(), lng(), T.paths, T.dayPath, T.ana, rad, R.target.x, R.target.y, R.target.z].join('|');
+    if (R.sunPathKey === key) return;
+    R.sunPathKey = key;
+    if (R.sunPath) { R.scene.remove(R.sunPath); R.sunPath.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); R.sunPath = null; }
+    if (!T.paths && !T.dayPath && !T.ana) return;
+    const g = new THREE.Group(), at = (sp) => R.target.clone().addScaledVector(sunVec3(sp.alt, sp.az), rad);
+    const line = (pts, col, opts = {}) => {
+        if (pts.length < 2) return;
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = opts.dash ? new THREE.LineDashedMaterial({ color: col, dashSize: rad * 0.03, gapSize: rad * 0.02, transparent: true, opacity: opts.op || 1 }) : new THREE.LineBasicMaterial({ color: col, transparent: !!opts.op, opacity: opts.op || 1 });
+        const l = new THREE.Line(geo, mat); if (opts.dash) l.computeLineDistances(); g.add(l);
+    };
+    if (T.paths) {
+        [[172, 0xf97316], [80, 0xfacc15], [355, 0x3b82f6]].forEach(([n, col]) => {
+            const pts = [];
+            for (let h = 4; h <= 20; h += 0.25) { const sp = sunPosDay(n, h); if (sp.alt > 0) pts.push(at(sp)); }
+            line(pts, col);
+            for (let h = 6; h <= 18; h += 3) { const sp = sunPosDay(n, h); if (sp.alt > 0) { const d = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.012, 10, 8), new THREE.MeshBasicMaterial({ color: col })); d.position.copy(at(sp)); g.add(d); } }
+        });
+    }
+    if (T.dayPath) {   // the chosen day: dashed white path, a number at every clock hour (IST)
         const pts = [];
-        for (let h = 4; h <= 20; h += 0.25) { const sp = sunPos(mo, h); if (sp.alt > 0) pts.push(R.target.clone().addScaledVector(sunVec3(sp.alt, sp.az), rad)); }
-        if (pts.length > 1) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: col, linewidth: 2 })));
-        for (let h = 6; h <= 18; h += 3) { const sp = sunPos(mo, h); if (sp.alt > 0) { const d = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.012, 10, 8), new THREE.MeshBasicMaterial({ color: col })); d.position.copy(R.target).addScaledVector(sunVec3(sp.alt, sp.az), rad); g.add(d); } }
-    });
+        for (let h = 4; h <= 20; h += 0.2) { const sp = sunPosDay(n0, h); if (sp.alt > 0) pts.push(at(sp)); }
+        line(pts, 0xffffff, { dash: true });
+        for (let c = 5; c <= 19; c++) { const sp = sunPosDay(n0, toSolar(c, n0)); if (sp.alt > 1) { const t = numSprite(String(c), 'rgba(15,23,42,.78)', rad * 0.05); t.position.copy(at(sp)); g.add(t); } }
+    }
+    if (T.ana) {       // hour figures: the sun at the same clock time every few days of the year
+        for (let c = 7; c <= 17; c++) {
+            const pts = []; let top = null;
+            for (let n = 1; n <= 366; n += 4) { const sp = sunPosDay(Math.min(n, 365), toSolar(c, n)); if (sp.alt > 0) { const v = at(sp); pts.push(v); if (!top || v.y > top.y) top = v; } }
+            line(pts, 0xe0e7ff, { op: 0.75 });
+            if (top) { const t = numSprite(String(c), 'rgba(79,70,229,.85)', rad * 0.045); t.position.copy(top).add(new THREE.Vector3(0, rad * 0.04, 0)); g.add(t); }
+        }
+    }
     // N/E/S/W letters on the ground
     [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, az]) => {
         const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = t === 'N' ? '#dc2626' : '#334155'; x.font = 'bold 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 32, 34);
@@ -1047,7 +1129,7 @@ function bestAngle() {
 function updateSun() {
     drawSunPath();
     if (!R) return;
-    const sp = sunPos(+S.sun.month, +S.sun.hour);
+    const sp = curSun();
     const dir = sunVec3(Math.max(sp.alt, 0.5), sp.az);
     R.sun.position.copy(R.target).addScaledVector(dir, 150);
     R.sun.target.position.copy(R.target);
@@ -1056,7 +1138,7 @@ function updateSun() {
     R.sun.color.setRGB(1, 0.78 + 0.18 * low, 0.6 + 0.28 * low);
     if (R.hemi) R.hemi.intensity = sp.alt > 0 ? 0.85 + 0.3 * low : 0.4;
     placeSun(sp); skyFor(sp.alt);
-    flowInfo();
+    flowInfo(); sunPanelSync();
     render3d();
 }
 
@@ -1071,7 +1153,7 @@ function houseSpec() {
 }
 /** Power now: panels' output at this sun position (clear sky) and the house load. */
 function powerNow() {
-    const kw = computeEnergy().kw, sp = sunPos(+S.sun.month, +S.sun.hour);
+    const kw = computeEnergy().kw, sp = curSun();
     if (sp.alt <= 0 || !kw) return { gen: 0, load: +S.house.load || 0, alt: sp.alt };
     const t = (+S.p.tilt || 0) * D2R, a = (+S.p.az || 0) * D2R, v = sunVec3(sp.alt, sp.az);
     const cos = Math.sin(a) * Math.sin(t) * v.x + Math.cos(t) * v.y + Math.cos(a) * Math.sin(t) * -v.z;
@@ -1086,6 +1168,7 @@ function overlay() {
         const exit = document.createElement('button'); exit.type = 'button'; exit.className = 'btn btn-sm btn-light rd-exit'; exit.innerHTML = '<i class="bi bi-fullscreen-exit"></i> Exit'; exit.hidden = true;
         exit.addEventListener('click', () => document.exitFullscreen && document.exitFullscreen()); R.box.appendChild(exit);
         R.ov = { card, info, exit };
+        toolsUi(R.ov);
     }
     return R.ov;
 }
@@ -1114,7 +1197,7 @@ function makeDots() {
     const add = (name, kind) => {
         const t = f[name]; if (!t) return;
         const k = Math.max(3, Math.ceil(t.length / 0.8));
-        for (let i = 0; i < k; i++) { const m = new THREE.Mesh(G, mats[kind]); m.visible = false; R.model.add(m); R.dots.push({ m, t, kind, name, off: i / k }); }
+        for (let i = 0; i < k; i++) { const m = new THREE.Mesh(G, mats[kind]); m.visible = false; m.userData.dot = true; R.model.add(m); R.dots.push({ m, t, kind, name, off: i / k }); }
     };
     ['dc', 'dc2'].forEach((n) => add(n, 'dc')); ['ac1', 'ac2', 'home'].forEach((n) => add(n, 'ac')); add('grid', 'grid');
     R.dotMats = mats;
@@ -1157,7 +1240,7 @@ function houseControls() {
     const bind = (id, key, fn) => { const e = $(id); if (!e) return; e.checked = !!S.house[key]; e.addEventListener('change', () => { S.house[key] = e.checked; S.dirty = true; fn(); sync(); }); };
     bind('houseOn', 'on', () => { R.aimHouse = S.house.on; build3d(); flowInfo(); startLoop(); if (!S.house.on) showCard(null); });
     bind('flowOn', 'flow', () => { R.dots.forEach((d) => { d.m.visible = false; }); render3d(); startLoop(); });
-    bind('labelsOn', 'labels', () => { if (R.house) R.house.labels.forEach((l) => { l.visible = S.house.labels; }); render3d(); });
+    bind('labelsOn', 'labels', () => { S.house.tools.pins = S.house.labels ? 'names' : 'off'; afterBuild(); render3d(); });
     bind('zoneOn', 'zone', () => { if (R.house) R.house.zone.visible = S.house.zone; render3d(); });
     if ($('houseStyle')) {
         $('houseStyle').value = S.house.style === 'home' ? 'home' : 'plain';
@@ -1175,18 +1258,486 @@ function houseControls() {
 function pickSetup() {
     const cv = R.renderer.domElement, ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
     let down = null;
-    cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; R.controls.autoRotate = false; });
+    cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; R.controls.autoRotate = false; stopTour(true); });
     cv.addEventListener('pointerup', (e) => {
         if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
         const r = cv.getBoundingClientRect();
         ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         ray.setFromCamera(ptr, R.camera);
+        if (R.measure) { measureClick(ray); return; }
         const list = [...(R.house ? R.house.pick : []), ...R.panelMeshes.values(), ...(R.structPick || [])];
         const hit = ray.intersectObjects(list.filter((o) => o.visible), true).find((h) => h.object.userData.card);
         showCard(hit ? hit.object.userData.card : null);
     });
 }
 
+// ------------------------------------------------------------------ 3D tools
+// Numbered part labels, sun study, wiring and joints, sizes, a person for scale, compass, top view,
+// obstacle switches, summary line, guided tour, measuring tape and "save picture". All drawn here, no paid service.
+const ftin = (m) => { const i = Math.round(m / 0.0254), f = Math.floor(i / 12); return `${f}' ${i % 12}"`; };
+const mft = (m) => `${m.toFixed(m < 10 ? 2 : 1)} m (${ftin(m)})`;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PARTS = [['panels', 'Solar panels'], ['structure', 'Mounting structure'], ['la', 'Lightning arrester'], ['dcdb', 'DCDB'], ['inverter', 'Inverter'],
+    ['acdb', 'ACDB'], ['meter', 'Net meter'], ['board', 'Main board'], ['pole', 'EB grid supply'], ['earthing', 'Earth pits']];
+const WIRE = { dc: [0xf97316, 'DC cable (panels → DCDB → inverter)'], ac: [0x2563eb, 'AC cable (inverter → ACDB → meter → board)'], earth: [0x16a34a, 'Earthing strips'], la: [0xb45309, 'Lightning down conductor'], grid: [0x7c3aed, 'EB service wire'] };
+const JOINT = { mc4: [0xfacc15, 'MC4 connectors'], gland: [0x38bdf8, 'Cable glands'], bend: [0xf43f5e, 'Bends / couplers'], clamp: [0xffffff, 'Saddle clamps (every 1 m)'] };
+const GHOST = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.14, depthWrite: false, roughness: 1 });
+const GHOST_PANEL = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, transparent: true, opacity: 0.35, depthWrite: false });
+const wireMats = {}; Object.entries(WIRE).forEach(([k, [c]]) => { wireMats[k] = new THREE.MeshBasicMaterial({ color: c }); });
+
+function toolsUi(ov) {
+    const T = S.house.tools, box = R.box;
+    const div = (cls, html) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; box.appendChild(d); return d; };
+    ov.layer = div('rd-layer');
+    ov.sum = div('rd-sum');
+    ov.compass = div('rd-compass', '<svg viewBox="-30 -30 60 60" width="56" height="56"><circle r="27" fill="rgba(255,255,255,.92)" stroke="#cbd5e1"/><g class="rose"><path d="M0-22 6 0H-6z" fill="#dc2626"/><path d="M0 22 6 0H-6z" fill="#94a3b8"/><text y="-12" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">N</text></g></svg>');
+    ov.compass.title = 'Compass – click to look north';
+    ov.legend = div('rd-legend'); ov.legend.hidden = true;
+    ov.tour = div('rd-tourbar'); ov.tour.hidden = true;
+    ov.sunp = div('rd-sun'); ov.sunp.hidden = true;
+    const B = [
+        ['tour', 'bi-signpost-2', 'Tour', 'Guided tour: every part, one by one'],
+        ['pins', 'bi-123', 'Labels', 'Part labels: names → numbers → off'],
+        ['sun', 'bi-brightness-alt-high', 'Sun', 'Sun study: any date and time, sunrise and sunset, sun on the panels'],
+        ['wire', 'bi-diagram-3', 'Wiring', 'Wiring view: cables in colour, the house see-through'],
+        ['joints', 'bi-nut', 'Joints', 'MC4 connectors, glands, bends and clamps'],
+        ['dims', 'bi-rulers', 'Sizes', 'Array size, leg heights, space under the panels'],
+        ['person', 'bi-person-standing', 'Person', 'A 1.7 m person for scale'],
+        ['hide', 'bi-eye-slash', 'Hide', 'Hide the water tank, staircase room, trees or parapet'],
+        ['top', 'bi-arrow-down-square', 'Top', 'Top view / 3D view'],
+        ['reset', 'bi-arrow-counterclockwise', 'Reset', 'Back to the starting view'],
+        ['measure', 'bi-arrows-angle-expand', 'Measure', 'Click two points to measure'],
+        ['photo', 'bi-camera', 'Picture', 'Save this view as a picture'],
+    ];
+    ov.rail = div('rd-rail', B.map(([k, i, t, tip]) => `<button type="button" data-tool="${k}" title="${tip}"><i class="bi ${i}"></i><span>${t}</span></button>`).join(''));
+    ov.hideMenu = div('rd-menu'); ov.hideMenu.hidden = true;
+    ov.rail.addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (b) tool(b.dataset.tool); });
+    ov.compass.addEventListener('click', () => { const d = Math.max(9, R.ext * 1.6); flyTo(R.target.clone().add(new THREE.Vector3(0, d * 0.6, d)), R.target.clone()); });
+    ov.layer.addEventListener('click', (e) => { const p = e.target.closest('[data-card]'); if (p) { stopTour(true); showCard(p.dataset.card); } });
+    sunPanel(ov);
+    railState();
+}
+function railState() {
+    const ov = R && R.ov; if (!ov || !ov.rail) return;
+    const T = S.house.tools, on = { pins: T.pins !== 'off', sun: T.sun, wire: T.wire, joints: T.joints, dims: T.dims, person: T.person, hide: Object.values(T.hide).some(Boolean), top: !!R.topFrom, measure: !!R.measure, tour: !!R.tourOn };
+    ov.rail.querySelectorAll('[data-tool]').forEach((b) => {
+        const k = b.dataset.tool; b.classList.toggle('on', !!on[k]);
+        if (k === 'pins') b.querySelector('span').textContent = T.pins === 'numbers' ? 'Numbers' : 'Labels';
+        if (k === 'top') b.querySelector('span').textContent = R.topFrom ? '3D' : 'Top';
+        if (['tour', 'wire', 'joints'].includes(k)) b.hidden = !R.house;
+    });
+    ov.sunp.hidden = !T.sun;
+}
+function tool(k) {
+    const T = S.house.tools;
+    if (k === 'pins') { T.pins = { names: 'numbers', numbers: 'off', off: 'names' }[T.pins] || 'names'; S.house.labels = T.pins !== 'off'; if ($('labelsOn')) $('labelsOn').checked = S.house.labels; }
+    else if (k === 'sun') { T.sun = !T.sun; R.sunPathKey = null; }
+    else if (['wire', 'joints', 'dims', 'person'].includes(k)) { T[k] = !T[k]; if (k === 'wire' && !T.wire) { S.dirty = true; build3d(); startLoop(); railState(); return; } }
+    else if (k === 'hide') { hideMenu(); return; }
+    else if (k === 'top') { topView(); }
+    else if (k === 'reset') { R.topFrom = null; resetView(); }
+    else if (k === 'measure') { R.measure = R.measure ? null : { pts: [] }; clearMeasure(); if (R.measure) toast('Click two points on the house or the ground to measure.'); }
+    else if (k === 'photo') { savePicture(); return; }
+    else if (k === 'tour') { R.tourOn ? stopTour() : startTour(); railState(); return; }
+    S.dirty = true;
+    afterBuild(); railState(); sunPanelSync(); updateSun();
+}
+function toast(t) {
+    const ov = overlay(); if (!ov.toast) { ov.toast = document.createElement('div'); ov.toast.className = 'rd-toast'; R.box.appendChild(ov.toast); }
+    ov.toast.textContent = t; ov.toast.hidden = false; clearTimeout(ov.toastT); ov.toastT = setTimeout(() => { ov.toast.hidden = true; }, 3500);
+}
+
+/** Re-applies every tool to a freshly built model (build3d calls this). */
+function afterBuild() {
+    if (!R) return;
+    const ov = overlay(); if (!ov || !ov.layer) return;
+    if (R.tools) { R.model.remove(R.tools); R.tools.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    R.tools = new THREE.Group(); R.model.add(R.tools);
+    R.marks = []; ov.layer.innerHTML = ''; R.dayWin = null;
+    if (R.plain) return;
+    applyHide(); applyWiring(); addJoints(); addDims(); addPerson(); addPins(); summary(); legend();
+    if (R.measure) drawMeasure();
+    railState();
+}
+function mark(html, p, cls, data) {
+    const el = document.createElement('div'); el.className = cls; el.innerHTML = cls.startsWith('rd-dim') ? `<span class="rd-dim-tag">${html}</span>` : html;
+    if (data) el.dataset.card = data;
+    R.ov.layer.appendChild(el); const m = { el, p: p.clone() }; R.marks.push(m); return m;
+}
+/** Keeps the HTML labels on their 3D points (after every render). */
+function placeMarks() {
+    if (!R || !R.ov || !R.ov.layer) return;
+    const w = R.box.clientWidth, h = R.box.clientHeight, v = new THREE.Vector3(), boxes = [], numbers = S.house.tools.pins === 'numbers';
+    R.marks.forEach((m) => {
+        v.copy(m.p).project(R.camera);
+        const off = v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1;
+        m.el.style.display = off ? 'none' : '';
+        if (off) return;
+        const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h;
+        m.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+        if (!m.pin) return;
+        // a name that would cover an earlier label shrinks to its number (hover still shows the name)
+        const top = y - (m.tall ? 60 : 32) - 24, box = (bw) => [x - bw / 2, top, x + bw / 2, top + 24];
+        let b = box(numbers ? 24 : m.w);
+        const hit = !numbers && boxes.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+        if (hit) b = box(24);
+        m.el.classList.toggle('num', numbers || hit); boxes.push(b);
+    });
+    const d = R.controls.target.clone().sub(R.camera.position), head = Math.atan2(d.x, -d.z) * R2D;
+    const rose = R.ov.compass.querySelector('.rose'); if (rose) rose.setAttribute('transform', `rotate(${(-head).toFixed(1)})`);
+}
+
+// ---- numbered labels
+function partAnchors() {
+    const out = {}, ms = [...R.panelMeshes.values()];
+    if (ms.length) {
+        const c = new THREE.Vector3(); ms.forEach((m) => c.add(m.position)); c.divideScalar(ms.length);
+        const near = ms.reduce((a, m) => (m.position.distanceTo(c) < a.position.distanceTo(c) ? m : a), ms[0]);
+        out.panels = near.position.clone().add(new THREE.Vector3(0, 0.15, 0));
+    }
+    const legs = R.structPick || [];
+    if (legs.length) { const L = legs.reduce((a, p) => (p.position.distanceTo(R.camera.position) < a.position.distanceTo(R.camera.position) ? p : a), legs[0]); out.structure = L.position.clone(); }
+    else if (ms.length) out.structure = ms[ms.length - 1].position.clone().add(new THREE.Vector3(0, -0.08, 0));
+    const a = R.house && R.house.anchors;
+    if (a) { ['la', 'dcdb', 'inverter', 'acdb', 'meter', 'board', 'pole'].forEach((k) => { if (a[k]) out[k] = a[k]; }); if (a.pits.length) out.earthing = a.pits[Math.min(1, a.pits.length - 1)]; }
+    return out;
+}
+function addPins() {
+    const T = S.house.tools; R.pinList = [];
+    const at = partAnchors();
+    PARTS.forEach(([k, name], i) => {
+        if (!at[k]) return;
+        const num = R.pinList.length + 1;
+        R.pinList.push({ k, name, p: at[k], num });
+        if (T.pins === 'off') return;
+        const m = mark(`<span class="rd-pin-tag"><b>${num}</b><span>${esc(name)}</span></span>`, at[k], 'rd-pin' + (T.pins === 'numbers' ? ' num' : '') + (i % 2 ? ' tall' : ''), k);
+        m.el.title = name + ' – click for details'; m.pin = true; m.tall = i % 2 === 1; m.w = name.length * 6.8 + 38;
+    });
+}
+function legend() {
+    const ov = R.ov, T = S.house.tools, rows = [];
+    if (T.pins === 'numbers' && R.pinList.length) rows.push('<div class="fw-semibold">Parts</div>' + R.pinList.map((p) => `<div class="rd-lg" data-card="${p.k}"><b class="rd-n">${p.num}</b> ${esc(p.name)}</div>`).join(''));
+    if (T.wire && R.house) {
+        const len = {}; R.house.wires.forEach(({ kind, t }) => { len[kind] = (len[kind] || 0) + t.length; });
+        rows.push('<div class="fw-semibold">Wiring</div>' + Object.entries(WIRE).filter(([k]) => len[k]).map(([k, [c, name]]) => `<div class="rd-lg"><i style="background:#${c.toString(16).padStart(6, '0')}"></i> ${name} · ${Math.ceil(len[k])} m</div>`).join(''));
+    }
+    if (T.joints && R.jointCount) rows.push('<div class="fw-semibold">Joints</div>' + Object.entries(JOINT).filter(([k]) => R.jointCount[k]).map(([k, [c, name]]) => `<div class="rd-lg"><i class="dot" style="background:#${c.toString(16).padStart(6, '0')}"></i> ${name}: ${R.jointCount[k]}</div>`).join(''));
+    ov.legend.innerHTML = rows.join('<hr class="my-1">'); ov.legend.hidden = !rows.length;
+    ov.legend.querySelectorAll('[data-card]').forEach((d) => d.addEventListener('click', () => showCard(d.dataset.card)));
+}
+
+// ---- wiring view and joints
+function applyWiring() {
+    if (!S.house.tools.wire || !R.house) return;
+    const keep = new Set(['dcdb', 'inverter', 'acdb', 'meter', 'board', 'la', 'pole']), panels = new Set(R.panelMeshes.values());
+    R.model.traverse((o) => {
+        if (!o.isMesh || o.userData.wire || o.userData.dot || keep.has(o.userData.card) || o.parent === R.tools) return;
+        o.material = panels.has(o) ? GHOST_PANEL : GHOST; o.castShadow = false;
+    });
+    R.house.wires.forEach(({ kind, t }) => { t.mesh.material = wireMats[kind]; t.mesh.visible = true; });
+}
+function addJoints() {
+    R.jointCount = null;
+    if (!S.house.tools.joints || !R.house) return;
+    const geo = { mc4: new THREE.BoxGeometry(0.16, 0.07, 0.07), gland: new THREE.CylinderGeometry(0.05, 0.05, 0.07, 12), bend: new THREE.SphereGeometry(0.075, 12, 8), clamp: new THREE.BoxGeometry(0.12, 0.035, 0.12) };
+    const mats = {}; Object.entries(JOINT).forEach(([k, [c]]) => { mats[k] = new THREE.MeshBasicMaterial({ color: c }); });
+    const count = {}, put = (p, k) => { const m = new THREE.Mesh(geo[k], mats[k]); m.position.copy(p); R.tools.add(m); count[k] = (count[k] || 0) + 1; };
+    R.house.joints.forEach((j) => put(j.p, j.kind));
+    R.panelMeshes.forEach((m) => put(m.localToWorld(new THREE.Vector3(0, -0.06, 0)), 'mc4'));   // junction box and MC4 pair under every panel
+    R.house.wires.forEach(({ kind, t }) => {
+        if (kind === 'grid' || kind === 'ac') return;      // overhead wire / short runs between the boxes
+        const L = t.length;
+        for (let d = 0.8; d < L - 0.4; d += 1) put(t.path.getPointAt(d / L), 'clamp');
+    });
+    R.jointCount = count;
+}
+
+// ---- sizes
+function addDims() {
+    if (!S.house.tools.dims) return;
+    const list = activePanels(); if (!list.length) return;
+    const { r, b } = frame(), { s, t, rise } = panelDims(), shape = roofShape(), H = +S.roof.h || 6, front = +S.p.front || 0;
+    const corners = list.flatMap((p) => p.corners);
+    const us = corners.map((c) => dot(c, r)), vs = corners.map((c) => dot(c, b));
+    const u0 = Math.min(...us), u1 = Math.max(...us), w0 = Math.min(...vs), w1 = Math.max(...vs);
+    const P = (u, v, h) => v3(u * r[0] + v * b[0], u * r[1] + v * b[1], h);
+    const mat = new THREE.LineBasicMaterial({ color: 0xfacc15, depthTest: false });
+    const seg = (A, B2, tick) => {
+        const pts = [A, B2]; const g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g, mat); l.renderOrder = 11; R.tools.add(l);
+        if (tick) [A, B2].forEach((q) => { const tg = new THREE.BufferGeometry().setFromPoints([q.clone().add(tick), q.clone().sub(tick)]); const tl = new THREE.Line(tg, mat); tl.renderOrder = 11; R.tools.add(tl); });
+    };
+    const roofAt = (u, v) => H + (shape ? roofRise([u * r[0] + v * b[0], u * r[1] + v * b[1]]) : 0) + 0.06;
+    const hw = roofAt((u0 + u1) / 2, w0 - 0.4), hd = roofAt(u1 + 0.4, (w0 + w1) / 2);
+    seg(P(u0, w0 - 0.4, hw), P(u1, w0 - 0.4, hw), P(0, 0.15, 0).sub(P(0, 0, 0)));
+    mark(`Array width ${mft(u1 - u0)}`, P((u0 + u1) / 2, w0 - 0.4, hw), 'rd-dim');
+    seg(P(u1 + 0.4, w0, hd), P(u1 + 0.4, w1, hd), P(0.15, 0, 0).sub(P(0, 0, 0)));
+    mark(`Array depth ${mft(w1 - w0)}`, P(u1 + 0.4, (w0 + w1) / 2, hd), 'rd-dim');
+    if (shape) mark('Panels clamped flush on the roof', P((u0 + u1) / 2, (w0 + w1) / 2, roofAt((u0 + u1) / 2, (w0 + w1) / 2) + 0.4), 'rd-dim');
+    else if (front > 0.05) {
+        // legs of the corner panel nearest the front-right corner
+        const c = list.reduce((a, p) => (dot(p.c, r) - dot(p.c, b) > dot(a.c, r) - dot(a.c, b) ? p : a), list[0]);
+        const half = (s * Math.cos(t)) / 2 * 0.85, cu = dot(c.c, r) + 0.35, cv = dot(c.c, b);
+        [['Front leg', -half, front], ['Back leg', half, front + rise]].forEach(([name, off, hgt]) => {
+            seg(P(cu, cv + off, H), P(cu, cv + off, H + hgt), P(0.08, 0, 0).sub(P(0, 0, 0)));
+            mark(`${name} ${mft(hgt)}`, P(cu, cv + off, H + hgt / 2), 'rd-dim');
+        });
+        if (front >= 1.5) {   // raised structure: the space under the panels can be used
+            const box = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, front - 0.05, w1 - w0), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.12, depthWrite: false }));
+            box.position.copy(P((u0 + u1) / 2, (w0 + w1) / 2, H + (front - 0.05) / 2)); box.rotation.y = Math.atan2(r[1], r[0]); R.tools.add(box);
+            mark(`<i class="bi bi-box-seam"></i> Usable space under the panels · ${ftin(front)} clear · ${Math.round((u1 - u0) * (w1 - w0))} m² (${Math.round((u1 - u0) * (w1 - w0) * 10.764)} sq ft)`, P((u0 + u1) / 2, (w0 + w1) / 2, H + 0.6), 'rd-dim green');
+        }
+    }
+    // building height at the corner nearest the camera
+    const q = S.roof.pts.reduce((a, p) => (v3(p[0], p[1], 0).distanceTo(R.camera.position) < v3(a[0], a[1], 0).distanceTo(R.camera.position) ? p : a), S.roof.pts[0]);
+    const cn = centroid(S.roof.pts), dl = Math.hypot(q[0] - cn[0], q[1] - cn[1]) || 1, o = [q[0] + ((q[0] - cn[0]) / dl) * 0.5, q[1] + ((q[1] - cn[1]) / dl) * 0.5];
+    seg(v3(o[0], o[1], 0), v3(o[0], o[1], H), new THREE.Vector3(0.15, 0, 0));
+    mark(`Building ${mft(H)}`, v3(o[0], o[1], H / 2), 'rd-dim');
+}
+
+// ---- person for scale
+function addPerson() {
+    if (!S.house.tools.person) return;
+    const roof = S.roof.pts, list = activePanels(), H = +S.roof.h || 6, shape = roofShape();
+    const xs = roof.map((p) => p[0]), ys = roof.map((p) => p[1]);
+    let best = null;
+    for (let x = Math.min(...xs) + 0.6; x <= Math.max(...xs) - 0.6; x += 0.4) for (let y = Math.min(...ys) + 0.6; y <= Math.max(...ys) - 0.6; y += 0.4) {
+        const q = [x, y]; if (!inside(q, roof) || minEdgeDist(q, roof) < 0.6) continue;
+        if (S.obs.some((o) => o.type !== 'tree' && inside(q, obsPoly(o)))) continue;
+        const dp = list.length ? Math.min(...list.map((p) => Math.hypot(p.c[0] - x, p.c[1] - y))) : 2;
+        if (dp < 1.3) continue;
+        const sc = Math.abs(dp - 1.8); if (!best || sc < best.sc) best = { q, sc };
+    }
+    const g = new THREE.Group();
+    const skin = new THREE.MeshStandardMaterial({ color: 0xb97a4a, roughness: 0.8 }), shirt = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.8 }), pant = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
+    const part = (geo, m, x, y) => { const p = new THREE.Mesh(geo, m); p.position.set(x, y, 0); p.castShadow = true; g.add(p); return p; };
+    [-0.1, 0.1].forEach((x) => part(new THREE.CylinderGeometry(0.075, 0.065, 0.86, 10), pant, x, 0.43));
+    part(new THREE.CylinderGeometry(0.2, 0.17, 0.6, 12), shirt, 0, 1.15).scale.z = 0.6;
+    [-0.26, 0.26].forEach((x) => { const a = part(new THREE.CylinderGeometry(0.05, 0.045, 0.62, 8), shirt, x, 1.12); a.rotation.z = x > 0 ? 0.08 : -0.08; });
+    part(new THREE.SphereGeometry(0.115, 16, 12), skin, 0, 1.585);
+    let base;
+    if (best) base = v3(best.q[0], best.q[1], H + (shape ? roofRise(best.q) : 0));
+    else base = R.house ? R.house.wallMid.clone().addScaledVector(R.house.outDir, 2.6).setY(0) : R.target.clone().setY(0).add(new THREE.Vector3(R.ext, 0, 0));
+    g.position.copy(base);
+    const look = R.panelMeshes.size ? [...R.panelMeshes.values()][0].position : R.target; g.rotation.y = Math.atan2(look.x - base.x, look.z - base.z);
+    R.tools.add(g);
+    mark(`<i class="bi bi-person-standing"></i> 1.7 m (5' 7")`, base.clone().add(new THREE.Vector3(0, 1.95, 0)), 'rd-dim');
+}
+
+// ---- obstacles on / off (view only)
+function hideMenu() {
+    const ov = R.ov, T = S.house.tools, types = [];
+    const have = new Set(S.obs.map((o) => o.type));
+    [['tank', 'Water tanks'], ['room', 'Staircase room (mumty)'], ['tree', 'Trees']].forEach(([k, n]) => { if (have.has(k)) types.push([k, n]); });
+    if (!roofShape() && (+S.roof.parapet || 0) > 0.01) types.push(['parapet', 'Parapet wall']);
+    ov.hideMenu.innerHTML = '<div class="fw-semibold mb-1">Show on the roof</div>' + (types.length ? types.map(([k, n]) => `<label class="d-flex align-items-center gap-2"><input type="checkbox" class="form-check-input mt-0" data-k="${k}" ${T.hide[k] ? '' : 'checked'}> ${n}</label>`).join('') : '<div class="text-muted">No tanks, rooms, trees or parapet on this roof.</div>')
+        + '<div class="text-muted mt-1" style="font-size:.7rem">Only hides them in the picture; their shadows still count.</div>';
+    ov.hideMenu.hidden = !ov.hideMenu.hidden;
+    ov.hideMenu.querySelectorAll('[data-k]').forEach((c) => c.addEventListener('change', () => { T.hide[c.dataset.k] = !c.checked; S.dirty = true; build3d(); startLoop(); }));
+}
+function applyHide() {
+    const h = S.house.tools.hide;
+    R.model.traverse((o) => { if (o.userData.obs) o.visible = !h[o.userData.obs]; });
+}
+
+// ---- summary line
+function summary() {
+    const ov = R.ov, e = computeEnergy(), hs = houseSpec(), l = hs.len;
+    const shape = roofShape(), type = { flat: 'Flat RCC roof', shed: 'One-slope roof', gable: 'Gable roof', hip: 'Hip roof' }[S.roof.type || 'flat'] || 'Roof';
+    const raised = !shape && (+S.p.front || 0) >= 1.5 ? ' (raised)' : '';
+    const bits = [`<i class="bi bi-house"></i> ${type}${raised}`, `${hs.facing}-facing, ${hs.tilt}°`, `<b>${e.kw.toFixed(2)} kW</b> · ${e.n} × ${hs.watt} W panels`];
+    if (R.house) bits.push(`${hs.inverterKw} kW inverter`, `Cable ≈ ${Math.ceil(l.dc + l.ac)} m + earthing ${Math.ceil(l.earth)} m`);
+    if (e.kwh) bits.push(`≈ ${Math.round(e.kwh / 12).toLocaleString('en-IN')} units / month`);
+    ov.sum.innerHTML = '<span>' + bits.join('<span class="sep">·</span>') + '</span>';
+    R.sumText = bits.map((t) => t.replace(/<[^>]+>/g, '').trim()).join('  ·  ');
+    ov.sum.firstChild.title = R.sumText;
+}
+
+// ---- camera: fly, top, reset
+function flyTo(pos, tgt, ms = 900) {
+    const p0 = R.camera.position.clone(), t0 = R.controls.target.clone(), start = performance.now();
+    R.flying = true;
+    const step = (now) => {
+        const k = Math.min(1, (now - start) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        R.camera.position.lerpVectors(p0, pos, e); R.controls.target.lerpVectors(t0, tgt, e); R.controls.update(); render3d();
+        if (k < 1) requestAnimationFrame(step); else R.flying = false;
+    };
+    requestAnimationFrame(step);
+}
+function topView() {
+    if (R.topFrom) { const f = R.topFrom; R.topFrom = null; flyTo(f.pos, f.tgt); return; }
+    R.topFrom = { pos: R.camera.position.clone(), tgt: R.controls.target.clone() };
+    flyTo(R.target.clone().add(new THREE.Vector3(0, Math.max(14, R.ext * 2.4), 0.01)), R.target.clone());
+}
+function resetView() {
+    if (R.house) {
+        const h = R.house, d = Math.max(9, (R.ext || 10) * 1.1), side = new THREE.Vector3(-h.outDir.z, 0, h.outDir.x);
+        flyTo(h.wallMid.clone().addScaledVector(h.outDir, d).addScaledVector(side, d * 0.45).setY(R.target.y * 0.6 + d * 0.45), h.wallMid.clone().setY(Math.max(1.5, R.target.y * 0.5)));
+    } else flyTo(R.target.clone().add(new THREE.Vector3(R.ext * 1.1, R.ext * 1.25, R.ext * 1.6)), R.target.clone());
+}
+
+// ---- guided tour
+function startTour() {
+    if (!R.pinList || !R.pinList.length) return;
+    R.tourOn = { i: 0, auto: true }; tourStep();
+}
+function stopTour(userMoved) {
+    if (!R || !R.tourOn) return;
+    if (userMoved) { R.tourOn.auto = false; clearTimeout(R.tourT); tourBar(); return; }
+    clearTimeout(R.tourT); R.tourOn = null; R.ov.tour.hidden = true; showCard(null);
+    R.ov.layer.querySelectorAll('.rd-pin.hot').forEach((e) => e.classList.remove('hot')); railState();
+}
+function tourStep() {
+    const T = R.tourOn; if (!T) return;
+    const st = R.pinList[T.i], dist = ['panels', 'la', 'pole'].includes(st.k) ? Math.max(8, R.ext * 0.9) : st.k === 'structure' ? 5 : 4.2;
+    const dir = R.camera.position.clone().sub(R.controls.target).normalize();
+    if (R.house && ['dcdb', 'inverter', 'acdb', 'meter', 'board', 'earthing'].includes(st.k)) dir.copy(R.house.outDir).add(new THREE.Vector3(0, 0.35, 0)).normalize();
+    if (dir.y < 0.25) { dir.y = 0.25; dir.normalize(); }
+    flyTo(st.p.clone().addScaledVector(dir, dist), st.p.clone());
+    showCard(st.k);
+    R.ov.layer.querySelectorAll('.rd-pin').forEach((e) => e.classList.toggle('hot', e.dataset.card === st.k));
+    tourBar();
+    clearTimeout(R.tourT);
+    if (T.auto) R.tourT = setTimeout(() => { if (!R.tourOn) return; if (T.i < R.pinList.length - 1) { T.i++; tourStep(); } else stopTour(); }, 5500);
+}
+function tourBar() {
+    const T = R.tourOn, bar = R.ov.tour; if (!T) return;
+    const st = R.pinList[T.i];
+    bar.innerHTML = `<button type="button" data-t="prev" title="Back"><i class="bi bi-chevron-left"></i></button><span><b>${st.num}/${R.pinList.length}</b> ${esc(st.name)}</span>
+        <button type="button" data-t="auto" title="${T.auto ? 'Pause' : 'Play'}"><i class="bi ${T.auto ? 'bi-pause-fill' : 'bi-play-fill'}"></i></button><button type="button" data-t="next" title="Next"><i class="bi bi-chevron-right"></i></button><button type="button" data-t="stop" title="End the tour"><i class="bi bi-x-lg"></i></button>`;
+    bar.hidden = false;
+    bar.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
+        const a = b.dataset.t;
+        if (a === 'stop') return stopTour();
+        if (a === 'auto') T.auto = !T.auto;
+        if (a === 'prev') { T.i = Math.max(0, T.i - 1); T.auto = false; }
+        if (a === 'next') { T.i = Math.min(R.pinList.length - 1, T.i + 1); T.auto = false; }
+        tourStep();
+    }));
+}
+
+// ---- measuring tape
+function measureClick(ray) {
+    const list = []; R.model.traverse((o) => { if (o.isMesh && o.visible && !o.userData.dot) list.push(o); }); list.push(R.ground);
+    const hit = ray.intersectObjects(list, false)[0]; if (!hit) return;
+    if (R.measure.pts.length >= 2) R.measure.pts = [];
+    R.measure.pts.push(hit.point.clone());
+    afterBuild(); render3d();
+}
+function clearMeasure() { if (R.measure) R.measure.pts = []; afterBuild(); render3d(); }
+function drawMeasure() {
+    const P = R.measure.pts, mat = new THREE.MeshBasicMaterial({ color: 0xef4444, depthTest: false });
+    P.forEach((p) => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), mat); s.position.copy(p); s.renderOrder = 13; R.tools.add(s); });
+    if (P.length === 2) {
+        const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(P), new THREE.LineBasicMaterial({ color: 0xef4444, depthTest: false })); l.renderOrder = 13; R.tools.add(l);
+        const d = P[0].distanceTo(P[1]), flat = Math.hypot(P[0].x - P[1].x, P[0].z - P[1].z), up = Math.abs(P[0].y - P[1].y);
+        mark(`<b>${mft(d)}</b><br><small>across ${flat.toFixed(2)} m · height ${up.toFixed(2)} m</small>`, P[0].clone().lerp(P[1], 0.5), 'rd-dim red');
+    }
+}
+
+// ---- save the view as a picture (with the labels and the summary line drawn in)
+function savePicture() {
+    render3d();
+    const src = R.renderer.domElement, W = src.width, Hh = src.height, k = W / R.box.clientWidth, foot = Math.round(46 * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = Hh + foot; const x = c.getContext('2d');
+    x.drawImage(src, 0, 0);
+    x.font = `600 ${Math.round(12 * k)}px system-ui, sans-serif`; x.textBaseline = 'middle';
+    R.marks.forEach((m) => {
+        if (m.el.style.display === 'none') return;
+        const tr = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(m.el.style.transform); if (!tr) return;
+        if (!m.el.classList.contains('rd-pin')) {   // sizes and measurements: yellow / green / red tags
+            const tg = m.el.firstChild, bg = getComputedStyle(tg).backgroundColor, lines = tg.innerText.split('\n').filter(Boolean);
+            const lw = Math.max(...lines.map((l) => x.measureText(l).width)) + 14 * k, lh = 15 * k * lines.length + 6 * k;
+            const cx = +tr[1] * k, cy = +tr[2] * k;
+            x.fillStyle = bg; x.beginPath(); x.roundRect(cx - lw / 2, cy - lh / 2, lw, lh, 6 * k); x.fill();
+            x.fillStyle = '#111'; x.textAlign = 'center'; lines.forEach((l, i) => x.fillText(l, cx, cy - lh / 2 + 3 * k + 15 * k * (i + 0.55)));
+            return;
+        }
+        const px = +tr[1] * k, py = +tr[2] * k, stem = (m.el.classList.contains('tall') ? 60 : 32) * k;
+        const txt = m.el.textContent.replace(/^\d+/, '').trim(), num = m.el.querySelector('b').textContent;
+        const tw = m.el.classList.contains('num') ? 0 : x.measureText(txt).width + 12 * k, bw = 24 * k + tw, by = py - stem - 12 * k;
+        x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 2 * k; x.beginPath(); x.moveTo(px, py); x.lineTo(px, by + 12 * k); x.stroke();
+        x.fillStyle = 'rgba(15,23,42,.86)'; x.beginPath(); x.roundRect(px - bw / 2, by, bw, 24 * k, 12 * k); x.fill();
+        x.fillStyle = '#f59e0b'; x.beginPath(); x.arc(px - bw / 2 + 12 * k, by + 12 * k, 9 * k, 0, 7); x.fill();
+        x.fillStyle = '#111'; x.textAlign = 'center'; x.fillText(num, px - bw / 2 + 12 * k, by + 12.5 * k);
+        if (tw) { x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(txt, px - bw / 2 + 26 * k, by + 12.5 * k); }
+    });
+    x.fillStyle = '#0f172a'; x.fillRect(0, Hh, W, foot);
+    x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `500 ${Math.round(13 * k)}px system-ui, sans-serif`;
+    x.fillText(R.sumText || '', 12 * k, Hh + foot / 2, W - 24 * k);
+    const a = document.createElement('a'); a.download = 'solar-design-' + ((INIT.data && INIT.name) || 'view').replace(/[^\w-]+/g, '-').slice(0, 40) + '.png';
+    a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ---- sun study panel
+function sunPanel(ov) {
+    const T = S.house.tools, p = ov.sunp;
+    p.innerHTML = `<div class="d-flex justify-content-between align-items-center mb-1"><b><i class="bi bi-brightness-alt-high text-warning"></i> Sun study</b><button type="button" class="btn-close btn-close-white" data-x aria-label="Close"></button></div>
+        <div class="rd-row"><span>Date</span><b data-date></b></div><input type="range" class="form-range" min="1" max="365" step="1" data-day>
+        <div class="rd-row"><span>Time (IST)</span><b data-time></b></div>
+        <div class="d-flex gap-1 align-items-center"><input type="range" class="form-range" min="5" max="19" step="0.05" data-hour><button type="button" class="btn btn-sm btn-warning py-0 px-2" data-play title="Play the day"><i class="bi bi-play-fill"></i></button></div>
+        <div class="d-flex flex-wrap gap-1 my-1"><button type="button" class="btn btn-sm btn-outline-light py-0" data-q="172">21 Jun noon</button><button type="button" class="btn btn-sm btn-outline-light py-0" data-q="355">21 Dec noon</button><button type="button" class="btn btn-sm btn-outline-light py-0" data-q="now">Now</button></div>
+        <div data-facts class="rd-facts"></div>
+        <label class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" data-t="dayPath"> This day's path, with clock hours</label>
+        <label class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" data-t="paths"> 21 Jun · 21 Mar/Sep · 21 Dec paths</label>
+        <label class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" data-t="ana"> Hour figures through the year</label>`;
+    const q = (s) => p.querySelector(s);
+    q('[data-x]').addEventListener('click', () => tool('sun'));
+    q('[data-day]').addEventListener('input', (e) => { S.sun.day = +e.target.value; S.sun.month = monthOfDay(S.sun.day); $('sunMonth').value = S.sun.month; S.dirty = true; sunLabel(); renderPlan(); updateSun(); dayWindowLater(); });
+    q('[data-hour]').addEventListener('input', (e) => { S.sun.hour = toSolar(+e.target.value); $('sunHour').value = S.sun.hour; sunLabel(); renderPlan(); updateSun(); });
+    q('[data-play]').addEventListener('click', () => $('btnPlay').click());
+    p.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
+        const now = new Date(), ist = new Date(now.getTime() + (now.getTimezoneOffset() + 330) * 60000);
+        const n = b.dataset.q === 'now' ? Math.min(365, Math.floor((ist - new Date(ist.getFullYear(), 0, 0)) / 864e5)) : +b.dataset.q;
+        S.sun.day = n; S.sun.month = monthOfDay(n); $('sunMonth').value = S.sun.month;
+        S.sun.hour = b.dataset.q === 'now' ? toSolar(ist.getHours() + ist.getMinutes() / 60, n) : 12;
+        $('sunHour').value = S.sun.hour; S.dirty = true; sunLabel(); renderPlan(); updateSun(); dayWindowLater();
+    }));
+    p.querySelectorAll('[data-t]').forEach((c) => { c.checked = !!T[c.dataset.t]; c.addEventListener('change', () => { T[c.dataset.t] = c.checked; if (c.dataset.t === 'paths' && $('sunPathChk')) $('sunPathChk').checked = c.checked; S.dirty = true; updateSun(); }); });
+}
+/** Panels in direct sun at this sun position (a ray from each panel towards the sun). */
+function panelsInSun(sp) {
+    const ms = [...R.panelMeshes.values()]; if (!ms.length || sp.alt <= 0) return { lit: 0, n: ms.length };
+    R.model.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(), dir = sunVec3(sp.alt, sp.az); ray.far = 200;
+    let lit = 0;
+    ms.forEach((m) => {
+        const nrm = new THREE.Vector3(0, 1, 0).applyQuaternion(m.quaternion);
+        if (nrm.dot(dir) <= 0) return;
+        ray.set(m.position.clone().addScaledVector(nrm, 0.05), dir);
+        if (!ray.intersectObjects(R.casters, false).some((h) => h.object !== m)) lit++;
+    });
+    return { lit, n: ms.length };
+}
+let dayWinTimer = null;
+function dayWindowLater() { clearTimeout(dayWinTimer); dayWinTimer = setTimeout(() => { dayWinTimer = null; if (R) { R.dayWin = dayWindow(); sunPanelSync(); } }, 350); }
+/** On the chosen day: from when to when every panel is in full sun. */
+function dayWindow() {
+    const n = curDay(), st = sunTimes(n); if (!st || !R.panelMeshes.size) return null;
+    let from = null, to = null;
+    for (let h = st.rise + 0.25; h < st.set; h += 0.25) { const r = panelsInSun(sunPosDay(n, h)); if (r.n && r.lit === r.n) { if (from === null) from = h; to = h; } }
+    return { n, from, to };
+}
+function sunPanelSync() {
+    if (!R || !R.ov || !R.ov.sunp || R.ov.sunp.hidden) return;
+    const p = R.ov.sunp, q = (s) => p.querySelector(s), n = curDay(), sp = curSun(), st = sunTimes(n), clock = toClock(+S.sun.hour);
+    q('[data-day]').value = n; q('[data-date]').textContent = dayName(n);
+    q('[data-hour]').value = clock.toFixed(2); q('[data-time]').textContent = hhmm(clock);
+    q('[data-play] i').className = 'bi ' + (playTimer ? 'bi-pause-fill' : 'bi-play-fill');
+    const now = panelsInSun(sp), dw = R.dayWin && R.dayWin.n === n ? R.dayWin : null;
+    if (!dw && !dayWinTimer) dayWindowLater();
+    const rows = [];
+    if (st) rows.push(`<div class="rd-row"><span><i class="bi bi-sunrise"></i> Sunrise</span><b>${hhmm(toClock(st.rise, n))}</b></div><div class="rd-row"><span><i class="bi bi-sunset"></i> Sunset</span><b>${hhmm(toClock(st.set, n))}</b></div><div class="rd-row"><span>Daylight</span><b>${Math.floor(st.len)} h ${Math.round((st.len % 1) * 60)} min</b></div>`);
+    rows.push(`<div class="rd-row"><span>Sun now</span><b>${sp.alt > 0 ? Math.round(sp.alt) + '° high, ' + POINTS16[Math.round(sp.az / 22.5) % 16] : 'below the horizon'}</b></div>`);
+    rows.push(`<div class="rd-row"><span>Solar noon</span><b>${hhmm(toClock(12, n))}</b></div>`);
+    if (now.n) rows.push(`<div class="rd-row"><span>Panels in full sun</span><b class="${now.lit === now.n ? 'text-success' : 'text-warning'}">${now.lit} of ${now.n}</b></div>`);
+    if (dw) rows.push(`<div class="rd-row"><span>No shade on any panel</span><b>${dw.from === null ? '—' : hhmm(toClock(dw.from, n)) + '–' + hhmm(toClock(dw.to, n))}</b></div>`);
+    q('[data-facts]').innerHTML = rows.join('');
+}
+
+document.querySelectorAll('[data-front]').forEach((b) => b.addEventListener('click', () => {
+    if (roofShape()) return alert('Sloped roof: the panels are clamped flush on the roof, no legs.');
+    S.p.front = +b.dataset.front; $('pFront').value = S.p.front; changed({ geometry: true });
+}));
 // view switching
 function switchView(v) {
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
@@ -1254,11 +1805,11 @@ function snapshot() {
     renderer.setPixelRatio(1); renderer.setSize(1200, 760, false);
     camera.aspect = 1200 / 760; camera.updateProjectionMatrix();
     camera.position.copy(R.target).add(new THREE.Vector3(R.ext * 1.0, R.ext * 1.15, R.ext * 1.5)); camera.lookAt(R.target);
-    const keep = { month: S.sun.month, hour: S.sun.hour };
-    S.sun.month = 2; S.sun.hour = 10.5; updateSun();
+    const keep = { month: S.sun.month, hour: S.sun.hour, day: S.sun.day };
+    S.sun.month = 2; S.sun.day = null; S.sun.hour = 10.5; updateSun();
     renderer.render(R.scene, camera);
     const url = renderer.domElement.toDataURL('image/png');
-    S.sun.month = keep.month; S.sun.hour = keep.hour;
+    S.sun.month = keep.month; S.sun.hour = keep.hour; S.sun.day = keep.day;
     camera.position.copy(prevPos); camera.lookAt(R.controls.target); renderer.setPixelRatio(prevRatio);
     renderer.setSize(prevSize.x || 1, prevSize.y || 1, false); camera.aspect = prevAspect; camera.updateProjectionMatrix();
     R.controls.update(); build3d();

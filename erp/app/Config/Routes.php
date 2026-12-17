@@ -273,6 +273,9 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('einvoice/download', 'EInvoices::download');
     $routes->get('einvoice/(:num)/json', 'EInvoices::download/$1');
     $routes->post('einvoice/(:num)/irn', 'EInvoices::saveIrn/$1');
+    $routes->post('ewaybill/(:num)/transport', 'EWayBills::saveTransport/$1');
+    $routes->get('ewaybill/(:num)/json', 'EWayBills::download/$1');
+    $routes->post('ewaybill/(:num)/no', 'EWayBills::saveNo/$1');
     $routes->get('invoices', 'Invoices::index');
     $routes->get('invoices/new', 'Invoices::create');
     $routes->post('invoices', 'Invoices::store');

@@ -201,15 +201,32 @@ class EInvoice
             $errors[] = 'Invoice total does not match its lines (difference ' . $round . '). Open and save the invoice again.';
         }
 
+        // e-way bill with the IRN: delivery to the project site (ShipDtls) and the transport details (EwbDtls)
+        $ship = EWayBill::ready($inv) ? EWayBill::shipTo($inv, $c) : null;
+        $ewb  = null;
+        if (EWayBill::ready($inv) && EWayBill::hasTransport($inv) && $items && ! EWayBill::needed($inv)['servicesOnly']) {
+            $errors = array_merge($errors, array_map(static fn ($e) => 'E-way bill: ' . $e, EWayBill::transportErrors($inv)));
+            $ewb    = EWayBill::ewbDtls($inv);
+        }
+
         $json = [
             'Version'    => '1.1',
             'TranDtls'   => ['TaxSch' => 'GST', 'SupTyp' => 'B2B', 'RegRev' => 'N', 'IgstOnIntra' => 'N'],
             'DocDtls'    => ['Typ' => 'INV', 'No' => $no, 'Dt' => date('d/m/Y', strtotime($inv['invoice_date']))],
             'SellerDtls' => $seller,
             'BuyerDtls'  => $buyer,
+        ];
+        if ($ship) {
+            $json['ShipDtls'] = array_filter(['Gstin' => $gstin, 'LglNm' => $buyer['LglNm'], 'Addr1' => $ship['Addr1'], 'Addr2' => $ship['Addr2'],
+                'Loc' => $ship['Loc'], 'Pin' => $ship['Pin'], 'Stcd' => $ship['Stcd'] ?: $buyer['Stcd']], static fn ($v) => $v !== '' && $v !== null);
+        }
+        $json += [
             'ItemList'   => $items,
             'ValDtls'    => $tot + ['CesVal' => 0, 'StCesVal' => 0, 'Discount' => 0, 'OthChrg' => 0, 'RndOffAmt' => abs($round) <= 1 ? $round : 0, 'TotInvVal' => $total],
         ];
+        if ($ewb) {
+            $json['EwbDtls'] = $ewb;
+        }
 
         return [$errors ? null : $json, array_values(array_unique($errors))];
     }
@@ -227,7 +244,7 @@ class EInvoice
 
     // ------------------------------------------------------------------
 
-    private static function unit(?string $u): string
+    public static function unit(?string $u): string
     {
         $k = strtolower(trim((string) $u));
 
@@ -235,7 +252,7 @@ class EInvoice
     }
 
     /** [line 1, line 2] of up to 100 characters each. */
-    private static function address(string $a): array
+    public static function address(string $a): array
     {
         $a = trim(preg_replace('/\s*[\r\n]+\s*/', ', ', $a), " ,\t");
         $a = preg_replace('/\s+/', ' ', $a);
@@ -247,12 +264,12 @@ class EInvoice
         return [trim(mb_substr($a, 0, $cut), ' ,'), self::cut(trim(mb_substr($a, $cut), ' ,'), 100)];
     }
 
-    private static function pinFrom(string $text): string
+    public static function pinFrom(string $text): string
     {
         return preg_match('/\b([1-9][0-9]{2}\s?[0-9]{3})\b/', $text, $m) ? str_replace(' ', '', $m[1]) : '';
     }
 
-    private static function phone(string $p): ?string
+    public static function phone(string $p): ?string
     {
         $d = preg_replace('/\D/', '', $p);
         if (strlen($d) > 10 && str_starts_with($d, '91')) {
@@ -262,7 +279,7 @@ class EInvoice
         return strlen($d) >= 6 && strlen($d) <= 12 ? $d : null;
     }
 
-    private static function cut(string $s, int $max): string
+    public static function cut(string $s, int $max): string
     {
         return mb_substr(trim(preg_replace('/\s+/', ' ', $s)), 0, $max);
     }

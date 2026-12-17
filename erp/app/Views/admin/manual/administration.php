@@ -29,7 +29,7 @@
 <table class="table table-sm">
     <tr><th>Plan</th><th>Users</th><th>Includes</th></tr>
     <tr><td><strong>Basic</strong></td><td>10</td><td>Leads and follow-ups, <strong>Facebook / Instagram, Google Ads and website form leads</strong>, quotations and Quick Quote, invoices and receipts, project workflow, survey to handover, inventory with purchase bills, income and expenses, reports.</td></tr>
-    <tr><td><strong>Business</strong></td><td>25</td><td>Everything in Basic, plus IndiaMART leads, bank loan tracking, <strong>GST e-invoice (IRN)</strong>, customer status link, completion certificate, purchase orders / returns / supplier payments, AMC &amp; service, map and day routes.</td></tr>
+    <tr><td><strong>Business</strong></td><td>25</td><td>Everything in Basic, plus IndiaMART leads, bank loan tracking, <strong>GST e-invoice (IRN) and e-way bill</strong>, customer status link, completion certificate, purchase orders / returns / supplier payments, AMC &amp; service, map and day routes.</td></tr>
     <tr><td><strong>Pro</strong></td><td>Unlimited</td><td>Everything in Business, plus 3D roof design, WhatsApp inbox and auto-replies, automatic reminders, full accounts and Tally export, payroll.</td></tr>
 </table>
 <p><strong>Free trial:</strong> new companies can try Sygma free for 14 days. A banner at the top shows the days left, with <span class="btnname">See plans</span> and a WhatsApp link to buy. When the trial ends the login shows "Free trial ended" until a plan is chosen; your data is kept.</p>

@@ -795,6 +795,43 @@ eq "invoice with IRN leaves the waiting list" "$(curl -s -b "$A" "$B/admin/einvo
 eq "QR generator: text in = text out (matrix check of the format/version bits)" "$(php -r 'require "app/Libraries/QrCode.php"; $m=\App\Libraries\QrCode::matrix(str_repeat("x",1000)); echo count($m);')" "121"
 eq "store user cannot save an IRN" "$(post "$W/store1" admin/stock admin/einvoice/2/irn -F irn=$IRN | cut -d' ' -f1)" "403"
 
+section "E-way bill: with the e-invoice, bulk JSON for ewaybillgst.gov.in, e-way bill no. on the invoice"
+IV2=$(curl -s -b "$A" "$B/admin/invoices/2")
+has "invoice page has the e-way bill box" "$IV2" 'id="ewaybill"'
+has "…with the transport form" "$IV2" "admin/ewaybill/2/transport"
+has "…and the Part A / Part B details to type in" "$IV2" "Details to type in on the portal"
+post "$A" admin/invoices/2 admin/ewaybill/2/transport -F ewb_mode=1 -F ewb_vehicle_no="ABC" -F ewb_distance=0 >/dev/null
+has "wrong vehicle no. is reported" "$(flash "$A" admin/invoices/2)" "does not look like a vehicle number"
+post "$A" admin/invoices/2 admin/ewaybill/2/transport -F ewb_mode=2 -F ewb_vehicle_no= -F ewb_distance=350 >/dev/null
+has "rail without the RR no. is reported" "$(flash "$A" admin/invoices/2)" "transport document no. and date"
+post "$A" admin/invoices/2 admin/ewaybill/2/transport -F ewb_mode=1 -F ewb_vehicle_no="tn 45 ab-1234" -F ewb_vehicle_type=R -F ewb_distance=0 -F ewb_transporter_id= >/dev/null
+eq "transport saved, vehicle no. cleaned up" "$(q "select concat(ewb_mode,'|',ewb_vehicle_no,'|',ewb_distance) from invoices where id=2")" "1|TN45AB1234|0"
+curl -s -b "$A" -o "$W/ei2.json" "$B/admin/einvoice/2/json"
+eq "e-invoice JSON carries the e-way bill (EwbDtls)" "$(php -r '$e=json_decode(file_get_contents($argv[1]),true)[0]["EwbDtls"]??[]; echo json_encode($e);' "$W/ei2.json")" '{"Distance":0,"VehNo":"TN45AB1234","VehType":"R","TransMode":"1"}'
+curl -s -b "$A" -o "$W/ewb2.json" "$B/admin/ewaybill/2/json"
+eq "e-way bill JSON: outward supply, buyer GSTIN, IGST, goods only (service line left out)" "$(php -r '$j=json_decode(file_get_contents($argv[1]),true); $b=$j["billLists"][0]; echo $j["version"],"|",count($j["billLists"]),"|",$b["supplyType"],$b["subSupplyType"],"|",$b["docType"],"|",$b["toGstin"],"|",$b["fromStateCode"],"-",$b["toStateCode"],"|",$b["vehicleNo"],"/",$b["transMode"],"|"; foreach($b["itemList"] as $i) echo $i["hsnCode"],":",$i["igstRate"]>0?"igst":"x"," ";' "$W/ewb2.json")" "1.0.0621|1|O1|INV|29KMCST1234A1Z9|33-29|TN45AB1234/1|8541:igst 8504:igst "
+eq "…its totals add up (goods value + tax)" "$(php -r '$b=json_decode(file_get_contents($argv[1]),true)["billLists"][0]; $t=0; foreach($b["itemList"] as $i) $t+=$i["taxableAmount"]; echo round($t,2)==round($b["totalValue"],2) ? "ok" : "bad", "|", round($b["totalValue"]+$b["igstValue"]+$b["cgstValue"]+$b["sgstValue"],2)==round($b["totInvValue"],2) ? "ok" : "bad";' "$W/ewb2.json")" "ok|ok"
+eq "…goods value = invoice lines without the service" "$(php -r '$b=json_decode(file_get_contents($argv[1]),true)["billLists"][0]; echo round($b["totInvValue"]);' "$W/ewb2.json")" "$(q "select round(sum(amount+tax_amount)) from invoice_items where invoice_id=2 and hsn not like '99%'")"
+post "$A" admin/invoices/2 admin/ewaybill/2/no -F ewb_no=1234 >/dev/null
+has "wrong e-way bill no. refused" "$(flash "$A" admin/invoices/2)" "12 digits"
+post "$A" admin/invoices/2 admin/ewaybill/2/no -F ewb_no="3310 1234 5678" -F ewb_date=2026-11-26T13:00 -F ewb_valid_upto=2026-11-28T23:59 >/dev/null
+eq "e-way bill no., date and validity saved" "$(q "select concat(ewb_no,'|',ewb_date,'|',ewb_valid_upto) from invoices where id=2")" "331012345678|2026-11-26 13:00:00|2026-11-28 23:59:00"
+curl -s -b "$A" -o "$W/inv2e.pdf" "$B/admin/invoices/2/pdf?download=1"
+has "invoice PDF prints the e-way bill no. and vehicle" "$(pdftotext "$W/inv2e.pdf" - 2>/dev/null | tr -d '\n')" "331012345678"
+has "…with the vehicle" "$(pdftotext "$W/inv2e.pdf" - 2>/dev/null | tr -d '\n')" "TN45AB1234"
+IV1=$(curl -s -b "$A" "$B/admin/invoices/1")
+if grep -q 'id="ewaybill"' <<<"$IV1"; then has "B2C invoice: e-way bill for an unregistered buyer (URP)" "$IV1" "URP (unregistered)"; fi
+SITEP=$(q "select project_id from invoices where id=2 and project_id is not null")
+if [ -z "$SITEP" ]; then SITEP=$(q "select id from projects where invoice_id is null or invoice_id=2 order by id limit 1"); q "update invoices set project_id=$SITEP where id=2"; fi
+OLDSITE=$(q "select ifnull(site_address,'') from projects where id=$SITEP")
+q "update projects set site_address='Plot 7, Electronic City Phase 2, Bengaluru 560100' where id=$SITEP; update invoices set ewb_ship_site=1 where id=2"
+curl -s -b "$A" -o "$W/ewb2s.json" "$B/admin/ewaybill/2/json"
+eq "delivery to the project site: Bill to – Ship to, site address and PIN" "$(php -r '$b=json_decode(file_get_contents($argv[1]),true)["billLists"][0]; echo $b["transactionType"],"|",$b["toAddr1"],"|",$b["toPincode"],"|",$b["toStateCode"],"/",$b["actualToStateCode"];' "$W/ewb2s.json")" "2|Plot 7, Electronic City Phase 2, Bengaluru 560100|560100|29/29"
+curl -s -b "$A" -o "$W/ei2s.json" "$B/admin/einvoice/2/json"
+eq "…and ShipDtls in the e-invoice JSON" "$(php -r '$s=json_decode(file_get_contents($argv[1]),true)[0]["ShipDtls"]??[]; echo ($s["Pin"]??""),"|",($s["Stcd"]??""),"|",($s["Gstin"]??"");' "$W/ei2s.json")" "560100|29|29KMCST1234A1Z9"
+q "update projects set site_address='$(sed "s/'/''/g" <<<"$OLDSITE")' where id=$SITEP"
+eq "store user cannot save transport details" "$(post "$W/store1" admin/stock admin/ewaybill/2/transport -F ewb_mode=1 | cut -d' ' -f1)" "403"
+
 section "Project profit report"
 EXP_P1=$(q "select round(i.subtotal - ifnull((select sum(lm.qty * l.rate) from stock_lot_moves lm join stock_lots l on l.id=lm.lot_id join stock_movements m on m.id=lm.movement_id join dispatches d on d.id=m.ref_id and m.ref_type='dispatch' where d.project_id=p.id),0) - ifnull((select sum(amount) from expenses where project_id=p.id),0), 2) from projects p join invoices i on i.id=p.invoice_id where p.id=1")
 PR=$(curl -s -b "$A" "$B/admin/reports/project-profit?from=2000-01-01&to=$D")
@@ -1130,6 +1167,10 @@ sparkc features on automation >/dev/null 2>&1
 section "3D full-house view"
 ED=$(curl -s -b "$A" "$B/admin/designs/new"); has "designer has the House & equipment switch" "$ED" 'id="houseOn"'; has "…power flow, labels, LA zone, present" "$ED" 'id="btnPresent"'; has "…house module in the import map" "$ED" '"sygma/house-kit"'
 HK=$(curl -s "$B/assets/js/house-kit.js"); has "house module served" "$HK" "export function buildHouse"; has "…with material cards" "$HK" "Net meter (bi-directional)"
+has "…gives part positions, cables and joints for the 3D tools" "$HK" "wires, joints, anchors"
+RD=$(curl -s "$B/assets/js/roof-designer.js"); has "3D tools: numbered labels, tour, sun study" "$RD" "['tour', 'bi-signpost-2', 'Tour'"; has "…wiring, joints, sizes, person, hide, top, measure, picture" "$RD" "['photo', 'bi-camera', 'Picture'"
+has "…sunrise / sunset with clock time (IST)" "$RD" "function sunTimes("; has "…hour figures through the year" "$RD" "Hour figures through the year"
+has "designer has the walk-under structure button" "$ED" 'data-front="2.4"'
 
 section "3D design: customer link with an end date"
 dpost "$M" admin/designs/save "$(djson 'Share Lead · roof' "$DL" 8 "$PNG")" >/dev/null

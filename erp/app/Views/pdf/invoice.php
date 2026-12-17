@@ -5,6 +5,9 @@
     <?php if (! empty($inv['irn_qr'])): ?><td style="width:36mm" class="r"><img src="<?= \App\Libraries\QrCode::dataUri((string) $inv['irn_qr']) ?>" style="width:34mm;height:34mm" alt=""></td><?php endif ?>
 </tr></table>
 <?php endif ?>
+<?php if (! empty($inv['ewb_no'])): ?>
+<table style="margin:0 0 6px"><tr><td class="box" style="font-size:8.5pt"><strong>E-way bill no.</strong> <?= esc($inv['ewb_no']) ?><?= ! empty($inv['ewb_date']) ? ' &nbsp; Date: ' . date('d-m-Y H:i', strtotime($inv['ewb_date'])) : '' ?><?= ! empty($inv['ewb_valid_upto']) ? ' &nbsp; Valid up to: ' . date('d-m-Y H:i', strtotime($inv['ewb_valid_upto'])) : '' ?><?= ! empty($inv['ewb_vehicle_no']) ? ' &nbsp; Vehicle: ' . esc($inv['ewb_vehicle_no']) : '' ?></td></tr></table>
+<?php endif ?>
 <table><tr>
     <td style="width:55%" class="box"><span class="muted">Bill To</span><br><strong><?= esc($customer['name']) ?></strong><br>
         <?= nl2br(esc((string) $customer['address'])) ?><br><?= esc(trim(($customer['city'] ?? '') . ' ' . ($customer['state'] ?? '') . ' ' . ($customer['pincode'] ?? ''))) ?>

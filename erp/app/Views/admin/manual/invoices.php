@@ -46,6 +46,21 @@
     <li>An IRN can be cancelled on the portal only within 24 hours. After that, correct the invoice with a credit / debit note, not by editing it. If you did cancel the IRN on the portal, use <span class="btnname">Remove IRN</span> on the invoice, correct it and upload again.</li>
     <li>E-invoicing is compulsory once the company's yearly turnover crosses the limit set by GST (currently ₹5 crore). The option can be switched off for companies that do not need it.</li>
 </ul>
+<h4 id="ewaybill">E-way bill for the goods</h4>
+<p>When the goods on an invoice (panels, inverter, structure, cables) are worth more than <strong>₹50,000</strong> with tax, they need an <strong>e-way bill</strong> before they move. Installation and other services (SAC 99…) do not count. Some states allow a higher limit for movement within the state; check your state's limit. The <strong>E-way bill</strong> box on the invoice page shows <span class="badge text-bg-warning">Needed</span> or <span class="badge text-bg-light border">Not needed</span>.</p>
+<ol class="steps">
+    <li>Click <span class="btnname">Transport &amp; e-way bill no.</span> and fill: <em>Mode</em> (road, rail, air, ship), <em>Vehicle no.</em> (filled from the project's dispatch when there is one), <em>Distance</em> (leave 0 and the portal works it out from the PIN codes), and the transporter's ID if a transporter carries the goods. For rail / air / ship add the RR / airway bill / bill of lading no. and date. Tick <em>Deliver to the project site</em> when the goods go to the site, not the billing address (Bill to – Ship to). <span class="btnname">Save transport details</span>.</li>
+    <li>Make the e-way bill one of three ways:
+        <ul>
+            <li><strong>Customer with GSTIN and e-invoice:</strong> download the e-invoice JSON as usual. It now carries the transport too, so the e-invoice portal gives the IRN <strong>and</strong> the e-way bill in one upload.</li>
+            <li><strong>Any invoice</strong> (also customers without GSTIN, shown as URP): <span class="btnname">E-way bill JSON</span> → on <code>ewaybillgst.gov.in</code>: <span class="path">e-Waybill → Generate Bulk</span> → choose the file → <span class="btnname">Upload &amp; Generate</span>.</li>
+            <li>Or open <em>Details to type in on the portal</em>: Part A and Part B, ready to type into <span class="path">e-Waybill → Generate New</span>.</li>
+        </ul></li>
+    <li>Vehicle not known yet? Leave the mode empty: Part A is made now, and the vehicle is added on the portal (<em>Update Part-B</em>) before the goods move.</li>
+    <li>Enter the 12-digit <strong>e-way bill no.</strong>, the date and <em>valid up to</em> from the portal → <span class="btnname">Save e-way bill no.</span>. It prints on the invoice PDF with the vehicle no., to carry with the goods.</li>
+</ol>
+<p class="small text-muted">First time: upload one invoice and check it on the portal before you upload many. If the portal reports a field, tell us the message and we correct the file. An e-way bill can be cancelled on the portal within 24 hours; then use <span class="btnname">Remove</span> here.</p>
+
 <h4>Invoice list</h4>
 <p><span class="path">Sales → Invoices</span> shows for each invoice: amount (with <strong>Total</strong> receivable under it when the customer pays meter charges), <strong>Meter charges</strong> ("–" when the company pays), <strong>Paid</strong>, <strong>Due</strong>, status, <strong>EB Payment</strong> (Yes when "EB charges paid" is ticked on the project) and <strong>EB Submission</strong> (Yes when set on the project's EB / Net Meter card). "—" means the invoice has no project. Totals of amount, paid and due are at the bottom.</p>
 <h4>Statuses</h4>

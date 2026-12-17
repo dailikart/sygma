@@ -162,6 +162,10 @@ $init = [
                     <option value="180">South</option><option value="150">South-east</option><option value="210">South-west</option><option value="90">East</option><option value="270">West</option><option value="0">North</option></select></div>
                 <div class="col-12"><button id="btnBest" type="button" class="btn btn-sm btn-outline-success w-100" title="Best facing and tilt for this location, from the sun's path over the year"><i class="bi bi-brightness-high"></i> Best angle</button><div id="bestAngleBox" class="small"></div></div>
                 <div class="col-6"><label class="form-label small mb-0">Structure height m</label><input id="pFront" type="number" step="0.1" min="0" max="6" class="form-control form-control-sm" title="Height of the panel's low edge above the roof"></div>
+                <div class="col-12 d-flex flex-wrap gap-1 small align-items-center" id="frontQuick"><span class="text-muted">Structure:</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-front="0.6" title="Standard: low edge 0.6 m (2 ft) above the roof">Standard 0.6 m</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-front="1.2" title="Elevated: 1.2 m (4 ft), easy to clean under">Elevated 1.2 m</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-front="2.4" title="Walk-under: 2.4 m (8 ft); the roof below stays usable (storage, drying clothes, parking shade)">Walk-under 2.4 m</button></div>
                 <div class="col-6"><label class="form-label small mb-0">Edge setback m</label><input id="pSetback" type="number" step="0.05" min="0" class="form-control form-control-sm"></div>
                 <div class="col-6"><label class="form-label small mb-0">Obstacle gap m</label><input id="pClear" type="number" step="0.05" min="0" class="form-control form-control-sm"></div>
                 <div class="col-12"><div class="form-check form-switch small"><input class="form-check-input" type="checkbox" id="pGapAuto"><label class="form-check-label" for="pGapAuto">Auto row gap (no row shading 9 AM–3 PM in winter)</label></div></div>
@@ -249,6 +253,7 @@ $init = [
                 <li>Your roof with the solar panels, the inverter and the meter on the wall, the earthing and the lightning arrester.</li>
                 <li>Click any part to read what it does.</li>
                 <li>Change the month and the time, or press <b>Play day</b>: the sun moves and the shadows follow.</li>
+                <li>Buttons on the right of the 3D view: <b>Tour</b> walks you through every part; <b>Sun</b> shows sunrise, sunset and the sun on your panels on any day; <b>Wiring</b>, <b>Joints</b> and <b>Sizes</b> show the cables, connectors, array size and leg heights; <b>Picture</b> saves the view.</li>
                 <li>Generation is an estimate from solar data for your location.</li>
             </ul>
         </div></div>

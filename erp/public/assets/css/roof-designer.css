@@ -55,14 +55,67 @@
 #mapSearchBox gmp-place-autocomplete, #mapSearchBox input { width: 100%; }
 
 /* full-house view */
-.rd-card { position: absolute; top: 10px; right: 10px; width: min(330px, calc(100% - 20px)); max-height: calc(100% - 70px); overflow-y: auto; background: rgba(255,255,255,.97); border-radius: 10px; box-shadow: 0 6px 24px rgba(15,23,42,.25); padding: 10px 12px; font-size: .82rem; z-index: 5; }
+.rd-card { position: absolute; top: 44px; right: 66px; width: min(330px, calc(100% - 80px)); max-height: calc(100% - 70px); overflow-y: auto; background: rgba(255,255,255,.97); border-radius: 10px; box-shadow: 0 6px 24px rgba(15,23,42,.25); padding: 10px 12px; font-size: .82rem; z-index: 5; }
 .rd-card table th { width: 38%; }
 .rd-flow { position: absolute; left: 10px; bottom: 10px; right: 10px; max-width: 640px; background: rgba(15,23,42,.82); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: .8rem; z-index: 4; }
 .rd-flow .rd-load { width: 70px; padding: 0 4px; height: 24px; }
-.rd-exit { position: absolute; top: 10px; left: 10px; z-index: 6; }
+.rd-exit { position: absolute; top: 72px; left: 8px; z-index: 6; }
 .rd-3d:fullscreen { background: #dbeafe; }
 .rd-3d:fullscreen .rd-flow { font-size: 1rem; }
 .rd-plan .roof-face { fill: none; stroke: #475569; stroke-width: .06; stroke-dasharray: .25 .15; pointer-events: none; }
 .rd-plan .roof-face.on { fill: rgba(245, 158, 11, .08); }
 #modeHint:empty { display: none; }
 .rd-toolbar .nav-link { white-space: nowrap; }
+
+/* 3D tools: numbered labels, rail, sun study, sizes, tour */
+.rd-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+.rd-pin, .rd-dim { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.rd-pin::before { content: ''; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #f59e0b; box-shadow: 0 0 0 2px rgba(15,23,42,.35); }
+.rd-pin::after { content: ''; position: absolute; left: -1px; top: -34px; width: 2px; height: 30px; background: rgba(255,255,255,.92); box-shadow: 0 0 2px rgba(15,23,42,.6); }
+.rd-pin.tall::after { top: -62px; height: 58px; }
+.rd-pin-tag { position: absolute; bottom: 33px; left: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; white-space: nowrap; background: rgba(15,23,42,.86); color: #fff; border-radius: 999px; padding: 2px 10px 2px 2px; font: 600 12px/1.2 Inter, system-ui, sans-serif; pointer-events: auto; cursor: pointer; box-shadow: 0 2px 8px rgba(15,23,42,.3); transition: background .15s; }
+.rd-pin.tall .rd-pin-tag { bottom: 61px; }
+.rd-pin-tag b, .rd-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #f59e0b; color: #111; font-size: 11px; flex: none; }
+.rd-pin.num .rd-pin-tag { padding: 2px; }
+.rd-pin.num .rd-pin-tag > span { display: none; }
+.rd-pin-tag:hover, .rd-pin.hot .rd-pin-tag { background: #f59e0b; color: #111; }
+.rd-pin.hot .rd-pin-tag b { background: #111; color: #fff; }
+.rd-dim-tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; text-align: center; background: var(--bg, #facc15); color: #111; border-radius: 6px; padding: 2px 7px; font: 600 11px/1.25 Inter, system-ui, sans-serif; box-shadow: 0 1px 4px rgba(15,23,42,.3); }
+.rd-dim.green { --bg: #bbf7d0; }
+.rd-dim.red { --bg: #fecaca; }
+.rd-dim-tag small { font-weight: 500; }
+.rd-rail { position: absolute; top: 8px; right: 8px; bottom: 8px; z-index: 6; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; scrollbar-width: none; pointer-events: none; }
+.rd-rail button { pointer-events: auto; width: 52px; min-height: 42px; flex: none; border: 0; border-radius: 10px; background: rgba(255,255,255,.94); color: #334155; box-shadow: 0 1px 4px rgba(15,23,42,.18); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 2px; font-size: 9.5px; line-height: 1.1; }
+.rd-rail button i { font-size: 16px; }
+.rd-rail button:hover { background: #fff; color: #0f172a; }
+.rd-rail button.on { background: #f59e0b; color: #111; }
+.rd-compass { position: absolute; top: 8px; left: 8px; z-index: 5; cursor: pointer; filter: drop-shadow(0 1px 3px rgba(15,23,42,.3)); }
+.rd-sum { position: absolute; top: 8px; left: 72px; right: 68px; z-index: 4; display: flex; justify-content: center; pointer-events: none; }
+.rd-sum:empty { display: none; }
+.rd-sum > span { pointer-events: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; background: rgba(255,255,255,.93); color: #0f172a; border-radius: 10px; padding: 4px 12px; font: 500 12px/1.4 Inter, system-ui, sans-serif; text-align: center; box-shadow: 0 1px 6px rgba(15,23,42,.18); }
+.rd-sum .sep { margin: 0 6px; color: #94a3b8; }
+.rd-sun { position: absolute; top: 72px; left: 8px; z-index: 5; width: 262px; max-height: calc(100% - 130px); overflow-y: auto; background: rgba(15,23,42,.88); color: #e2e8f0; border-radius: 12px; padding: 10px 12px; font-size: .78rem; box-shadow: 0 6px 24px rgba(15,23,42,.35); }
+.rd-sun .rd-row, .rd-facts .rd-row { display: flex; justify-content: space-between; gap: 8px; }
+.rd-sun .rd-row b { color: #fff; font-weight: 600; text-align: right; }
+.rd-sun .form-range { height: 1.1rem; }
+.rd-facts { border-top: 1px solid rgba(255,255,255,.15); border-bottom: 1px solid rgba(255,255,255,.15); padding: 4px 0; margin: 4px 0 6px; }
+.rd-sun .form-check { font-size: .74rem; }
+.rd-legend { position: absolute; right: 66px; bottom: 56px; z-index: 5; max-width: 270px; max-height: calc(100% - 120px); overflow-y: auto; background: rgba(255,255,255,.95); border-radius: 10px; padding: 8px 10px; font-size: .75rem; box-shadow: 0 4px 16px rgba(15,23,42,.2); }
+.rd-legend .rd-lg { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
+.rd-legend .rd-lg[data-card] { cursor: pointer; }
+.rd-legend .rd-lg i { width: 18px; height: 5px; border-radius: 3px; flex: none; box-shadow: 0 0 0 1px rgba(15,23,42,.15); }
+.rd-legend .rd-lg i.dot { width: 10px; height: 10px; border-radius: 50%; }
+.rd-tourbar { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 4px; background: rgba(15,23,42,.9); color: #fff; border-radius: 999px; padding: 4px; font-size: .85rem; white-space: nowrap; }
+.rd-tourbar span { padding: 0 8px; }
+.rd-tourbar button { border: 0; border-radius: 50%; width: 30px; height: 30px; background: rgba(255,255,255,.12); color: #fff; }
+.rd-tourbar button:hover { background: #f59e0b; color: #111; }
+.rd-menu { position: absolute; top: 8px; right: 66px; z-index: 7; background: #fff; border-radius: 10px; padding: 8px 12px; font-size: .8rem; box-shadow: 0 6px 24px rgba(15,23,42,.25); min-width: 200px; }
+.rd-menu label { padding: 2px 0; cursor: pointer; }
+.rd-toast { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); z-index: 8; background: rgba(15,23,42,.9); color: #fff; border-radius: 8px; padding: 6px 12px; font-size: .8rem; pointer-events: none; }
+@media (max-width: 575.98px) {
+    .rd-rail button { width: 40px; min-height: 36px; }
+    .rd-rail button span { display: none; }
+    .rd-card, .rd-menu, .rd-legend { right: 54px; }
+    .rd-sum { display: none; }
+    .rd-sun { width: 220px; top: 70px; }
+}

@@ -58,6 +58,22 @@
     <li><span class="btnname">Present</span>: full screen, slowly turning, for showing on a laptop or TV. Press <kbd>Esc</kbd> or <em>Exit</em> to leave.</li>
 </ol>
 <p class="small text-muted">Cable lengths are measured along the routes drawn and are a guide for the bill of materials; check them at the survey.</p>
+
+<h4 id="3d-tools">3D tools (buttons on the right of the 3D view)</h4>
+<p>The same buttons are on the customer's link, so they can explore the design on their phone. What you switch on is saved with the design and the link opens the same way.</p>
+<ul>
+    <li><span class="btnname">Tour</span>: flies the camera to each part in turn (panels, structure, lightning arrester, DCDB, inverter, ACDB, net meter, main board, EB supply, earth pits) and opens its card. Use the arrows to go back or forward, pause, or drag the view to stop it.</li>
+    <li><span class="btnname">Labels</span>: numbered labels on every part with a line to it. Click once more for numbers only (with a list), once more to hide. Where labels would cover each other, the later one shows only its number; point at it to read the name.</li>
+    <li><span class="btnname">Sun</span>: the sun study. Pick <strong>any date</strong> and the <strong>clock time (IST)</strong>, or <em>21 Jun noon</em>, <em>21 Dec noon</em>, <em>Now</em>. It shows sunrise, sunset, daylight hours, solar noon, where the sun stands, <strong>how many panels are in full sun right now</strong> and the <strong>hours with no shade on any panel</strong> that day. Switches: the day's path with clock hours, the 21 Jun / 21 Mar–Sep / 21 Dec paths, and the <em>hour figures</em> (the figure-of-eight the sun draws at the same clock hour through the year).</li>
+    <li><span class="btnname">Wiring</span>: the house turns see-through and each cable gets its colour: DC orange, AC blue, earthing green, lightning down conductor copper, EB service wire purple, with the metres of each.</li>
+    <li><span class="btnname">Joints</span>: MC4 connectors (under each panel and at the string end), cable glands at the boxes, bends / couplers and saddle clamps every metre, with the count of each, a help for the bill of materials.</li>
+    <li><span class="btnname">Sizes</span>: array width and depth, front and back leg heights and the building height in metres and feet-inches. With a structure of 1.5 m or more, the space under the panels is shaded green with its clear height and area (usable for storage, drying clothes, parking shade).</li>
+    <li><span class="btnname">Person</span>: a 1.7 m person on the roof for scale. <span class="btnname">Hide</span>: hide the water tank, staircase room, trees or parapet in the picture (their shadows still count in the shading).</li>
+    <li><span class="btnname">Top</span> / <span class="btnname">3D</span>, <span class="btnname">Reset</span> view, and the <strong>compass</strong> (top left) that turns with the view; click it to look north.</li>
+    <li><span class="btnname">Measure</span>: click two points on the house or the ground to see the distance, how far across and how much higher. <span class="btnname">Picture</span>: saves the view as a PNG with the labels and a summary line, to send on WhatsApp.</li>
+    <li>The line at the top sums up the system: roof type, facing and tilt, kW and panels, inverter, cable and earthing metres and units a month.</li>
+    <li><strong>Raised structure</strong>: in the panel settings, <em>Standard 0.6 m</em>, <em>Elevated 1.2 m</em> or <em>Walk-under 2.4 m</em> set the structure height in one click. From 1.2 m the 3D shows heavier columns with base plates and a brace.</li>
+</ul>
 <h4>Quotation from the design</h4>
 <ol class="steps">
     <li>Click <span class="btnname">Create quotation from design</span>.</li>

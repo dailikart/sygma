@@ -1130,6 +1130,10 @@ sparkc features on automation >/dev/null 2>&1
 section "3D full-house view"
 ED=$(curl -s -b "$A" "$B/admin/designs/new"); has "designer has the House & equipment switch" "$ED" 'id="houseOn"'; has "…power flow, labels, LA zone, present" "$ED" 'id="btnPresent"'; has "…house module in the import map" "$ED" '"sygma/house-kit"'
 HK=$(curl -s "$B/assets/js/house-kit.js"); has "house module served" "$HK" "export function buildHouse"; has "…with material cards" "$HK" "Net meter (bi-directional)"
+has "…gives part positions, cables and joints for the 3D tools" "$HK" "wires, joints, anchors"
+RD=$(curl -s "$B/assets/js/roof-designer.js"); has "3D tools: numbered labels, tour, sun study" "$RD" "['tour', 'bi-signpost-2', 'Tour'"; has "…wiring, joints, sizes, person, hide, top, measure, picture" "$RD" "['photo', 'bi-camera', 'Picture'"
+has "…sunrise / sunset with clock time (IST)" "$RD" "function sunTimes("; has "…hour figures through the year" "$RD" "Hour figures through the year"
+has "designer has the walk-under structure button" "$ED" 'data-front="2.4"'
 
 section "3D design: customer link with an end date"
 dpost "$M" admin/designs/save "$(djson 'Share Lead · roof' "$DL" 8 "$PNG")" >/dev/null

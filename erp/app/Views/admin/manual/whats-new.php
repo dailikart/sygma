@@ -1,5 +1,10 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-pencil-square"></i> 3D design: draw your own obstacles</h4>
+<ul>
+    <li><strong>Draw obstacle</strong> in the designer: click the corners of any shape on the roof (L-shaped water heater, AC units, tank on a stand, slab, duct, dish), pick what it is and its height. It shows in 3D with its shadow and the panels keep clear of it. Drag the corners to reshape it.</li>
+    <li><strong>Keep-free area</strong>: draw a walkway or a spot that must stay empty; no panels go there. <a href="<?= site_url('admin/manual/roof-design') ?>">3D roof design</a>.</li>
+</ul>
 <h4><i class="bi bi-truck"></i> E-way bill</h4>
 <ul>
     <li>An <strong>E-way bill</strong> box on the invoice page tells you when the goods need one (over ₹50,000; installation services are left out). Enter the vehicle (filled from the dispatch), distance and transporter once.</li>

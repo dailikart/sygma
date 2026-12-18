@@ -1171,6 +1171,8 @@ has "…gives part positions, cables and joints for the 3D tools" "$HK" "wires, 
 RD=$(curl -s "$B/assets/js/roof-designer.js"); has "3D tools: numbered labels, tour, sun study" "$RD" "['tour', 'bi-signpost-2', 'Tour'"; has "…wiring, joints, sizes, person, hide, top, measure, picture" "$RD" "['photo', 'bi-camera', 'Picture'"
 has "…sunrise / sunset with clock time (IST)" "$RD" "function sunTimes("; has "…hour figures through the year" "$RD" "Hour figures through the year"
 has "designer has the walk-under structure button" "$ED" 'data-front="2.4"'
+has "designer has the Draw obstacle button" "$ED" 'id="btnDrawObs"'
+has "…drawn obstacle kinds (heater, AC, keep-free …)" "$RD" "const SHAPE_KINDS"; has "…panels keep clear of drawn shapes" "$RD" "function polyHit("
 
 section "3D design: customer link with an end date"
 dpost "$M" admin/designs/save "$(djson 'Share Lead · roof' "$DL" 8 "$PNG")" >/dev/null

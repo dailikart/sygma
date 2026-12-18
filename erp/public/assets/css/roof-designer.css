@@ -1,5 +1,6 @@
 /* 3D roof designer (app/Views/admin/designs/editor.php) */
-.rd-stage { position: relative; height: 600px; background: #eef2f6; }
+.rd-stage { position: relative; height: 600px; background: #eef2f6; -webkit-user-select: none; user-select: none; }
+.rd-stage input, .rd-stage textarea { -webkit-user-select: text; user-select: text; }
 @media (max-width: 991.98px) { .rd-stage { height: 460px; } }
 .rd-plan, .rd-3d { position: absolute; inset: 0; }
 .rd-zoom { position: absolute; top: 10px; left: 10px; z-index: 5; }
@@ -119,3 +120,9 @@
     .rd-sum { display: none; }
     .rd-sun { width: 220px; top: 70px; }
 }
+
+/* drawn obstacles */
+.rd-plan .obs.shape { fill: rgba(148, 163, 184, .55); }
+.rd-plan .obs.keep { fill: rgba(34, 197, 94, .18); stroke: #16a34a; stroke-dasharray: .25 .15; }
+.rd-plan .obs.drawing { fill: none; stroke: #7c3aed; stroke-width: .08; stroke-dasharray: .3 .2; }
+.rd-plan .ovh { fill: #fff; stroke: #7c3aed; }

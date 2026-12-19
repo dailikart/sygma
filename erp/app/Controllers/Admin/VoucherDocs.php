@@ -50,20 +50,34 @@ abstract class VoucherDocs extends AdminController
         ]);
     }
 
-    public function form()
+    public function form($id = null)
     {
         $this->requirePermission('accounts.manage');
+        $row = $id ? $this->findOr404($this->table, $id) : [];
 
         return $this->render('vouchers/form', [
             'c' => $this->meta(), 'heads' => options($this->headTable), 'accounts' => options('accounts'),
             'projects' => $this->table === 'expenses' ? $this->projectOptions() : [],
-            'nextNo'   => Numbering::next($this->table, 'voucher_no', (string) setting($this->prefixKey)),
+            'nextNo'   => $row ? $row['voucher_no'] : Numbering::next($this->table, 'voucher_no', (string) setting($this->prefixKey)),
+            'row'      => $row,
         ]);
     }
 
     public function store()
     {
+        return $this->save();
+    }
+
+    /** Edit an existing entry: same voucher no., its accounts voucher is posted again. */
+    public function update($id)
+    {
+        return $this->save((int) $id);
+    }
+
+    private function save(?int $id = null)
+    {
         $this->requirePermission('accounts.manage');
+        $old = $id ? $this->findOr404($this->table, $id) : null;
         if (! $this->validate([
             'head_id'    => 'required|is_natural_no_zero',
             'account_id' => 'required|is_natural_no_zero',
@@ -76,15 +90,18 @@ abstract class VoucherDocs extends AdminController
         $db  = db_connect();
         $now = date('Y-m-d H:i:s');
         $row = [
-            'voucher_no'      => Numbering::next($this->table, 'voucher_no', (string) setting($this->prefixKey), $p['doc_date']),
             $this->headField  => (int) $p['head_id'],
             'account_id'      => (int) $p['account_id'],
             $this->dateField  => $p['doc_date'],
             'amount'          => round((float) $p['amount'], 2),
             'reference'       => ($p['reference'] ?? '') ?: null,
             'notes'           => ($p['notes'] ?? '') ?: null,
-            'created_by'      => auth()->id(), 'created_at' => $now, 'updated_at' => $now,
+            'updated_at'      => $now,
         ];
+        if (! $old) {
+            $row += ['voucher_no' => Numbering::next($this->table, 'voucher_no', (string) setting($this->prefixKey), $p['doc_date']),
+                'created_by' => auth()->id(), 'created_at' => $now];
+        }
         if ($this->partyField) {
             $row[$this->partyField] = ($p['party'] ?? '') ?: null;
         }
@@ -94,16 +111,25 @@ abstract class VoucherDocs extends AdminController
         if ($this->table === 'expenses') {
             $row['project_id'] = ($p['project_id'] ?? '') ?: null;
             try {
-                $row['attachment'] = $this->storeUpload('attachment', 'expenses');
+                $file = $this->storeUpload('attachment', 'expenses');
             } catch (\RuntimeException $e) {
                 return $this->back($e->getMessage());
+            }
+            // On edit keep the bill already attached unless a new one is chosen.
+            if ($file || ! $old) {
+                $row['attachment'] = $file;
             }
         }
 
         $db->transException(true)->transStart();
         try {
-            $db->table($this->table)->insert($row);
-            $id = (int) $db->insertID();
+            if ($old) {
+                $db->table($this->table)->where('id', $old['id'])->update($row);
+                $id = (int) $old['id'];
+            } else {
+                $db->table($this->table)->insert($row);
+                $id = (int) $db->insertID();
+            }
             Ledger::{$this->postMethod}($id);
             $db->transComplete();
         } catch (\Throwable $e) {
@@ -112,7 +138,7 @@ abstract class VoucherDocs extends AdminController
             return $this->back($e->getMessage());
         }
 
-        return redirect()->to('admin/' . $this->uri)->with('message', $this->title . ' entry ' . $row['voucher_no'] . ' saved.');
+        return redirect()->to('admin/' . $this->uri)->with('message', $this->title . ' entry ' . ($old['voucher_no'] ?? $row['voucher_no']) . ($old ? ' updated.' : ' saved.'));
     }
 
     public function delete($id)

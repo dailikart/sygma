@@ -108,21 +108,54 @@ class Ledgers extends AdminController
         return $this->render('ledgers/trial', ['rows' => $rows, 'to' => $to, 'from' => $from]);
     }
 
-    public function journal()
+    public function journal($id = null)
     {
         $this->requirePermission('accounts.manage');
-
-        $ledgers = [];
-        foreach (db_connect()->table('ledgers')->where('is_active', 1)->orderBy('name')->get()->getResultArray() as $l) {
-            $ledgers[$l['id']] = $l['name'] . ' (' . $l['group_name'] . ')';
+        $voucher = null;
+        $lines   = [];
+        if ($id) {
+            $voucher = $this->findOr404('vouchers', $id);
+            if ($voucher['ref_type'] !== 'manual') {
+                return $this->back($this->sourceMessage($voucher));
+            }
+            $lines = db_connect()->table('voucher_entries')->where('voucher_id', $voucher['id'])->orderBy('debit', 'DESC')->orderBy('id')->get()->getResultArray();
         }
 
-        return $this->render('ledgers/journal', ['ledgers' => $ledgers, 'nextNo' => Numbering::next('vouchers', 'voucher_no', (string) setting('Solar.journalPrefix'))]);
+        $ledgers = [];
+        foreach (db_connect()->table('ledgers')->orderBy('name')->get()->getResultArray() as $l) {
+            // Inactive ledgers stay listed only when the voucher being edited uses them.
+            if ($l['is_active'] || in_array($l['id'], array_column($lines, 'ledger_id'))) {
+                $ledgers[$l['id']] = $l['name'] . ' (' . $l['group_name'] . ')';
+            }
+        }
+
+        return $this->render('ledgers/journal', [
+            'ledgers' => $ledgers, 'voucher' => $voucher, 'lines' => $lines,
+            'nextNo'  => $voucher ? $voucher['voucher_no'] : Numbering::next('vouchers', 'voucher_no', (string) setting('Solar.journalPrefix')),
+        ]);
     }
 
     public function storeJournal()
     {
+        return $this->saveJournal();
+    }
+
+    /** Edit a manual journal / contra voucher: same number, lines replaced. */
+    public function updateJournal($id)
+    {
+        return $this->saveJournal((int) $id);
+    }
+
+    private function saveJournal(?int $id = null)
+    {
         $this->requirePermission('accounts.manage');
+        $old = null;
+        if ($id) {
+            $old = $this->findOr404('vouchers', $id);
+            if ($old['ref_type'] !== 'manual') {
+                return $this->back($this->sourceMessage($old));
+            }
+        }
         $p    = $this->request->getPost();
         $type = ($p['voucher_type'] ?? '') === 'Contra' ? 'Contra' : 'Journal';
         if (empty($p['voucher_date']) || trim((string) ($p['narration'] ?? '')) === '') {
@@ -137,14 +170,81 @@ class Ledgers extends AdminController
         if (count($entries) < 2) {
             return $this->back('A voucher needs at least two lines.');
         }
+        $db = db_connect();
+        $db->transException(true)->transStart();
         try {
-            $no = Numbering::next('vouchers', 'voucher_no', (string) setting('Solar.journalPrefix'), $p['voucher_date']);
+            if ($old) {
+                $no = $old['voucher_no'];
+                $db->table('voucher_entries')->where('voucher_id', $old['id'])->delete();
+                $db->table('vouchers')->where('id', $old['id'])->delete();
+            } else {
+                $no = Numbering::next('vouchers', 'voucher_no', (string) setting('Solar.journalPrefix'), $p['voucher_date']);
+            }
             Ledger::post($type, $no, $p['voucher_date'], trim($p['narration']), 'manual', null, $entries);
+            $db->transComplete();
         } catch (\Throwable $e) {
+            $db->transRollback();
+
             return $this->back($e->getMessage());
         }
 
-        return redirect()->to('admin/accounts/day-book?from=' . $p['voucher_date'] . '&to=' . $p['voucher_date'])->with('message', $type . ' voucher ' . $no . ' saved.');
+        return redirect()->to('admin/accounts/day-book?from=' . $p['voucher_date'] . '&to=' . $p['voucher_date'])->with('message', $type . ' voucher ' . $no . ($old ? ' updated.' : ' saved.'));
+    }
+
+    /** Where to change a voucher that was made by a document (invoice, expense …). */
+    private function sourceMessage(array $v): string
+    {
+        return 'This voucher was made from a ' . str_replace('_', ' ', (string) $v['ref_type']) . '. Edit that entry instead; its voucher is updated by itself.';
+    }
+
+    /** Edit page of the master a ledger belongs to, or null when the ledger is edited here. */
+    public static function masterEditUrl(array $l): ?string
+    {
+        $map = ['income_head' => 'income-heads', 'expense_head' => 'expense-heads', 'supplier' => 'suppliers', 'account' => 'bank-accounts', 'customer' => 'customers'];
+
+        return isset($map[$l['ref_type'] ?? '']) && $l['ref_id'] ? 'admin/' . $map[$l['ref_type']] . '/' . $l['ref_id'] . '/edit' : null;
+    }
+
+    /** Manual ledgers: name, group, opening balance. Ledgers of a master (head, supplier …) are edited there. */
+    public function edit($id)
+    {
+        $this->requirePermission('accounts.manage');
+        $l = $this->findOr404('ledgers', $id);
+        if ($url = self::masterEditUrl($l)) {
+            return redirect()->to($url);
+        }
+
+        return $this->render('ledgers/edit', ['l' => $l]);
+    }
+
+    public function update($id)
+    {
+        $this->requirePermission('accounts.manage');
+        $l = $this->findOr404('ledgers', $id);
+        if (self::masterEditUrl($l)) {
+            return $this->back('Edit this ledger from its master.');
+        }
+        $manual = $l['ref_type'] === 'manual' || $l['ref_type'] === null || $l['ref_type'] === '';
+        $name   = trim((string) $this->request->getPost('name'));
+        $group  = (string) $this->request->getPost('group_name');
+        if ($manual && ($name === '' || ! in_array($group, Ledger::GROUPS, true))) {
+            return $this->back('Enter a name and choose a group.');
+        }
+        if ($manual && db_connect()->table('ledgers')->where('name', $name)->where('id !=', $l['id'])->countAllResults()) {
+            return $this->back('A ledger with this name already exists.');
+        }
+        $ob   = round((float) $this->request->getPost('opening_balance'), 2);
+        $data = [
+            'opening_balance' => $this->request->getPost('opening_type') === 'Cr' ? -$ob : $ob,
+            'is_active'       => $this->request->getPost('is_active') ? 1 : 0,
+            'updated_at'      => date('Y-m-d H:i:s'),
+        ];
+        if ($manual) {
+            $data += ['name' => $name, 'group_name' => $group];
+        }
+        db_connect()->table('ledgers')->where('id', $l['id'])->update($data);
+
+        return redirect()->to('admin/ledgers')->with('message', 'Ledger saved: ' . ($data['name'] ?? $l['name']) . '.');
     }
 
     public function deleteJournal($id)

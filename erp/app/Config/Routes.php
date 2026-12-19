@@ -406,6 +406,8 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
         $routes->get($uri, "{$ctl}::index");
         $routes->get("{$uri}/new", "{$ctl}::form");
         $routes->post($uri, "{$ctl}::store");
+        $routes->get("{$uri}/(:num)/edit", "{$ctl}::form/$1");
+        $routes->post("{$uri}/(:num)", "{$ctl}::update/$1");
         $routes->post("{$uri}/(:num)/delete", "{$ctl}::delete/$1");
     }
 
@@ -422,6 +424,10 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('accounts/journal', 'Ledgers::journal');
     $routes->post('accounts/journal', 'Ledgers::storeJournal');
     $routes->post('accounts/journal/(:num)/delete', 'Ledgers::deleteJournal/$1');
+    $routes->get('accounts/journal/(:num)/edit', 'Ledgers::journal/$1');
+    $routes->post('accounts/journal/(:num)', 'Ledgers::updateJournal/$1');
+    $routes->get('ledgers/(:num)/edit', 'Ledgers::edit/$1');
+    $routes->post('ledgers/(:num)/edit', 'Ledgers::update/$1');
 
     // Reports & Tally
     $routes->get('reports/income-expense', 'Reports::incomeExpense');

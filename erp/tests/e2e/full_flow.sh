@@ -465,6 +465,23 @@ post "$AC" admin/incomes/new admin/incomes -F head_id=1 -F account_id=2 -F doc_d
 WRONG=$(q "select id from expenses where amount=9999")
 post "$AC" admin/expenses admin/expenses/$WRONG/delete >/dev/null
 eq "deleted expense removes its voucher" "$(q "select concat((select count(*) from expenses where id=$WRONG),'/',(select count(*) from vouchers where ref_type='expense' and ref_id=$WRONG))")" "0/0"
+# Edit an existing expense: same voucher no., accounts voucher re-posted, bill kept; then put it back.
+EX=$(q "select id from expenses where amount=1500"); EXNO=$(q "select voucher_no from expenses where id=$EX")
+has "expense list has an Edit button" "$(curl -s -b "$AC" "$B/admin/expenses")" "admin/expenses/$EX/edit"
+has "expense edit form is filled in" "$(curl -s -b "$AC" "$B/admin/expenses/$EX/edit")" 'value="Indian Oil"'
+post "$AC" admin/expenses/$EX/edit admin/expenses/$EX -F head_id=3 -F account_id=2 -F doc_date="$D" -F amount=1750 -F party="Indian Oil Corp" -F project_id=1 -F notes="Van diesel" >/dev/null
+eq "edited expense saved, same voucher no." "$(q "select concat(voucher_no,'|',amount+0,'|',expense_head_id,'|',paid_to,'|',attachment is not null) from expenses where id=$EX")" "$EXNO|1750|3|Indian Oil Corp|1"
+eq "edited expense: one voucher with the new amount and head" "$(q "select concat(count(distinct v.id),'|',max(v.voucher_no),'|',sum(e.debit)+0,'|',max(case when e.debit>0 then l.ref_id end)) from vouchers v join voucher_entries e on e.voucher_id=v.id join ledgers l on l.id=e.ledger_id where v.ref_type='expense' and v.ref_id=$EX")" "1|$EXNO|1750|3"
+post "$AC" admin/expenses/$EX/edit admin/expenses/$EX -F head_id=1 -F account_id=2 -F doc_date="$D" -F amount=1500 -F party="Indian Oil" -F project_id=1 -F notes="Van diesel" >/dev/null
+eq "expense edited back" "$(q "select concat(amount+0,'|',expense_head_id) from expenses where id=$EX")" "1500|1"
+IN=$(q "select id from incomes where amount=2500")
+post "$AC" admin/incomes/$IN/edit admin/incomes/$IN -F head_id=2 -F account_id=2 -F doc_date="$D" -F amount=2600 -F party="Scrap dealer" >/dev/null
+eq "income edited and re-posted" "$(q "select concat(i.amount+0,'|',i.income_head_id,'|',(select sum(credit)+0 from voucher_entries e join vouchers v on v.id=e.voucher_id where v.ref_type='income' and v.ref_id=i.id)) from incomes i where id=$IN")" "2600|2|2600"
+post "$AC" admin/incomes/$IN/edit admin/incomes/$IN -F head_id=1 -F account_id=2 -F doc_date="$D" -F amount=0 -F party="Scrap dealer" >/dev/null
+eq "income edit with zero amount refused" "$(q "select amount+0 from incomes where id=$IN")" "2600"
+post "$AC" admin/incomes/$IN/edit admin/incomes/$IN -F head_id=1 -F account_id=2 -F doc_date="$D" -F amount=2500 -F party="Scrap dealer" >/dev/null
+eq "income edited back" "$(q "select concat(amount+0,'|',income_head_id) from incomes where id=$IN")" "2500|1"
+has "expense page links to the heads (add / edit)" "$(curl -s -b "$AC" "$B/admin/expenses")" "admin/expense-heads"
 L_HDFC=$(q "select id from ledgers where name='HDFC Bank'"); L_CASH=$(q "select id from ledgers where name='Cash'")
 post "$AC" admin/accounts/journal admin/accounts/journal -F voucher_type=Contra -F voucher_date="$D" -F narration="Cash deposited" -F "lines[0][ledger_id]=$L_HDFC" -F 'lines[0][debit]=10000' -F "lines[1][ledger_id]=$L_CASH" -F 'lines[1][credit]=10000' >/dev/null
 post "$AC" admin/accounts/journal admin/accounts/journal -F voucher_type=Journal -F voucher_date="$D" -F narration="Unbalanced" -F "lines[0][ledger_id]=$L_HDFC" -F 'lines[0][debit]=100' -F "lines[1][ledger_id]=$L_CASH" -F 'lines[1][credit]=90' >/dev/null
@@ -501,6 +518,33 @@ eq "manual contra can be deleted" "$(q "select count(*) from vouchers where id=$
 SV=$(q "select id from vouchers where ref_type='invoice' limit 1"); post "$AC" admin/accounts/day-book admin/accounts/journal/$SV/delete >/dev/null
 eq "system voucher (invoice) cannot be deleted from day book" "$(q "select count(*) from vouchers where id=$SV")" "1"
 post "$AC" admin/accounts/journal admin/accounts/journal -F voucher_type=Contra -F voucher_date="$D" -F narration="Cash deposited" -F "lines[0][ledger_id]=$L_HDFC" -F 'lines[0][debit]=10000' -F "lines[1][ledger_id]=$L_CASH" -F 'lines[1][credit]=10000' >/dev/null
+JV=$(q "select id from vouchers where voucher_type='Contra'"); JVNO=$(q "select voucher_no from vouchers where id=$JV")
+has "day book has Edit for manual vouchers" "$(curl -s -b "$AC" "$B/admin/accounts/day-book?from=$D&to=$D")" "admin/accounts/journal/$JV/edit"
+has "journal edit form shows its lines" "$(curl -s -b "$AC" "$B/admin/accounts/journal/$JV/edit")" 'value="10000"'
+post "$AC" admin/accounts/journal/$JV/edit admin/accounts/journal/$JV -F voucher_type=Contra -F voucher_date="$D" -F narration="Cash deposited (corrected)" -F "lines[0][ledger_id]=$L_HDFC" -F 'lines[0][debit]=12000' -F "lines[1][ledger_id]=$L_CASH" -F 'lines[1][credit]=12000' >/dev/null
+eq "contra edited: same no., new amount" "$(q "select concat(count(*),'|',max(voucher_no),'|',max(amount)+0,'|',max(narration)) from vouchers where voucher_type='Contra'")" "1|$JVNO|12000|Cash deposited (corrected)"
+JV=$(q "select id from vouchers where voucher_type='Contra'")
+post "$AC" admin/accounts/journal/$JV/edit admin/accounts/journal/$JV -F voucher_type=Contra -F voucher_date="$D" -F narration="x" -F "lines[0][ledger_id]=$L_HDFC" -F 'lines[0][debit]=500' -F "lines[1][ledger_id]=$L_CASH" -F 'lines[1][credit]=400' >/dev/null
+eq "unbalanced edit refused, voucher kept" "$(q "select concat(count(*),'|',max(amount)+0) from vouchers where voucher_type='Contra'")" "1|12000"
+post "$AC" admin/accounts/journal/$JV/edit admin/accounts/journal/$JV -F voucher_type=Contra -F voucher_date="$D" -F narration="Cash deposited" -F "lines[0][ledger_id]=$L_HDFC" -F 'lines[0][debit]=10000' -F "lines[1][ledger_id]=$L_CASH" -F 'lines[1][credit]=10000' >/dev/null
+eq "contra edited back" "$(q "select concat(count(*),'|',max(amount)+0) from vouchers where voucher_type='Contra'")" "1|10000"
+post "$AC" admin/accounts/day-book admin/accounts/journal/$SV -F voucher_type=Journal -F voucher_date="$D" -F narration="hack" -F "lines[0][ledger_id]=$L_HDFC" -F 'lines[0][debit]=1' -F "lines[1][ledger_id]=$L_CASH" -F 'lines[1][credit]=1' >/dev/null
+eq "invoice voucher cannot be edited as a journal" "$(q "select concat(count(*),'|',max(ref_type)) from vouchers where id=$SV")" "1|invoice"
+# Ledgers: heads open their own edit page; manual ledgers are edited here.
+LH=$(q "select id from ledgers where ref_type='expense_head' limit 1"); HID=$(q "select ref_id from ledgers where id=$LH"); HNAME=$(q "select name from expense_heads where id=$HID")
+has "ledger list: head ledger links to the head's edit page" "$(curl -s -b "$AC" "$B/admin/ledgers")" "admin/expense-heads/$HID/edit"
+post "$AC" admin/ledgers admin/ledgers -F name="Owner Capital E2E" -F group_name="Capital Account" -F opening_balance=0 -F opening_type=Cr >/dev/null
+LM=$(q "select id from ledgers where name='Owner Capital E2E'")
+post "$AC" admin/ledgers/$LM/edit admin/ledgers/$LM/edit -F name="Partner Capital E2E" -F group_name="Capital Account" -F opening_balance=0 -F opening_type=Cr -F is_active=1 >/dev/null
+eq "manual ledger renamed" "$(q "select name from ledgers where id=$LM")" "Partner Capital E2E"
+post "$AC" admin/ledgers/$LM/edit admin/ledgers/$LM/edit -F name="HDFC Bank" -F group_name="Capital Account" -F opening_balance=0 -F opening_type=Cr -F is_active=1 >/dev/null
+eq "ledger rename to an existing name refused" "$(q "select name from ledgers where id=$LM")" "Partner Capital E2E"
+eq "head ledger edit goes to the head" "$(curl -s -b "$AC" -o /dev/null -w '%{redirect_url}' "$B/admin/ledgers/$LH/edit" | sed 's#.*/admin/#admin/#')" "admin/expense-heads/$HID/edit"
+post "$A" admin/expense-heads/$HID/edit admin/expense-heads/save/$HID -F name="Fuel & Travel" -F is_active=1 >/dev/null
+eq "editing a head renames its ledger" "$(q "select name from ledgers where id=$LH")" "Fuel & Travel"
+post "$A" admin/expense-heads/$HID/edit admin/expense-heads/save/$HID -F name="$HNAME" -F is_active=1 >/dev/null
+eq "head name put back" "$(q "select name from ledgers where id=$LH")" "$HNAME"
+eq "voucher edit routes need accounts.manage" "$(post "$W/service1" admin/amc/contracts admin/expenses/$EX -F head_id=1 -F account_id=2 -F doc_date="$D" -F amount=1 | cut -d' ' -f1)" "403"
 
 # ── reports & Tally ────────────────────────────────────────────────────────
 section "Reports and Tally export"

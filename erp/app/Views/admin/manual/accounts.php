@@ -2,7 +2,7 @@
 <h4>Masters (once)</h4>
 <ul>
     <li><span class="path">Accounts → Bank / Cash Accounts</span>: each bank account and cash, with opening balance.</li>
-    <li><span class="path">Accounts → Income Heads / Expense Heads</span>: e.g. Scrap Sale, Fuel, Salary, Rent.</li>
+    <li><span class="path">Accounts → Income Heads / Expense Heads</span>: e.g. Scrap Sale, Fuel, Salary, Rent. Click <span class="btnname">Edit</span> on a head to rename it or switch it off; its ledger is renamed too and past entries stay under it. The Income and Expenses pages have a button to open the heads.</li>
 </ul>
 <h4>Daily entries</h4>
 <ul>
@@ -10,11 +10,12 @@
     <li><span class="path">Accounts → Expenses</span> → New: head, account paid from, amount, attach the bill. Link it to a project to track project cost; it then counts in <span class="path">Reports → Project Profit</span>.</li>
     <li><span class="path">Accounts → Supplier Payments</span> → New.</li>
     <li><span class="path">Accounts → Journal / Contra</span>: manual entries with Dr / Cr lines, e.g. cash deposited in the bank (contra) or corrections. <span class="btnname">Save voucher</span> only when Dr = Cr.</li>
+    <li><strong>Editing an entry</strong>: on the Income, Expenses or Supplier Payments list click the pencil to change the head, account, date, amount, party, reference or notes. The voucher number stays the same and its accounts voucher (ledgers, Day Book, Tally) is updated at once; an attached bill is kept unless you choose a new one. Manual Journal / Contra vouchers have a pencil in the <span class="path">Day Book</span>. Vouchers made by an invoice, receipt, purchase or return are changed from that document.</li>
 </ul>
 <h4>Books</h4>
 <table class="table table-sm">
     <tr><th style="width:28%">Day Book</th><td>All vouchers in a period, by type.</td></tr>
-    <tr><th>Ledgers</th><td>Statement of any customer, supplier, bank, income or expense head, with opening and running balance. <span class="btnname">Add ledger</span> for e.g. a Capital Account.</td></tr>
+    <tr><th>Ledgers</th><td>Statement of any customer, supplier, bank, income or expense head, with opening and running balance. <span class="btnname">Add ledger</span> for e.g. a Capital Account. The pencil on a ledger edits it: for a manual ledger the name, group and opening balance; for a head, supplier, customer or bank it opens that master.</td></tr>
     <tr><th>Trial Balance</th><td>All ledger balances. Dr total must equal Cr total.</td></tr>
     <tr><th>Profit &amp; Loss</th><td>Sales, purchases, opening and closing stock, gross profit, expenses and net result for a period. Stock is valued FIFO: what is still in store at the rate of the purchase bill it came from.</td></tr>
 </table>

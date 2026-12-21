@@ -93,6 +93,7 @@ function hull(points) {
     return lo.slice(0, -1).concat(up.slice(0, -1));
 }
 function obsPoly(o) {
+    if (o.type === 'shape') return o.pts;
     if (o.type === 'room') {
         const c = Math.cos((o.rot || 0) * D2R), s = Math.sin((o.rot || 0) * D2R);
         return [[-o.w / 2, -o.d / 2], [o.w / 2, -o.d / 2], [o.w / 2, o.d / 2], [-o.w / 2, o.d / 2]].map(([x, y]) => [o.x + x * c - y * s, o.y + x * s + y * c]);
@@ -100,6 +101,31 @@ function obsPoly(o) {
     const r = o.w / 2, out = [];
     for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; out.push([o.x + r * Math.cos(a), o.y + r * Math.sin(a)]); }
     return out;
+}
+/** Drawn obstacle: keep its centre and size (used for labels, dragging and the quick shade estimate) in step with its corners. */
+function shapeSync(o) {
+    const xs = o.pts.map((q) => q[0]), ys = o.pts.map((q) => q[1]), c = polyCentroid(o.pts);
+    o.x = +c[0].toFixed(2); o.y = +c[1].toFixed(2);
+    o.w = +(Math.max(...xs) - Math.min(...xs)).toFixed(2); o.d = +(Math.max(...ys) - Math.min(...ys)).toFixed(2);
+    return o;
+}
+/** Area centroid (inside for most shapes, unlike the corner average). */
+function polyCentroid(p) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length], k = q[0] * r[1] - r[0] * q[1]; a += k; x += (q[0] + r[0]) * k; y += (q[1] + r[1]) * k; }
+    return Math.abs(a) < 1e-9 ? centroid(p) : [x / (3 * a), y / (3 * a)];
+}
+const isConvexPoly = (p) => { let sg = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], c = p[(i + 2) % p.length]; const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(cr) < 1e-9) continue; if (sg && Math.sign(cr) !== sg) return false; sg = Math.sign(cr); } return true; };
+/** Do two polygons touch? Works for any shape (a drawn obstacle may be L-shaped). */
+function polyHit(A, B) {
+    if (isConvexPoly(A) && isConvexPoly(B)) return overlap(A, B);
+    if (A.some((q) => inside(q, B)) || B.some((q) => inside(q, A))) return true;
+    const cross = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) {
+        const a = A[i], b = A[(i + 1) % A.length], c = B[j], d = B[(j + 1) % B.length];
+        if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return true;
+    }
+    return false;
 }
 /** Height of an obstacle's top above the roof (trees stand on the ground). */
 function obsTop(o) { return o.type === 'tree' ? o.h - S.roof.h : o.h; }
@@ -265,7 +291,7 @@ function layout() {
     const loc = roof.map((P) => [dot(P, r), dot(P, b)]);
     const umin = Math.min(...loc.map((q) => q[0])), umax = Math.max(...loc.map((q) => q[0]));
     const vmin = Math.min(...loc.map((q) => q[1])), vmax = Math.max(...loc.map((q) => q[1]));
-    const obstacles = S.obs.filter((o) => obsTop(o) > 0.05).map(obsPoly);
+    const obstacles = S.obs.filter((o) => obsTop(o) > 0.05 || o.type === 'shape').map(obsPoly);   // a drawn area keeps panels off even at 0 m (walkway)
     const toW = (u, v) => [u * r[0] + v * b[0], u * r[1] + v * b[1]];
     const valid = (u0, v0) => {
         const C = [toW(u0, v0), toW(u0 + a, v0), toW(u0 + a, v0 + d), toW(u0, v0 + d)];
@@ -273,7 +299,7 @@ function layout() {
         for (const q of loc) { if (q[0] > u0 - setback + 1e-6 && q[0] < u0 + a + setback - 1e-6 && q[1] > v0 - setback + 1e-6 && q[1] < v0 + d + setback - 1e-6) return null; }
         if (obstacles.length) {
             const E = [toW(u0 - clear, v0 - clear), toW(u0 + a + clear, v0 - clear), toW(u0 + a + clear, v0 + d + clear), toW(u0 - clear, v0 + d + clear)];
-            for (const O of obstacles) if (overlap(E, O)) return null;
+            for (const O of obstacles) if (polyHit(E, O)) return null;
         }
         return C;
     };
@@ -411,10 +437,11 @@ function renderPlan() {
     });
     // obstacles
     S.obs.forEach((o) => {
-        const P = obsPoly(o);
-        el('polygon', { points: ptsAttr(P), class: 'obs' + (o.type === 'tree' ? ' tree' : '') + (S.selected === o.id ? ' sel' : ''), 'data-obs': o.id });
+        const P = obsPoly(o), keep = o.type === 'shape' && o.kind === 'keep';
+        el('polygon', { points: ptsAttr(P), class: 'obs' + (o.type === 'tree' ? ' tree' : '') + (o.type === 'shape' ? ' shape' : '') + (keep ? ' keep' : '') + (S.selected === o.id ? ' sel' : ''), 'data-obs': o.id });
         const t = el('text', { x: o.x, y: -o.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'obs-label' });
-        t.textContent = o.h + ' m';
+        t.textContent = o.type === 'shape' ? (keep ? 'keep free' : (SHAPE_KINDS[o.kind] || SHAPE_KINDS.other)[0].split(' (')[0] + ' ' + o.h + ' m') : o.h + ' m';
+        if (o.type === 'shape' && S.selected === o.id && INIT.canEdit && S.mode !== 'draw') o.pts.forEach((q, i) => el('circle', { cx: q[0], cy: -q[1], r: 0.2, class: 'vh ovh', 'data-ov': i }));
     });
     // roof corners + edge lengths
     if (S.mode !== 'draw' && INIT.canEdit) {
@@ -430,7 +457,7 @@ function renderPlan() {
     }
     // outline being drawn
     if (S.mode === 'draw' && S.drawPts.length) {
-        el('polyline', { points: ptsAttr(S.drawPts), class: 'roof drawing', fill: 'none' });
+        el('polyline', { points: ptsAttr(S.drawPts), class: S.drawFor === 'obs' ? 'obs drawing' : 'roof drawing', fill: 'none' });
         S.drawPts.forEach((q) => el('circle', { cx: q[0], cy: -q[1], r: 0.18, class: 'draw-pt' }));
     }
     // scale being set on the photo
@@ -459,7 +486,7 @@ svg.addEventListener('wheel', (e) => { e.preventDefault(); zoomPlan(e.deltaY > 0
 // drag on an empty spot moves the plan (and the photo with it); a short click still works as a click
 svg.addEventListener('pointerdown', (e) => {
     const t = e.target;
-    if (S.mode === 'movebg' || t.dataset.vertex !== undefined || t.dataset.obs !== undefined) return;
+    if (S.mode === 'movebg' || t.dataset.vertex !== undefined || t.dataset.obs !== undefined || t.dataset.ov !== undefined) return;
     pan = { x: e.clientX, y: e.clientY, v: view.slice(), k: planScale(), id: e.pointerId }; panned = false;
 });
 svg.addEventListener('pointermove', (e) => {
@@ -478,6 +505,7 @@ svg.addEventListener('pointerdown', (e) => {
     if (S.mode === 'draw' || S.mode === 'scale') return;
     if (S.mode === 'movebg' && S.bg) { const p = toPlan(e); drag = { kind: 'bg', dx: S.bg.cx - p[0], dy: S.bg.cy - p[1] }; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
     if (t.dataset.vertex !== undefined) { drag = { kind: 'v', i: +t.dataset.vertex }; svg.setPointerCapture(e.pointerId); e.preventDefault(); }
+    else if (t.dataset.ov !== undefined) { drag = { kind: 'ov', o: S.obs.find((x) => x.id === S.selected), i: +t.dataset.ov }; svg.setPointerCapture(e.pointerId); e.preventDefault(); }
     else if (t.dataset.obs !== undefined) {
         const o = S.obs.find((x) => x.id === +t.dataset.obs); S.selected = o.id;
         const p = toPlan(e); drag = { kind: 'o', o, dx: o.x - p[0], dy: o.y - p[1] }; svg.setPointerCapture(e.pointerId); renderObsList(); renderPlan(); e.preventDefault();
@@ -488,6 +516,11 @@ svg.addEventListener('pointermove', (e) => {
     const p = toPlan(e);
     if (drag.kind === 'bg') { S.bg.cx = +(p[0] + drag.dx).toFixed(2); S.bg.cy = +(p[1] + drag.dy).toFixed(2); S.dirty = true; renderPlan(); return; }
     if (drag.kind === 'v') S.roof.pts[drag.i] = p;
+    else if (drag.kind === 'ov') { if (!drag.o) return; drag.o.pts[drag.i] = p; shapeSync(drag.o); }
+    else if (drag.o.type === 'shape') {   // move the whole drawn shape
+        const nx = p[0] + drag.dx, ny = p[1] + drag.dy, dx = nx - drag.o.x, dy = ny - drag.o.y;
+        drag.o.pts = drag.o.pts.map((q) => [+(q[0] + dx).toFixed(2), +(q[1] + dy).toFixed(2)]); shapeSync(drag.o);
+    }
     else { drag.o.x = +(p[0] + drag.dx).toFixed(2); drag.o.y = +(p[1] + drag.dy).toFixed(2); }
     changed({ geometry: true, quick: true });
 });
@@ -516,19 +549,37 @@ svg.addEventListener('click', (e) => {
 });
 svg.addEventListener('dblclick', () => { if (S.mode === 'draw' && S.drawPts.length >= 3) finishDraw(); });
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && S.mode !== 'select') { S.mode = 'select'; S.drawPts = []; S.scalePts = []; $('plan').classList.remove('move-bg'); hint(''); renderPlan(); drawBar(); }
+    if (e.key === 'Escape' && S.mode !== 'select') { S.mode = 'select'; S.drawPts = []; S.drawFor = 'roof'; S.scalePts = []; $('plan').classList.remove('move-bg'); hint(''); renderPlan(); drawBar(); }
+    if (S.mode === 'draw' && e.key === 'Enter' && S.drawPts.length >= 3 && document.activeElement === document.body) { e.preventDefault(); finishDraw(); return; }
     if (S.mode === 'draw' && (e.key === 'Backspace' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) && document.activeElement === document.body) { e.preventDefault(); S.drawPts.pop(); renderPlan(); drawBar(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.selected !== null && document.activeElement === document.body) { S.obs = S.obs.filter((o) => o.id !== S.selected); S.selected = null; changed({ geometry: true }); }
 });
 function finishDraw() {
-    if (S.drawPts.length >= 3) { S.roof.pts = polyArea(S.drawPts) < 0 ? S.drawPts.slice().reverse() : S.drawPts.slice(); }
+    const pts = polyArea(S.drawPts) < 0 ? S.drawPts.slice().reverse() : S.drawPts.slice();
+    if (S.drawFor === 'obs') {
+        if (pts.length >= 3 && Math.abs(polyArea(pts)) > 0.04) {
+            const o = shapeSync({ id: nextObsId++, type: 'shape', kind: 'other', pts: pts.map((q) => [+q[0].toFixed(2), +q[1].toFixed(2)]), h: SHAPE_KINDS.other[1], rot: 0 });
+            S.obs.push(o); S.selected = o.id;
+        }
+        S.drawPts = []; S.mode = 'select'; S.drawFor = 'roof'; hint(''); changed({ geometry: true }); drawBar();
+        return;
+    }
+    if (pts.length >= 3) S.roof.pts = pts;
     S.drawPts = []; S.mode = 'select'; hint(''); view = null; changed({ geometry: true }); drawBar();
 }
 function hint(t) { $('modeHint').textContent = t; }
 
 // ------------------------------------------------------------------ obstacles list
 const OBS_DEFAULT = { tank: { w: 1.2, d: 1.2, h: 2.0 }, room: { w: 3, d: 3, h: 2.8 }, tree: { w: 4, d: 4, h: 9 } };
-const OBS_NAME = { tank: 'Water tank', room: 'Staircase room', tree: 'Tree / pole' };
+const OBS_NAME = { tank: 'Water tank', room: 'Staircase room', tree: 'Tree / pole', shape: 'Drawn obstacle' };
+/** What a drawn shape is, and its usual height above the roof (m). "Keep free" casts no shadow but keeps panels off (walkway, access). */
+const SHAPE_KINDS = { other: ['Obstacle', 1.0], heater: ['Solar water heater', 1.6], ac: ['AC outdoor unit', 0.9], tankstand: ['Tank on a stand', 2.5], slab: ['Raised slab / headroom', 0.6],
+    duct: ['Skylight / duct / vent', 0.5], dish: ['Dish antenna / mast', 1.5], keep: ['Keep-free area (walkway)', 0] };
+if ($('btnDrawObs')) $('btnDrawObs').addEventListener('click', () => {
+    switchView('plan'); S.mode = 'draw'; S.drawFor = 'obs'; S.drawPts = []; S.selected = null;
+    renderPlan(); drawBar();
+    hint('Click the corners of the obstacle, then the first corner (or Finish). Choose what it is and its height in the list.');
+});
 document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => {
     const type = b.dataset.add, c = centroid(S.roof.pts), d = OBS_DEFAULT[type];
     const xs = S.roof.pts.map((q) => q[0]), ys = S.roof.pts.map((q) => q[1]);
@@ -544,18 +595,21 @@ document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click
 }));
 function renderObsList() {
     const box = $('obsList'); box.innerHTML = '';
-    if (!S.obs.length) { box.innerHTML = '<div class="text-muted">Nothing added. Water tanks, staircase rooms and trees cast shadows.</div>'; return; }
+    if (!S.obs.length) { box.innerHTML = '<div class="text-muted">Nothing added. Water tanks, staircase rooms and trees cast shadows; <b>Draw obstacle</b> for any other shape (water heater, AC unit, slab, walkway to keep free).</div>'; return; }
     const head = document.createElement('div'); head.className = 'obs-row text-muted'; head.innerHTML = '<span></span><span>W m</span><span>D m</span><span>H m</span><span></span>'; box.appendChild(head);
     S.obs.forEach((o) => {
         const row = document.createElement('div'); row.className = 'obs-row' + (S.selected === o.id ? ' sel' : '');
-        const round = o.type !== 'room';
-        row.innerHTML = `<span>${OBS_NAME[o.type]}${o.type === 'tree' ? ' <span class="text-muted">(from ground)</span>' : ''}</span>
-            <input type="number" step="0.1" min="0.2" class="form-control" data-k="w" value="${o.w}" title="${round ? 'Diameter' : 'Width'}">
-            <input type="number" step="0.1" min="0.2" class="form-control" data-k="d" value="${o.d}" ${round ? 'disabled' : ''} title="Depth">
-            <input type="number" step="0.1" min="0.1" class="form-control" data-k="h" value="${o.h}" title="Height">
+        const round = o.type !== 'room' && o.type !== 'shape', shape = o.type === 'shape';
+        const name = shape ? `<select class="form-select form-select-sm py-0 d-inline-block w-auto" data-kind title="What is it?">${Object.entries(SHAPE_KINDS).map(([k, [n]]) => `<option value="${k}" ${o.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`
+            : OBS_NAME[o.type] + (o.type === 'tree' ? ' <span class="text-muted">(from ground)</span>' : '');
+        row.innerHTML = `<span>${name}</span>
+            <input type="number" step="0.1" min="0.2" class="form-control" data-k="w" value="${o.w}" title="${shape ? 'Width (drag its corners on the plan)' : round ? 'Diameter' : 'Width'}" ${shape ? 'disabled' : ''}>
+            <input type="number" step="0.1" min="0.2" class="form-control" data-k="d" value="${o.d}" ${round || shape ? 'disabled' : ''} title="Depth">
+            <input type="number" step="0.1" min="${shape ? 0 : 0.1}" class="form-control" data-k="h" value="${o.h}" title="Height above the roof">
             <button type="button" class="btn btn-sm btn-link text-danger p-0" title="Remove"><i class="bi bi-x-lg"></i></button>`;
+        if (shape) row.querySelector('[data-kind]').addEventListener('change', (e) => { o.kind = e.target.value; o.h = SHAPE_KINDS[o.kind][1]; changed({ geometry: true }); });
         row.querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => {
-            const v = parseFloat(inp.value); if (!(v > 0)) return;
+            const v = parseFloat(inp.value); if (!(v > 0) && !(shape && v === 0)) return;
             o[inp.dataset.k] = v; if (round && inp.dataset.k === 'w') o.d = v; changed({ geometry: true });
         }));
         row.querySelector('button').addEventListener('click', () => { S.obs = S.obs.filter((x) => x !== o); changed({ geometry: true }); });
@@ -642,7 +696,7 @@ $('btnRefill').addEventListener('click', () => { S.removed.clear(); S.added.clea
 $('shapeRect').addEventListener('click', () => { S.roof.pts = rectPts(+$('rW').value || 12, +$('rD').value || 10); view = null; changed({ geometry: true }); });
 $('shapeL').addEventListener('click', () => { S.roof.pts = lShapePts(+$('rW').value || 12, +$('rD').value || 10); view = null; changed({ geometry: true }); });
 $('btnDraw').addEventListener('click', () => {
-    switchView('plan'); S.mode = 'draw'; S.drawPts = [];
+    switchView('plan'); S.mode = 'draw'; S.drawFor = 'roof'; S.drawPts = [];
     fitView(); renderPlan(); drawBar();
     hint('Click the roof corners, then the first corner (or Finish). Drag to move the photo, wheel or + / − to zoom.');
 });
@@ -656,7 +710,7 @@ if ($('drawBar')) {
     $('drawUndo').addEventListener('click', () => { S.drawPts.pop(); renderPlan(); drawBar(); });
     $('drawReset').addEventListener('click', () => { S.drawPts = []; renderPlan(); drawBar(); });
     $('drawDone').addEventListener('click', () => finishDraw());
-    $('drawCancel').addEventListener('click', () => { S.mode = 'select'; S.drawPts = []; hint(''); renderPlan(); drawBar(); });
+    $('drawCancel').addEventListener('click', () => { S.mode = 'select'; S.drawFor = 'roof'; S.drawPts = []; hint(''); renderPlan(); drawBar(); });
 }
 if ($('zoomBar')) {
     $('zoomIn').addEventListener('click', () => zoomPlan(1 / 1.4));
@@ -668,7 +722,7 @@ const rotate = (deg) => {
     const c = centroid(S.roof.pts), k = Math.cos(deg * D2R), s = Math.sin(deg * D2R);
     const rot = ([x, y]) => [c[0] + (x - c[0]) * k - (y - c[1]) * s, c[1] + (x - c[0]) * s + (y - c[1]) * k];
     S.roof.pts = S.roof.pts.map(rot);
-    S.obs.forEach((o) => { [o.x, o.y] = rot([o.x, o.y]); o.rot = ((o.rot || 0) + deg) % 360; });
+    S.obs.forEach((o) => { if (o.type === 'shape') { o.pts = o.pts.map(rot); shapeSync(o); return; } [o.x, o.y] = rot([o.x, o.y]); o.rot = ((o.rot || 0) + deg) % 360; });
     view = null; changed({ geometry: true });
 };
 $('btnRotL').addEventListener('click', () => rotate(1));
@@ -813,6 +867,12 @@ const MAT = {
     ridge: new THREE.LineBasicMaterial({ color: 0x2b2f36 }),
     plainWall: new THREE.MeshStandardMaterial({ color: 0xd9dcdf, roughness: 0.9 }),
     frame: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5, metalness: 0.5 }),
+    keep: new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.35, depthWrite: false }),
+    obs_heater: new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.35, metalness: 0.6 }),
+    obs_ac: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.5, metalness: 0.2 }),
+    obs_tankstand: new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.55 }),
+    obs_dish: new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.4, metalness: 0.6 }),
+    obs_duct: new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.2, metalness: 0.3 }),
 };
 const v3 = (x, y, h) => new THREE.Vector3(x, h, -y);
 /** Sloped roof in 3D: one mesh per face (satellite photo on it when shown), wall infill up to the roof, dark edge lines. */
@@ -919,7 +979,16 @@ function build3d() {
     // obstacles
     S.obs.forEach((o) => {
         let m;
-        if (o.type === 'room') {
+        if (o.type === 'shape') {
+            const base = H + roofRise([o.x, o.y]);
+            if (o.kind === 'keep' || !(o.h > 0.02)) {   // keep-free area: a marked patch on the roof, no shadow
+                const g = new THREE.ShapeGeometry(new THREE.Shape(o.pts.map(([x, y]) => new THREE.Vector2(x, y)))); g.rotateX(-Math.PI / 2);
+                const k = new THREE.Mesh(g, MAT.keep); k.position.y = base + 0.02; k.userData.obs = 'shape'; model.add(k);
+                return;
+            }
+            const g = new THREE.ExtrudeGeometry(new THREE.Shape(o.pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: o.h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+            m = new THREE.Mesh(g, MAT['obs_' + o.kind] || MAT.room); m.position.y = base;
+        } else if (o.type === 'room') {
             m = new THREE.Mesh(new THREE.BoxGeometry(o.w, o.h, o.d), MAT.room);
             m.position.copy(v3(o.x, o.y, H + roofRise([o.x, o.y]) + o.h / 2)); m.rotation.y = (o.rot || 0) * D2R;
         } else if (o.type === 'tank') {
@@ -1527,7 +1596,7 @@ function addPerson() {
 function hideMenu() {
     const ov = R.ov, T = S.house.tools, types = [];
     const have = new Set(S.obs.map((o) => o.type));
-    [['tank', 'Water tanks'], ['room', 'Staircase room (mumty)'], ['tree', 'Trees']].forEach(([k, n]) => { if (have.has(k)) types.push([k, n]); });
+    [['tank', 'Water tanks'], ['room', 'Staircase room (mumty)'], ['tree', 'Trees'], ['shape', 'Drawn obstacles']].forEach(([k, n]) => { if (have.has(k)) types.push([k, n]); });
     if (!roofShape() && (+S.roof.parapet || 0) > 0.01) types.push(['parapet', 'Parapet wall']);
     ov.hideMenu.innerHTML = '<div class="fw-semibold mb-1">Show on the roof</div>' + (types.length ? types.map(([k, n]) => `<label class="d-flex align-items-center gap-2"><input type="checkbox" class="form-check-input mt-0" data-k="${k}" ${T.hide[k] ? '' : 'checked'}> ${n}</label>`).join('') : '<div class="text-muted">No tanks, rooms, trees or parapet on this roof.</div>')
         + '<div class="text-muted mt-1" style="font-size:.7rem">Only hides them in the picture; their shadows still count.</div>';

@@ -141,6 +141,7 @@ $init = [
                 <button class="btn btn-sm btn-outline-secondary" type="button" data-add="tank"><i class="bi bi-cylinder"></i> Water tank</button>
                 <button class="btn btn-sm btn-outline-secondary" type="button" data-add="room"><i class="bi bi-box"></i> Staircase room</button>
                 <button class="btn btn-sm btn-outline-secondary" type="button" data-add="tree"><i class="bi bi-tree"></i> Tree / pole</button>
+                <button class="btn btn-sm btn-outline-primary" type="button" id="btnDrawObs" title="Click the corners of any shape on the plan: water heater, AC unit, raised slab, walkway to keep free…"><i class="bi bi-pencil-square"></i> Draw obstacle</button>
             </div>
             <div id="obsList" class="small"></div>
         </div></div>

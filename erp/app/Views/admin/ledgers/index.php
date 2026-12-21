@@ -14,9 +14,10 @@
 </form>
 <?php endif ?>
 <div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
-    <thead><tr><th>Ledger</th><th>Group</th><th>Type</th><th class="text-end">Opening</th></tr></thead><tbody>
+    <thead><tr><th>Ledger</th><th>Group</th><th>Type</th><th class="text-end">Opening</th><th></th></tr></thead><tbody>
     <?php foreach ($rows as $r): ?><tr><td><a href="<?= site_url('admin/ledgers/' . $r['id']) ?>"><?= esc($r['name']) ?></a></td><td><?= esc($r['group_name']) ?></td><td><small class="text-muted"><?= esc((string) $r['ref_type']) ?></small></td>
-        <td class="text-end"><?= (float) $r['opening_balance'] ? \App\Libraries\Ledger::drcr((float) $r['opening_balance']) : '' ?></td></tr><?php endforeach ?>
-    <?php if (! $rows): ?><tr><td colspan="4" class="text-muted text-center py-3">No ledgers yet. They appear as you record invoices, payments, purchases and expenses.</td></tr><?php endif ?>
+        <td class="text-end"><?= (float) $r['opening_balance'] ? \App\Libraries\Ledger::drcr((float) $r['opening_balance']) : '' ?></td>
+        <td class="text-end"><?php if (can('accounts.manage')): ?><a href="<?= site_url(\App\Controllers\Admin\Ledgers::masterEditUrl($r) ?? 'admin/ledgers/' . $r['id'] . '/edit') ?>" class="btn btn-sm btn-link" title="Edit"><i class="bi bi-pencil"></i></a><?php endif ?></td></tr><?php endforeach ?>
+    <?php if (! $rows): ?><tr><td colspan="5" class="text-muted text-center py-3">No ledgers yet. They appear as you record invoices, payments, purchases and expenses.</td></tr><?php endif ?>
 </tbody></table></div></div>
 <?= $this->endSection() ?>

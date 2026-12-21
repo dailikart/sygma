@@ -498,6 +498,8 @@ post "$AC" admin/incomes/$IN/edit admin/incomes/$IN -F head_id=1 -F account_id=2
 eq "income edit with zero amount refused" "$(q "select amount+0 from incomes where id=$IN")" "2600"
 post "$AC" admin/incomes/$IN/edit admin/incomes/$IN -F head_id=1 -F account_id=2 -F doc_date="$D" -F amount=2500 -F party="Scrap dealer" >/dev/null
 eq "income edited back" "$(q "select concat(amount+0,'|',income_head_id) from incomes where id=$IN")" "2500|1"
+EXL=$(curl -s -b "$AC" "$B/admin/expenses" | grep -o '>EXP/[^<]*<' | tr -d '<>')
+eq "expense list in voucher no. order, last first" "$EXL" "$(sort -r <<<"$EXL")"
 has "expense page links to the heads (add / edit)" "$(curl -s -b "$AC" "$B/admin/expenses")" "admin/expense-heads"
 L_HDFC=$(q "select id from ledgers where name='HDFC Bank'"); L_CASH=$(q "select id from ledgers where name='Cash'")
 post "$AC" admin/accounts/journal admin/accounts/journal -F voucher_type=Contra -F voucher_date="$D" -F narration="Cash deposited" -F "lines[0][ledger_id]=$L_HDFC" -F 'lines[0][debit]=10000' -F "lines[1][ledger_id]=$L_CASH" -F 'lines[1][credit]=10000' >/dev/null

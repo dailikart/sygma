@@ -74,7 +74,7 @@ class Ledgers extends AdminController
         if ($t = $this->request->getGet('type')) {
             $b->where('voucher_type', $t);
         }
-        $vouchers = $b->orderBy('voucher_date')->orderBy('id')->get()->getResultArray();
+        $vouchers = $b->orderBy('voucher_date', 'DESC')->orderBy('id', 'DESC')->get()->getResultArray(); // last first
         $entries  = [];
         if ($vouchers) {
             foreach ($db->table('voucher_entries e')->select('e.*, l.name')->join('ledgers l', 'l.id = e.ledger_id')

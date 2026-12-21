@@ -1,5 +1,6 @@
 <?php
-$canUpload = can('documents.upload') || can('customers.manage');
+$leadId    = $leadId ?? null;
+$canUpload = can('documents.upload') || can($leadId ? 'leads.manage' : 'customers.manage');
 $fileLinks = static function (array $d) use ($canUpload): string {
     $isPdf = str_ends_with(strtolower($d['file_path']), '.pdf');
     $h  = '<a href="' . site_url('admin/documents/' . $d['id']) . '" target="_blank" class="btn btn-sm btn-outline-primary py-0" title="View"><i class="bi bi-eye"></i> View</a> ';
@@ -15,10 +16,10 @@ $have = count(array_filter($types, static fn ($t) => ! empty($byType[$t['id']]))
 ?>
 <div class="card mb-3" id="documents">
     <div class="card-header bg-white fw-semibold d-flex flex-wrap gap-2 align-items-center">
-        <span><i class="bi bi-folder2-open"></i> Customer documents <small class="text-muted fw-normal">(optional, for the subsidy / PCR)</small></span>
+        <span><i class="bi bi-folder2-open"></i> Customer documents <small class="text-muted fw-normal"><?= $leadId ? '(for the subsidy; moved to the customer on conversion)' : '(optional, for the subsidy / PCR)' ?></small></span>
         <span class="ms-auto"><span class="badge text-bg-light border"><?= $have ?> uploaded</span></span>
     </div>
-    <form method="post" enctype="multipart/form-data" action="<?= site_url('admin/customers/' . $customerId . '/documents') ?>">
+    <form method="post" enctype="multipart/form-data" action="<?= site_url($leadId ? 'admin/leads/' . $leadId . '/documents' : 'admin/customers/' . $customerId . '/documents') ?>">
     <?= csrf_field() ?>
     <?php if ($projectId): ?><input type="hidden" name="project_id" value="<?= $projectId ?>"><?php endif ?>
     <div class="table-responsive"><table class="table table-sm align-middle mb-0">

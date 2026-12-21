@@ -49,6 +49,11 @@
 
 <h4>Send a quotation</h4>
 <p>On the lead page click <span class="btnname">Create quotation for this lead</span>. See <a href="<?= site_url('admin/manual/quotations') ?>">Quotations</a>. Converting the quotation later creates the customer automatically.</p>
+<h4>Quotations on the lead page</h4>
+<p>The lead page lists every <strong>quotation</strong> made for the lead (number, date, kW, total, status, sent / opened by the customer) with a PDF link; <span class="btnname">New</span> makes another one.</p>
+<h4 id="lead-documents">Customer documents at the lead stage</h4>
+<p>After the quotation, collect the customer's documents (Aadhaar, EB bill, property tax receipt, bank passbook, photo …) for the subsidy application. On the lead page the <strong>Customer documents</strong> box (above the customer timeline) has a row per document: choose the file on each row and click <span class="btnname">Upload selected files</span>. <span class="btnname">Add other document</span> adds anything else (e.g. the sanction letter). Images and PDF only, up to 10 MB each.</p>
+<p>When the subsidy is sanctioned and you convert the lead to a customer, the documents <strong>move to the customer by themselves</strong>; nothing has to be uploaded again for the PCR.</p>
 <h4>Convert to customer</h4>
 <ol class="steps">
     <li>When the customer confirms, open the lead → <span class="btnname">Convert</span>. Choose <strong>B2B</strong> (business, with GSTIN) or <strong>B2C</strong> (home owner).</li>

@@ -41,8 +41,8 @@ class Leads extends AdminController
         }
 
         return $this->render('leads/index', [
-            // newest first; the follow-ups-due list by follow-up date (oldest due first)
-            'rows'     => ($this->request->getGet('due') ? $b->orderBy('next_followup_date')->orderBy('id', 'DESC') : $b->orderBy('created_at', 'DESC')->orderBy('id', 'DESC'))->get()->getResultArray(),
+            // last entered first (the sample dates of the demo company are moved each night, so not by created_at); the follow-ups-due list by follow-up date (oldest due first)
+            'rows'     => ($this->request->getGet('due') ? $b->orderBy('next_followup_date')->orderBy('id', 'DESC') : $b->orderBy('id', 'DESC'))->get()->getResultArray(),
             'statuses' => config('Workflow')->leadStatuses,
             'staff'    => staff_can('leads.view'),
         ]);
@@ -124,6 +124,15 @@ class Leads extends AdminController
         return $this->render('leads/team', compact('rows', 'total', 'unassigned', 'staff', 'from', 'to', 'attention', 'person', 'today'));
     }
 
+    /** Tell the person the lead(s) were given to (not when you assign to yourself). */
+    private function notifyAssigned(int $to, array $ids): void
+    {
+        if ($to && $to !== (int) auth()->id()) {
+            $names = array_column(db_connect()->table('leads')->select('name')->whereIn('id', $ids)->get()->getResultArray(), 'name');
+            \App\Libraries\Notifier::users([$to], count($ids) === 1 ? 'New lead assigned: ' . $names[0] : count($ids) . ' leads assigned to you', implode(', ', array_slice($names, 0, 5)), count($ids) === 1 ? 'admin/leads/' . $ids[0] : 'admin/leads?assigned=me');
+        }
+    }
+
     /** Assign (or re-assign) one or many leads to a person who has lead access. */
     public function assign()
     {
@@ -140,10 +149,7 @@ class Leads extends AdminController
         $db->table('leads')->whereIn('id', $ids)->where('deleted_at', null)
             ->update(['assigned_to' => $to ?: null, 'updated_at' => date('Y-m-d H:i:s')]);
         $n = $db->affectedRows();
-        if ($to && $to !== (int) auth()->id()) {
-            $names = array_column($db->table('leads')->select('name')->whereIn('id', $ids)->get()->getResultArray(), 'name');
-            \App\Libraries\Notifier::users([$to], count($ids) === 1 ? 'New lead assigned: ' . $names[0] : count($ids) . ' leads assigned to you', implode(', ', array_slice($names, 0, 5)), count($ids) === 1 ? 'admin/leads/' . $ids[0] : 'admin/leads?assigned=me');
-        }
+        $this->notifyAssigned($to, $ids);
 
         return redirect()->back()->with('message', $n . ' lead(s) ' . ($to ? 'assigned to ' . user_name($to) : 'unassigned') . '.');
     }
@@ -215,6 +221,10 @@ class Leads extends AdminController
         return $this->render('leads/show', [
             'lead'      => $lead,
             'followups' => db_connect()->table('lead_followups')->where('lead_id', $lead['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
+            // Quotations made for this lead (or for the customer it became), newest first.
+            'quotes'    => can('quotations.view') || can('quotations.manage') ? db_connect()->table('quotations')
+                ->groupStart()->where('lead_id', $lead['id'])->orGroupStart()->where('customer_id', $lead['customer_id'] ?: -1)->groupEnd()->groupEnd()
+                ->orderBy('id', 'DESC')->get()->getResultArray() : [],
             'statuses'  => config('Workflow')->leadStatuses,
             'staff'     => staff_can('leads.view', (int) $lead['assigned_to']),
             'series'    => \App\Libraries\LeadSeries::since() !== null && trim((string) $lead['phone']) !== '' ? \App\Libraries\LeadSeries::forLead($lead) : [],
@@ -287,6 +297,7 @@ class Leads extends AdminController
         ]);
         $customerId = $db->insertID();
         $db->table('leads')->where('id', $lead['id'])->update(['status' => 'confirmed', 'customer_id' => $customerId, 'updated_at' => $now]);
+        Documents::moveToCustomer((int) $lead['id'], (int) $customerId);
         $db->transComplete();
 
         return redirect()->to('admin/customers/' . $customerId . '/edit')->with('message', 'Lead converted to a customer. Check the details, then create the invoice.');

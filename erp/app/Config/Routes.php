@@ -198,6 +198,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('customers/save/(:num)', 'Customers::save/$1');
     $routes->get('customers/(:num)', 'Customers::show/$1');
     $routes->post('customers/(:num)/documents', 'Documents::upload/$1');
+    $routes->post('leads/(:num)/documents', 'Documents::uploadLead/$1');
     $routes->get('documents/(:num)', 'Documents::show/$1');
     $routes->post('documents/(:num)/delete', 'Documents::delete/$1');
 

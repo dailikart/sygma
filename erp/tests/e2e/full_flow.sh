@@ -209,6 +209,9 @@ eq "follow-ups recorded; lost lead" "$(q "select concat((select count(*) from le
 has "dashboard shows follow-ups due" "$(curl -s -b "$M" "$B/admin/leads?due=1")" "Murugan S"
 LA=$(curl -s -b "$M" "$B/admin/leads?all=1")
 eq "leads list: newest first, numbered" "$(echo "$LA" | grep -o 'Ramesh K\|KMC School\|Murugan S' | tr '\n' ',')|$(echo "$LA" | grep -c '<th class="text-muted">S.No</th>')" "Ramesh K,KMC School,Murugan S,|1"
+OLDC=$(q "select created_at from leads where id=1"); q "update leads set created_at=date_add(now(), interval 5 hour) where id=1" >/dev/null
+eq "…the last entered stays first even if an older lead's time is later (demo date shift)" "$(curl -s -b "$M" "$B/admin/leads?all=1" | grep -o 'Ramesh K\|KMC School\|Murugan S' | head -1)" "Ramesh K"
+q "update leads set created_at='$OLDC' where id=1" >/dev/null
 # assign leads to any user whose role has lead access, not only the Marketing role
 NF=$(curl -s -b "$M" "$B/admin/leads/new")
 eq "assign list: everyone with lead access (admin, mgr, ravi), not store" "$(for u in admin mgr ravi store1; do echo "$NF" | grep -c ">$u</option>"; done | tr -d '\n')" "1110"
@@ -229,8 +232,22 @@ has "…a row per person (mgr)" "$LT" ">mgr</td>"
 has "…lead never followed up is listed under Needs attention" "$LT" "KMC School"
 has "…with the reason" "$LT" "Never followed up"
 hasnt "…a followed-up lead on time is not listed" "$(echo "$LT" | sed -n '/id="attention"/,$p')" "Murugan S"
+# Documents at the lead stage (subsidy application before the order); they move to the customer on conversion.
+LP2=$(curl -s -b "$M" "$B/admin/leads/2")
+has "lead page has the documents box" "$LP2" "admin/leads/2/documents"
+eq "…above the customer timeline" "$(tr -d '\n' <<<"$LP2" | grep -o 'id="documents".*Customer timeline' | grep -c .)" "1"
+post "$M" admin/leads/2 admin/leads/2/documents -F "type_files[6]=@$W/doc.pdf" -F 'titles[]=Sanction letter' -F "files[]=@$W/doc.pdf" >/dev/null
+eq "lead documents saved with the lead" "$(q "select concat(count(*),'|',sum(customer_id is null),'|',sum(file_path like 'leads/2/%')) from customer_documents where lead_id=2")" "2|2|2"
+LD=$(q "select id from customer_documents where lead_id=2 and document_type_id=6")
+eq "…viewable by the sales team" "$(code "$M" admin/documents/$LD)" "200"
+eq "…not by store staff" "$(code "$W/store1" admin/documents/$LD)" "403"
+post "$M" admin/leads/2 admin/leads/2/documents -F "type_files[1]=@$W/virus.exe" >/dev/null
+eq "…only images / PDF" "$(q "select count(*) from customer_documents where lead_id=2")" "2"
 post "$M" admin/leads/1 admin/leads/1/convert -F type=b2c >/dev/null
 post "$M" admin/leads/2 admin/leads/2/convert -F type=b2b >/dev/null
+eq "converting moves the lead documents to the customer" "$(q "select group_concat(distinct customer_id) from customer_documents where lead_id=2")" "2"
+has "customer page lists them" "$(curl -s -b "$M" "$B/admin/customers/2")" "Sanction letter"
+has "converted lead page points to the customer documents" "$(curl -s -b "$M" "$B/admin/leads/2")" "admin/customers/2#documents"
 post "$M" admin/customers/2/edit admin/customers/save/2 -F type=b2b -F eb_charges_by=company -F name="KMC School" -F company="KMC Educational Trust" -F gstin=29KMCST1234A1Z9 -F phone=9876543211 -F email=accounts@kmc.test -F address="5, MG Road" -F city=Bengaluru -F state=Karnataka -F pincode=560001 >/dev/null
 post "$M" admin/customers/1/edit admin/customers/save/1 -F type=b2c -F eb_charges_by=customer -F eb_charges_amount=5000 -F name="Murugan S" -F phone=9876543210 -F email=murugan@e2e.test -F address="12, Gandhi Nagar" -F city=Erode -F state="Tamil Nadu" -F pincode=638001 -F eb_service_no=04-123-456 >/dev/null
 eq "customers B2C + B2B, leads confirmed" "$(q "select group_concat(concat(type,':',state) order by id) from customers")|$(q "select group_concat(status order by id) from leads")" "b2c:Tamil Nadu,b2b:Karnataka|confirmed,confirmed,lost"
@@ -626,6 +643,10 @@ post "$M" "admin/quotations/new?lead=$QL" admin/quotations -F lead_id=$QL -F par
 QQ=$(q "select max(id) from quotations")
 # 160000 + 19200 GST + 10000 + 1800 GST = 191000
 eq "quotation saved: number, totals, status" "$(q "select concat(quote_no,' ',total+0,' ',status) from quotations where id=$QQ")" "QT/$(php -r 'echo (date("n")>=4?date("Y"):date("Y")-1)."-".substr((date("n")>=4?date("Y"):date("Y")-1)+1,2);')/0001 191000 draft"
+LQ=$(curl -s -b "$M" "$B/admin/leads/$QL")
+has "lead page lists its quotations" "$LQ" "admin/quotations/$QQ\""
+has "…with the PDF link" "$LQ" "admin/quotations/$QQ/pdf"
+eq "…above the documents and the timeline" "$(tr -d '\n' <<<"$LQ" | grep -o 'id="quotations".*id="documents".*Customer timeline' | grep -c .)" "1"
 QS=$(curl -s -b "$M" "$B/admin/quotations/$QQ")
 # 3 kW × 4 × 365 = 4380 units × 6.5 = 28470/yr; net = 191000 + 5000 − 78000 = 118000; payback 4.1 yrs; 25 yrs = 711750
 has "savings: units per year" "$QS" "4,380 units"

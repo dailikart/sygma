@@ -124,6 +124,15 @@ class Leads extends AdminController
         return $this->render('leads/team', compact('rows', 'total', 'unassigned', 'staff', 'from', 'to', 'attention', 'person', 'today'));
     }
 
+    /** Tell the person the lead(s) were given to (not when you assign to yourself). */
+    private function notifyAssigned(int $to, array $ids): void
+    {
+        if ($to && $to !== (int) auth()->id()) {
+            $names = array_column(db_connect()->table('leads')->select('name')->whereIn('id', $ids)->get()->getResultArray(), 'name');
+            \App\Libraries\Notifier::users([$to], count($ids) === 1 ? 'New lead assigned: ' . $names[0] : count($ids) . ' leads assigned to you', implode(', ', array_slice($names, 0, 5)), count($ids) === 1 ? 'admin/leads/' . $ids[0] : 'admin/leads?assigned=me');
+        }
+    }
+
     /** Assign (or re-assign) one or many leads to a person who has lead access. */
     public function assign()
     {
@@ -140,10 +149,7 @@ class Leads extends AdminController
         $db->table('leads')->whereIn('id', $ids)->where('deleted_at', null)
             ->update(['assigned_to' => $to ?: null, 'updated_at' => date('Y-m-d H:i:s')]);
         $n = $db->affectedRows();
-        if ($to && $to !== (int) auth()->id()) {
-            $names = array_column($db->table('leads')->select('name')->whereIn('id', $ids)->get()->getResultArray(), 'name');
-            \App\Libraries\Notifier::users([$to], count($ids) === 1 ? 'New lead assigned: ' . $names[0] : count($ids) . ' leads assigned to you', implode(', ', array_slice($names, 0, 5)), count($ids) === 1 ? 'admin/leads/' . $ids[0] : 'admin/leads?assigned=me');
-        }
+        $this->notifyAssigned($to, $ids);
 
         return redirect()->back()->with('message', $n . ' lead(s) ' . ($to ? 'assigned to ' . user_name($to) : 'unassigned') . '.');
     }
@@ -240,12 +246,23 @@ class Leads extends AdminController
             'lead_id' => $lead['id'], 'note' => $note, 'status_after' => $status,
             'next_followup_date' => $next, 'created_by' => auth()->id(), 'created_at' => date('Y-m-d H:i:s'),
         ]);
-        $db->table('leads')->where('id', $lead['id'])->update([
+        $upd = [
             'status' => $status, 'next_followup_date' => $next,
             'lost_reason' => $status === 'lost' ? $note : null, 'updated_at' => date('Y-m-d H:i:s'),
-        ]);
+        ];
+        // Salesperson chosen on the lead page together with this follow-up.
+        $assign = $this->request->getPost('assigned_to');
+        $to     = (int) $assign;
+        $moved  = $assign !== null && $to !== (int) $lead['assigned_to'] && (! $to || isset(staff_can('leads.view')[$to]));
+        if ($moved) {
+            $upd['assigned_to'] = $to ?: null;
+        }
+        $db->table('leads')->where('id', $lead['id'])->update($upd);
+        if ($moved) {
+            $this->notifyAssigned($to, [(int) $lead['id']]);
+        }
 
-        return redirect()->to('admin/leads/' . $lead['id'])->with('message', 'Follow-up saved.');
+        return redirect()->to('admin/leads/' . $lead['id'])->with('message', 'Follow-up saved' . ($moved ? ($to ? '; lead assigned to ' . user_name($to) : '; lead unassigned') : '') . '.');
     }
 
     /** Lead confirmed → becomes a customer (B2B / B2C). */

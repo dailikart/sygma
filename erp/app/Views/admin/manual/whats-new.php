@@ -1,5 +1,9 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-person-check"></i> Lead assignment saves by itself</h4>
+<ul>
+    <li>On the lead page, choosing a salesperson under <strong>Assigned</strong> saves straight away (no separate Assign click). With a follow-up note typed, it is saved with that follow-up's <span class="btnname">Save</span>. <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>
+</ul>
 <h4><i class="bi bi-pencil"></i> Accounts: edit vouchers and heads</h4>
 <ul>
     <li><strong>Edit</strong> an existing income, expense or supplier payment (pencil on the list): same voucher no., the ledgers, Day Book and Tally are updated by themselves. Manual Journal / Contra vouchers are edited from the Day Book.</li>

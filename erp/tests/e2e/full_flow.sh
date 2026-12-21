@@ -229,6 +229,16 @@ has "…a row per person (mgr)" "$LT" ">mgr</td>"
 has "…lead never followed up is listed under Needs attention" "$LT" "KMC School"
 has "…with the reason" "$LT" "Never followed up"
 hasnt "…a followed-up lead on time is not listed" "$(echo "$LT" | sed -n '/id="attention"/,$p')" "Murugan S"
+# Salesperson chosen together with a follow-up note: one Save does both.
+RV=$(q "select id from users where username='admin'")
+LP=$(curl -s -b "$M" "$B/admin/leads/1"); has "lead page: choosing a person saves at once" "$LP" 'id="assignSel"'; has "…or goes with the follow-up Save" "$LP" 'id="fuAssign"'
+post "$M" admin/leads/1 admin/leads/1/followup -F note="Site visit fixed" -F status=interested -F next_followup_date="$D" -F assigned_to=$RV >/dev/null
+eq "follow-up Save also assigns the lead" "$(q "select assigned_to from leads where id=1")" "$RV"
+has "…flash says both" "$(flash "$M" admin/leads/1)" "lead assigned to admin"
+eq "…admin notified" "$(q "select count(*) from notifications where user_id=$RV and title='New lead assigned: Murugan S'")" "1"
+post "$M" admin/leads/1 admin/leads/1/followup -F note="Called again" -F status=interested -F next_followup_date="$D" -F assigned_to=$ST >/dev/null
+eq "…not to a user without lead access" "$(q "select assigned_to from leads where id=1")" "$RV"
+post "$M" admin/leads admin/leads/assign -F 'ids[]=1' -F assigned_to=$MG >/dev/null
 post "$M" admin/leads/1 admin/leads/1/convert -F type=b2c >/dev/null
 post "$M" admin/leads/2 admin/leads/2/convert -F type=b2b >/dev/null
 post "$M" admin/customers/2/edit admin/customers/save/2 -F type=b2b -F eb_charges_by=company -F name="KMC School" -F company="KMC Educational Trust" -F gstin=29KMCST1234A1Z9 -F phone=9876543211 -F email=accounts@kmc.test -F address="5, MG Road" -F city=Bengaluru -F state=Karnataka -F pincode=560001 >/dev/null

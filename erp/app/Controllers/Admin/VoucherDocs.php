@@ -33,7 +33,8 @@ abstract class VoucherDocs extends AdminController
             $b->where('v.' . $this->headField, (int) $h);
         }
 
-        $rows = $b->orderBy('v.' . $this->dateField, 'DESC')->orderBy('v.id', 'DESC')->get()->getResultArray();
+        // Voucher no. order, last first (an entry dated earlier still sits by its number).
+        $rows = $b->orderBy('v.voucher_no', 'DESC')->orderBy('v.id', 'DESC')->get()->getResultArray();
         if ($this->request->getGet('export') === 'excel') {
             $party = $this->partyField;
             $dateF = $this->dateField;

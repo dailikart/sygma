@@ -79,7 +79,7 @@
     <div class="card mb-3" id="quotations"><div class="card-header bg-white fw-semibold d-flex align-items-center gap-2"><span><i class="bi bi-file-earmark-text"></i> Quotations</span>
         <?php if (can('quotations.manage') && ! $lead['customer_id']): ?><a href="<?= site_url('admin/quotations/new?lead=' . $lead['id']) ?>" class="btn btn-sm btn-outline-primary ms-auto"><i class="bi bi-plus-lg"></i> New</a><?php endif ?></div>
     <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
-        <thead><tr><th>Quotation</th><th>Date</th><th class="text-end">kW</th><th class="text-end">Total</th><th>Status</th><th>Sent / opened</th></tr></thead><tbody>
+        <thead><tr><th>Quotation</th><th>Date</th><th class="text-end">kW</th><th class="text-end">Total</th><th>Status</th><th>To customer</th></tr></thead><tbody>
         <?php foreach ($quotes ?? [] as $qt): ?><tr>
             <td class="text-nowrap"><a href="<?= site_url('admin/quotations/' . $qt['id']) ?>"><?= esc($qt['quote_no']) ?></a><?= ! empty($qt['revision']) ? ' <span class="badge text-bg-warning">R' . (int) $qt['revision'] . '</span>' : '' ?><?= ! empty($qt['superseded_by']) ? ' <span class="badge text-bg-light border">earlier version</span>' : '' ?>
                 <a href="<?= site_url('admin/quotations/' . $qt['id'] . '/pdf') ?>" target="_blank" class="ms-1" title="PDF"><i class="bi bi-file-earmark-pdf"></i></a></td>

@@ -21,7 +21,7 @@ class Suppliers extends MasterController
         'gstin'           => ['GSTIN', 'text'],
         'state'           => ['State (for CGST/SGST or IGST)', 'text'],
         'address'         => ['Address', 'textarea'],
-        'opening_balance' => ['Opening balance we owe (₹)', 'number'],
+        'opening_balance' => ['Opening Balance (₹, we owe)', 'number'],
         'is_active'       => ['Active', 'bool'],
     ];
 }

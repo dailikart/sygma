@@ -16,10 +16,9 @@
             <tr><th>Monthly bill</th><td><?= money($lead['monthly_bill']) ?></td></tr>
             <tr><th>Source</th><td><?= esc($lead['source'] ?? '—') ?></td></tr>
             <tr><th>Assigned</th><td><?php if (can('leads.manage')): ?>
-                <form method="post" action="<?= site_url('admin/leads/assign') ?>" class="d-flex gap-1" id="assignForm"><?= csrf_field() ?><input type="hidden" name="ids[]" value="<?= $lead['id'] ?>">
-                    <select name="assigned_to" class="form-select form-select-sm" id="assignSel" data-was="<?= (int) $lead['assigned_to'] ?>"><?= select_options($staff, $lead['assigned_to'], '— Nobody —') ?></select>
+                <form method="post" action="<?= site_url('admin/leads/assign') ?>" class="d-flex gap-1"><?= csrf_field() ?><input type="hidden" name="ids[]" value="<?= $lead['id'] ?>">
+                    <select name="assigned_to" class="form-select form-select-sm"><?= select_options($staff, $lead['assigned_to'], '— Nobody —') ?></select>
                     <button class="btn btn-sm btn-outline-primary" title="Assign">Assign</button></form>
-                <div class="small text-primary mt-1 d-none" id="assignHint">Will be assigned when you click Save in Add follow-up.</div>
                 <?php else: ?><?= user_name($lead['assigned_to']) ?><?php endif ?></td></tr>
             <tr><th>Added by</th><td><?= user_name($lead['created_by']) ?></td></tr>
             <tr><th>Next follow-up</th><td><?= fdate($lead['next_followup_date']) ?></td></tr>
@@ -65,8 +64,8 @@
 </div>
 <div class="col-lg-7">
     <?php if (can('leads.manage') && ! $lead['customer_id']): ?>
-    <form method="post" action="<?= site_url('admin/leads/' . $lead['id'] . '/followup') ?>" class="card card-body mb-3" id="followupForm">
-        <?= csrf_field() ?><input type="hidden" name="assigned_to" id="fuAssign" disabled>
+    <form method="post" action="<?= site_url('admin/leads/' . $lead['id'] . '/followup') ?>" class="card card-body mb-3">
+        <?= csrf_field() ?>
         <h3 class="h6">Add follow-up</h3>
         <textarea name="note" class="form-control mb-2" rows="2" placeholder="What was discussed?" required></textarea>
         <div class="row g-2">
@@ -76,6 +75,8 @@
         </div>
     </form>
     <?php endif ?>
+    <?php if (! $lead['customer_id']): ?><?= \App\Controllers\Admin\Documents::panel(0, null, (int) $lead['id']) ?>
+    <?php elseif (can('customers.view')): ?><div class="alert alert-light border small"><i class="bi bi-folder2-open"></i> This lead is now a customer: its documents are on the <a href="<?= site_url('admin/customers/' . $lead['customer_id']) ?>#documents">customer page</a>.</div><?php endif ?>
     <?= view('admin/partials/timeline', ['events' => \App\Libraries\Timeline::forLead($lead)]) ?>
     <div class="card"><div class="card-header bg-white fw-semibold">Follow-up history</div>
     <ul class="list-group list-group-flush">
@@ -88,24 +89,4 @@
 </div>
 </div>
 <?= $this->endSection() ?>
-<?= $this->section('scripts') ?><?= view('admin/leads/_series_js') ?>
-<script>
-// Choosing a salesperson saves the assignment at once. If a follow-up note is
-// already typed, the assignment goes with the follow-up's Save instead (no note lost).
-(function () {
-    const sel = document.getElementById('assignSel');
-    if (!sel) return;
-    sel.addEventListener('change', function () {
-        const note = document.querySelector('#followupForm textarea[name=note]');
-        const fu = document.getElementById('fuAssign');
-        const changed = sel.value !== (sel.dataset.was === '0' ? '' : sel.dataset.was);
-        if (note && fu && note.value.trim() !== '') {
-            fu.value = sel.value; fu.disabled = !changed;
-            document.getElementById('assignHint').classList.toggle('d-none', !changed);
-        } else if (changed) {
-            document.getElementById('assignForm').submit();
-        }
-    });
-})();
-</script>
-<?= $this->endSection() ?>
+<?= $this->section('scripts') ?><?= view('admin/leads/_series_js') ?><?= $this->endSection() ?>

@@ -41,8 +41,8 @@ class Leads extends AdminController
         }
 
         return $this->render('leads/index', [
-            // newest first; the follow-ups-due list by follow-up date (oldest due first)
-            'rows'     => ($this->request->getGet('due') ? $b->orderBy('next_followup_date')->orderBy('id', 'DESC') : $b->orderBy('created_at', 'DESC')->orderBy('id', 'DESC'))->get()->getResultArray(),
+            // last entered first (the sample dates of the demo company are moved each night, so not by created_at); the follow-ups-due list by follow-up date (oldest due first)
+            'rows'     => ($this->request->getGet('due') ? $b->orderBy('next_followup_date')->orderBy('id', 'DESC') : $b->orderBy('id', 'DESC'))->get()->getResultArray(),
             'statuses' => config('Workflow')->leadStatuses,
             'staff'    => staff_can('leads.view'),
         ]);
@@ -246,23 +246,12 @@ class Leads extends AdminController
             'lead_id' => $lead['id'], 'note' => $note, 'status_after' => $status,
             'next_followup_date' => $next, 'created_by' => auth()->id(), 'created_at' => date('Y-m-d H:i:s'),
         ]);
-        $upd = [
+        $db->table('leads')->where('id', $lead['id'])->update([
             'status' => $status, 'next_followup_date' => $next,
             'lost_reason' => $status === 'lost' ? $note : null, 'updated_at' => date('Y-m-d H:i:s'),
-        ];
-        // Salesperson chosen on the lead page together with this follow-up.
-        $assign = $this->request->getPost('assigned_to');
-        $to     = (int) $assign;
-        $moved  = $assign !== null && $to !== (int) $lead['assigned_to'] && (! $to || isset(staff_can('leads.view')[$to]));
-        if ($moved) {
-            $upd['assigned_to'] = $to ?: null;
-        }
-        $db->table('leads')->where('id', $lead['id'])->update($upd);
-        if ($moved) {
-            $this->notifyAssigned($to, [(int) $lead['id']]);
-        }
+        ]);
 
-        return redirect()->to('admin/leads/' . $lead['id'])->with('message', 'Follow-up saved' . ($moved ? ($to ? '; lead assigned to ' . user_name($to) : '; lead unassigned') : '') . '.');
+        return redirect()->to('admin/leads/' . $lead['id'])->with('message', 'Follow-up saved.');
     }
 
     /** Lead confirmed → becomes a customer (B2B / B2C). */
@@ -304,6 +293,7 @@ class Leads extends AdminController
         ]);
         $customerId = $db->insertID();
         $db->table('leads')->where('id', $lead['id'])->update(['status' => 'confirmed', 'customer_id' => $customerId, 'updated_at' => $now]);
+        Documents::moveToCustomer((int) $lead['id'], (int) $customerId);
         $db->transComplete();
 
         return redirect()->to('admin/customers/' . $customerId . '/edit')->with('message', 'Lead converted to a customer. Check the details, then create the invoice.');

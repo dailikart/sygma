@@ -20,7 +20,7 @@
 <h4>Assign leads to a salesperson</h4>
 <ul>
     <li>Leads can be assigned to <strong>anyone whose role has "Leads: view"</strong> in <span class="path">Administration → Roles &amp; Permissions</span> – give the role that access and its users appear in the list. Admins have it already.</li>
-    <li>One lead: <strong>Assigned</strong> on the lead page → choose the person; it is saved at once. If you have already typed a note in <em>Add follow-up</em>, the new person is saved together with the follow-up when you click its <span class="btnname">Save</span>. Many at once: tick them in the list, choose the person above the list → <span class="btnname">Assign</span>. The person gets a notification.</li>
+    <li>One lead: <strong>Assigned</strong> on the lead page → choose → <span class="btnname">Assign</span>. Many at once: tick them in the list, choose the person above the list → <span class="btnname">Assign</span>. The person gets a notification.</li>
     <li>Each salesperson clicks <span class="btnname">My leads</span> or <span class="btnname">My follow-ups due</span> to see only their own. The list also filters by <strong>Assigned to</strong> (or Not assigned) and <strong>Added by</strong>, so the person who enters the leads can see what they added.</li>
 </ul>
 <h4>Follow-ups</h4>
@@ -49,6 +49,9 @@
 
 <h4>Send a quotation</h4>
 <p>On the lead page click <span class="btnname">Create quotation for this lead</span>. See <a href="<?= site_url('admin/manual/quotations') ?>">Quotations</a>. Converting the quotation later creates the customer automatically.</p>
+<h4 id="lead-documents">Customer documents at the lead stage</h4>
+<p>After the quotation, collect the customer's documents (Aadhaar, EB bill, property tax receipt, bank passbook, photo …) for the subsidy application. On the lead page the <strong>Customer documents</strong> box (above the customer timeline) has a row per document: choose the file on each row and click <span class="btnname">Upload selected files</span>. <span class="btnname">Add other document</span> adds anything else (e.g. the sanction letter). Images and PDF only, up to 10 MB each.</p>
+<p>When the subsidy is sanctioned and you convert the lead to a customer, the documents <strong>move to the customer by themselves</strong>; nothing has to be uploaded again for the PCR.</p>
 <h4>Convert to customer</h4>
 <ol class="steps">
     <li>When the customer confirms, open the lead → <span class="btnname">Convert</span>. Choose <strong>B2B</strong> (business, with GSTIN) or <strong>B2C</strong> (home owner).</li>

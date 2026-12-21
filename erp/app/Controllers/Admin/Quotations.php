@@ -270,6 +270,7 @@ class Quotations extends AdminController
             $db->table('quotations')->where('id', $q['id'])->update(['customer_id' => $q['customer_id']]);
             if ($q['lead_id']) {
                 $db->table('leads')->where('id', $q['lead_id'])->update(['status' => 'confirmed', 'customer_id' => $q['customer_id'], 'updated_at' => $now]);
+                Documents::moveToCustomer((int) $q['lead_id'], (int) $q['customer_id']);
             }
         }
         if ($q['status'] !== 'accepted') {

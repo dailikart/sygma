@@ -1,8 +1,9 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
-<h4><i class="bi bi-person-check"></i> Lead assignment saves by itself</h4>
+<h4><i class="bi bi-folder2-open"></i> Customer documents on the lead page</h4>
 <ul>
-    <li>On the lead page, choosing a salesperson under <strong>Assigned</strong> saves straight away (no separate Assign click). With a follow-up note typed, it is saved with that follow-up's <span class="btnname">Save</span>. <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>
+    <li>Upload the customer's documents (Aadhaar, EB bill, property tax …) <strong>on the lead</strong>, before the order, for the subsidy application. They move to the customer when the lead is converted. <a href="<?= site_url('admin/manual/leads') ?>#lead-documents">Leads</a>.</li>
+    <li>The Leads and Customers lists show the <strong>last entered first</strong>.</li>
 </ul>
 <h4><i class="bi bi-pencil"></i> Accounts: edit vouchers and heads</h4>
 <ul>

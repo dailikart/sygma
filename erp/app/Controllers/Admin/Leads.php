@@ -221,6 +221,10 @@ class Leads extends AdminController
         return $this->render('leads/show', [
             'lead'      => $lead,
             'followups' => db_connect()->table('lead_followups')->where('lead_id', $lead['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
+            // Quotations made for this lead (or for the customer it became), newest first.
+            'quotes'    => can('quotations.view') || can('quotations.manage') ? db_connect()->table('quotations')
+                ->groupStart()->where('lead_id', $lead['id'])->orGroupStart()->where('customer_id', $lead['customer_id'] ?: -1)->groupEnd()->groupEnd()
+                ->orderBy('id', 'DESC')->get()->getResultArray() : [],
             'statuses'  => config('Workflow')->leadStatuses,
             'staff'     => staff_can('leads.view', (int) $lead['assigned_to']),
             'series'    => \App\Libraries\LeadSeries::since() !== null && trim((string) $lead['phone']) !== '' ? \App\Libraries\LeadSeries::forLead($lead) : [],

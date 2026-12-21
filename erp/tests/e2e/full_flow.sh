@@ -643,6 +643,10 @@ post "$M" "admin/quotations/new?lead=$QL" admin/quotations -F lead_id=$QL -F par
 QQ=$(q "select max(id) from quotations")
 # 160000 + 19200 GST + 10000 + 1800 GST = 191000
 eq "quotation saved: number, totals, status" "$(q "select concat(quote_no,' ',total+0,' ',status) from quotations where id=$QQ")" "QT/$(php -r 'echo (date("n")>=4?date("Y"):date("Y")-1)."-".substr((date("n")>=4?date("Y"):date("Y")-1)+1,2);')/0001 191000 draft"
+LQ=$(curl -s -b "$M" "$B/admin/leads/$QL")
+has "lead page lists its quotations" "$LQ" "admin/quotations/$QQ\""
+has "…with the PDF link" "$LQ" "admin/quotations/$QQ/pdf"
+eq "…above the documents and the timeline" "$(tr -d '\n' <<<"$LQ" | grep -o 'id="quotations".*id="documents".*Customer timeline' | grep -c .)" "1"
 QS=$(curl -s -b "$M" "$B/admin/quotations/$QQ")
 # 3 kW × 4 × 365 = 4380 units × 6.5 = 28470/yr; net = 191000 + 5000 − 78000 = 118000; payback 4.1 yrs; 25 yrs = 711750
 has "savings: units per year" "$QS" "4,380 units"

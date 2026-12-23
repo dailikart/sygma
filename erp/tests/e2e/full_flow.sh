@@ -1646,6 +1646,14 @@ has "customer page: Back to lead button" "$(curl -s -b "$A" "$B/admin/customers/
 hasnt "no Back to lead for a billed customer" "$(curl -s -b "$A" "$B/admin/customers/1")" "/revert"
 post "$A" admin/customers/1 admin/customers/1/revert >/dev/null
 eq "…and refused if forced" "$(q "select count(*) from customers where id=1 and deleted_at is null")" "1"
+has "…saying the invoice must be deleted first" "$(flash "$A" admin/customers/1)" "Delete the invoice first"
+post "$A" admin/proformas/new admin/proformas -F customer_id=$MC -F proforma_date="$D" -F subsidy_type=subsidy -F capacity_kw=3 -F 'items[0][description]=3 kW' -F 'items[0][qty]=1' -F 'items[0][rate]=150000' -F 'items[0][tax_percent]=12' >/dev/null
+MP=$(q "select max(id) from proformas")
+hasnt "with a proforma: no Back to lead" "$(curl -s -b "$A" "$B/admin/customers/$MC")" "/revert"
+post "$A" admin/customers/$MC admin/customers/$MC/revert >/dev/null
+has "…refused, saying what to do" "$(flash "$A" admin/customers/$MC)" "Cancel the proforma first"
+post "$A" admin/proformas/$MP admin/proformas/$MP/cancel >/dev/null
+has "proforma cancelled → Back to lead is back" "$(curl -s -b "$A" "$B/admin/customers/$MC")" "admin/customers/$MC/revert"
 r=$(post "$A" admin/customers/$MC admin/customers/$MC/revert)
 has "back to lead → lead page" "$r" "admin/leads/$ML"
 eq "lead open again, at its earlier status" "$(q "select concat(status,'|',ifnull(customer_id,'none'),'|',payment_mode) from leads where id=$ML")" "interested|none|loan"

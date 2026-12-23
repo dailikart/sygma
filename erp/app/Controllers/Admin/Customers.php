@@ -114,9 +114,18 @@ class Customers extends AdminController
             return 'Not made from a lead.';
         }
         $db = db_connect();
-        foreach (['invoices' => 'invoices', 'proformas' => 'proforma invoices', 'payments' => 'payments', 'projects' => 'projects', 'service_tickets' => 'complaints', 'amc_contracts' => 'AMC contracts'] as $t => $label) {
-            if ($db->tableExists($t) && $db->table($t)->where('customer_id', $c['id'])->countAllResults() > 0) {
-                return 'This customer already has ' . $label . '. Remove them first.';
+        // Each with what to do first. A proforma can only be cancelled (no delete), so cancelled ones do not count.
+        $checks = [
+            'invoices'        => ['an invoice', 'Delete the invoice first (Invoice → Delete).', []],
+            'proformas'       => ['an open or invoiced proforma', 'Cancel the proforma first (delete its advance receipt, if any).', ['status !=' => 'cancelled']],
+            'payments'        => ['payment receipts', 'Delete the receipts first.', []],
+            'projects'        => ['a project', 'Delete the project first.', []],
+            'service_tickets' => ['complaints', 'Delete the complaints first.', []],
+            'amc_contracts'   => ['an AMC contract', 'Remove the AMC contract first.', []],
+        ];
+        foreach ($checks as $t => [$what, $todo, $where]) {
+            if ($db->tableExists($t) && $db->table($t)->where('customer_id', $c['id'])->where($where)->countAllResults() > 0) {
+                return 'this customer has ' . $what . '. ' . $todo;
             }
         }
         if ($db->table('voucher_entries e')->join('ledgers l', 'l.id = e.ledger_id')->where(['l.ref_type' => 'customer', 'l.ref_id' => $c['id']])->countAllResults() > 0) {

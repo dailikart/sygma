@@ -205,7 +205,7 @@ class InvoiceFormat
     }
 
     /** Bank details for invoices (Settings → Invoice, else Quick Quote's), '' when only empty labels. */
-    private static function bankText(): string
+    public static function bankText(): string
     {
         $t = trim(str_replace("\r\n", "\n", (string) (setting('Solar.invoiceBank') ?: (QuickQuote::config()['bank'] ?? ''))));
         $filled = array_filter(explode("\n", $t), static fn ($l) => trim(preg_replace('/^[^:]*:/', '', $l)) !== '');

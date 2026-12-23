@@ -38,7 +38,9 @@ class Removal
         Ledger::unpost('payment', $paymentId);
         $db->table('loan_tranches')->where('payment_id', $paymentId)->update(['status' => 'pending', 'payment_id' => null, 'updated_at' => date('Y-m-d H:i:s')]);
         $db->table('payments')->where('id', $paymentId)->delete();
-        self::recalcInvoice((int) $pay['invoice_id']);
+        if ($pay['invoice_id']) {
+            self::recalcInvoice((int) $pay['invoice_id']);
+        }
 
         return $pay;
     }
@@ -79,6 +81,8 @@ class Removal
         if (! $inv) {
             throw new RuntimeException('Invoice not found.');
         }
+        // Made from a proforma: its advance receipts go back to the proforma, which opens again.
+        self::reopenProforma($invoiceId);
         foreach ($db->table('payments')->select('id')->where('invoice_id', $invoiceId)->get()->getResultArray() as $p) {
             Ledger::unpost('payment', (int) $p['id']);
         }
@@ -94,5 +98,25 @@ class Removal
         $db->table('invoices')->where('id', $invoiceId)->delete();
 
         return $inv;
+    }
+
+    /** Invoice deleted / cancelled: the proforma it came from opens again with its advance receipts. */
+    public static function reopenProforma(int $invoiceId): void
+    {
+        $db = db_connect();
+        if (! $db->tableExists('proformas')) {
+            return;
+        }
+        foreach ($db->table('proformas')->where('invoice_id', $invoiceId)->get()->getResultArray() as $pf) {
+            $ids = array_map('intval', array_column($db->table('payments')->select('id')->where(['invoice_id' => $invoiceId, 'proforma_id' => $pf['id']])->get()->getResultArray(), 'id'));
+            if ($ids) {
+                $db->table('payments')->whereIn('id', $ids)->update(['invoice_id' => null]);
+                foreach ($ids as $pid) {
+                    Ledger::postPayment($pid);
+                }
+            }
+            $db->table('proformas')->where('id', $pf['id'])->update(['status' => 'open', 'invoice_id' => null, 'updated_at' => date('Y-m-d H:i:s')]);
+            Workflow::log('proforma', (int) $pf['id'], 'reopened', 'Invoice removed; proforma open again' . ($ids ? ' with its advance' : ''));
+        }
     }
 }

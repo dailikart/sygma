@@ -73,6 +73,8 @@ class Customers extends AdminController
         return $this->render('customers/show', [
             'c'        => $c,
             'invoices' => $db->table('invoices')->where('customer_id', $c['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
+            'proformas' => $db->table('proformas f')->select('f.*, (SELECT COALESCE(SUM(p.amount), 0) FROM ' . $db->prefixTable('payments') . ' p WHERE p.proforma_id = f.id) AS advance', false)
+                ->where('f.customer_id', $c['id'])->orderBy('f.id', 'DESC')->get()->getResultArray(),
             'payments' => $db->table('payments')->where('customer_id', $c['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
             'projects' => $db->table('projects')->where('customer_id', $c['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
         ]);
@@ -87,6 +89,9 @@ class Customers extends AdminController
         $n  = $db->table('invoices')->where('customer_id', $c['id'])->countAllResults();
         if ($n) {
             return $this->back($c['name'] . ' has ' . $n . ' invoice(s). Delete those invoices first, then the customer.');
+        }
+        if ($db->table('payments')->where('customer_id', $c['id'])->countAllResults()) {
+            return $this->back($c['name'] . ' has advance receipts on a proforma. Delete those receipts first, then the customer.');
         }
         $db->table('customers')->where('id', $c['id'])->update(['deleted_at' => date('Y-m-d H:i:s')]);
         $db->table('leads')->where('customer_id', $c['id'])->update(['customer_id' => null]);

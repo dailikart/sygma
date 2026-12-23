@@ -178,9 +178,10 @@ class Ledger
     {
         $db  = db_connect();
         $p   = $db->table('payments')->where('id', $id)->get()->getRowArray();
-        $inv = $db->table('invoices')->select('invoice_no')->where('id', $p['invoice_id'])->get()->getRowArray();
+        $doc = $p['invoice_id'] ? $db->table('invoices')->select('invoice_no')->where('id', $p['invoice_id'])->get()->getRow('invoice_no')
+            : 'advance, proforma ' . ($db->table('proformas')->select('proforma_no')->where('id', (int) $p['proforma_id'])->get()->getRow('proforma_no') ?? '');
         self::post('Receipt', $p['receipt_no'], $p['payment_date'],
-            trim('Against ' . $inv['invoice_no'] . ' ' . strtoupper($p['mode']) . ' ' . ($p['reference'] ?? '')), 'payment', $id, [
+            trim('Against ' . $doc . ' ' . strtoupper($p['mode']) . ' ' . ($p['reference'] ?? '')), 'payment', $id, [
                 [self::forRef('account', (int) $p['account_id']), (float) $p['amount'], 0],
                 [self::forRef('customer', (int) $p['customer_id']), 0, (float) $p['amount']],
             ]);

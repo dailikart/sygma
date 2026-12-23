@@ -1,4 +1,18 @@
 <p>The invoice is where a confirmed order becomes a job. Saving it can start the installation project.</p>
+<h4>Two ways to bill</h4>
+<ul>
+    <li><strong>Direct invoice</strong> (as before): make the tax invoice and record payments on it.</li>
+    <li><strong>Proforma first</strong>: proforma invoice → advance received against it → tax invoice when the material is delivered. The advance moves to the invoice.</li>
+</ul>
+<h4>Proforma invoice and advance</h4>
+<ol class="steps">
+    <li>Quotation page → <span class="btnname">Proforma invoice</span> (the customer is made from the lead if needed), or customer page → <span class="btnname">Proforma Invoice</span>, or <span class="path">Sales → Proforma Invoices</span> → New. Lines, kW and kit come from the quotation; change them if needed.</li>
+    <li>Save. Send the PDF by <span class="btnname">Email</span> or download it. A proforma is <strong>not</strong> a sale: it is not in GST, sales or the accounts, and it can be edited while open.</li>
+    <li>When the customer pays: <span class="btnname">Advance received</span> → amount, date, mode, bank / cash account → Save. A normal receipt number is given (it can be emailed); in the accounts it is a receipt from the customer.</li>
+    <li>On delivery: <span class="btnname">Convert to invoice</span>. The invoice form opens filled from the proforma (change the lines if the delivery differs) → choose the payment mode → Save invoice. The advance receipts move to the invoice and show as <strong>Paid</strong>; the proforma is marked <em>Invoiced</em>.</li>
+    <li>Record the balance on the invoice as usual.</li>
+</ol>
+<p class="small">The invoice total cannot be less than the advance. A proforma with an advance cannot be cancelled (delete the receipt first). If the invoice is deleted or cancelled, the proforma opens again with its advance. The proforma number prefix (PI) is in <span class="path">Settings → Numbering</span>; it can be switched off in <span class="path">Administration → Modules &amp; Options</span> (Invoices → Proforma invoices).</p>
 <h4>Create an invoice</h4>
 <ol class="steps">
     <li>Customer page → <span class="btnname">Create Invoice</span> (or <span class="path">Sales → Invoices</span> → New and pick the customer).</li>

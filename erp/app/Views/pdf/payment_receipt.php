@@ -9,7 +9,9 @@ $rupees  = (fmod($amount, 1.0) == 0.0 ? money($amount, false) : money($amount, f
 $rupees  = preg_replace('/\.00$/', '', $rupees);
 $words   = preg_replace(['/^Rupees /', '/ and (.+) Paise Only$/', '/ Only$/'], ['', ' Rupees and $1 Paise Only', ' Rupees Only'], amount_in_words($amount));
 if (str_contains($words, 'Paise Only') && str_contains($words, 'Rupees Rupees')) { $words = str_replace('Rupees Rupees', 'Rupees', $words); }
-$purpose = 'For Installation of Solar ' . qty($invoice['capacity_kw'] ?? 0) . ' kW' . (! empty($invoice['invoice_no']) ? ' (Invoice ' . $invoice['invoice_no'] . ')' : '');
+$purpose = ! empty($proforma) && empty($invoice)
+    ? 'Advance for Installation of Solar ' . qty($proforma['capacity_kw']) . ' kW (Proforma ' . $proforma['proforma_no'] . ')'
+    : 'For Installation of Solar ' . qty($invoice['capacity_kw'] ?? 0) . ' kW' . (! empty($invoice['invoice_no']) ? ' (Invoice ' . $invoice['invoice_no'] . ')' : '');
 $d       = date('d / m / Y', strtotime($pay['payment_date']));
 $contact = trim((string) setting('Solar.companyPhone'));
 ?>
@@ -38,7 +40,9 @@ table { border-collapse: collapse; width: 100%; }
 <table style="width:82%;margin:0 auto">
     <tr><td class="lbl">Purpose:</td><td class="val"><?= esc($purpose) ?></td></tr>
     <?php if (! empty($invoice)): $paidTill = (float) db_connect()->table('payments')->selectSum('amount')->where('invoice_id', $invoice['id'])->where('id <=', $pay['id'])->get()->getRow()->amount; ?>
-    <tr><td class="lbl">Balance due:</td><td class="val">Rs. <?= money(max(0, (float) $invoice['total'] - $paidTill), false) ?>/- <span class="muted">(invoice total Rs. <?= money($invoice['total'], false) ?>/-, paid till this receipt Rs. <?= money($paidTill, false) ?>/-)</span></td></tr><?php endif ?>
+    <tr><td class="lbl">Balance due:</td><td class="val">Rs. <?= money(max(0, (float) $invoice['total'] - $paidTill), false) ?>/- <span class="muted">(invoice total Rs. <?= money($invoice['total'], false) ?>/-, paid till this receipt Rs. <?= money($paidTill, false) ?>/-)</span></td></tr>
+    <?php elseif (! empty($proforma)): $paidTill = (float) db_connect()->table('payments')->selectSum('amount')->where('proforma_id', $proforma['id'])->where('id <=', $pay['id'])->get()->getRow()->amount; ?>
+    <tr><td class="lbl">Balance:</td><td class="val">Rs. <?= money(max(0, (float) $proforma['total'] - $paidTill), false) ?>/- <span class="muted">(proforma total Rs. <?= money($proforma['total'], false) ?>/-, advance till this receipt Rs. <?= money($paidTill, false) ?>/-)</span></td></tr><?php endif ?>
     <tr><td class="lbl">Received By:</td><td class="val"><?= esc($company) ?></td></tr>
 </table>
 <br><br>

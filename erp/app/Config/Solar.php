@@ -39,6 +39,7 @@ class Solar extends BaseConfig
     public string $pushPublicKey  = '';
     public string $pushPrivateKey = '';
     public string $invoicePrefix  = 'INV';
+    public string $proformaPrefix = 'PI';
     public string $receiptPrefix  = 'RCT';
     public string $projectPrefix  = 'PRJ';
     public string $poPrefix       = 'PO';

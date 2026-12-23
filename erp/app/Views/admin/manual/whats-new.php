@@ -1,5 +1,9 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-file-earmark-ruled"></i> Proforma invoice with advance</h4>
+<ul>
+    <li>Besides the direct invoice: make a <strong>proforma invoice</strong> (from the quotation or customer), record the <strong>advance</strong> on it, and <strong>Convert to invoice</strong> on delivery. The advance moves to the invoice as paid. <a href="<?= site_url('admin/manual/invoices') ?>">Invoices</a>.</li>
+</ul>
 <h4><i class="bi bi-cash-coin"></i> Payment method on the lead</h4>
 <ul>
     <li>Note on the lead whether the customer pays by <strong>cash or bank loan</strong> (Payment → Save). It moves to the customer and fills the invoice's payment mode. <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>

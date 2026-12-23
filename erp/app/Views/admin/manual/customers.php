@@ -8,6 +8,10 @@
 </ol>
 <h4>Customer page</h4>
 <p>Shows the customer's invoices, payments, balance due, projects and documents. From here: <span class="btnname">Create Invoice</span>, <span class="btnname">Edit</span>.</p>
+<h4>Payment method (cash or bank loan)</h4>
+<p>Shown on the customer page as <strong>Payment</strong>. Missed it on the lead? Click the pencil next to it (or <span class="btnname">Edit</span>) → <em>Payment method</em> → Save. The lead is updated too, and the invoice's payment mode is filled from it.</p>
+<h4>Converted by mistake: back to lead</h4>
+<p>Customer page → <span class="btnname">Back to lead</span>. The customer record is removed, quotations, documents and roof designs go back to the lead, and the lead is open again at its earlier status (e.g. Interested). It can be converted again later. The button shows only while nothing is billed: no proforma, invoice, payment, project, complaint, AMC or accounting entry for the customer.</p>
 <h4>Customer documents (optional, for the subsidy / PCR)</h4>
 <ol class="steps">
     <li>Open the project → the <strong>Application (PM Surya Ghar)</strong> stage (or <strong>EB / Net Meter</strong> for a project without it) → <strong>Customer documents</strong>. The list comes from <span class="path">Administration → Document Types</span>. Important ones have a red star <span class="text-danger">*</span>, but none is mandatory: upload what you have.</li>

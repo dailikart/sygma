@@ -49,6 +49,9 @@ class Customers extends AdminController
         $data['gstin'] = $data['gstin'] ? strtoupper($data['gstin']) : null;
         $data['type']  = customer_type($data['type']);
         $data += eb_charges_input($p);
+        if (array_key_exists('payment_mode', $p)) {
+            $data['payment_mode'] = in_array($p['payment_mode'], ['cash', 'loan'], true) && isset(\App\Libraries\Finance::modes()[$p['payment_mode']]) ? $p['payment_mode'] : null;
+        }
 
         $db  = db_connect();
         $now = date('Y-m-d H:i:s');
@@ -56,6 +59,9 @@ class Customers extends AdminController
             $this->findOr404('customers', $id);
             $db->table('customers')->where('id', (int) $id)->update($data + ['updated_at' => $now]);
             \App\Libraries\Ledger::syncName('customer', (int) $id, $data['name']);
+            if (array_key_exists('payment_mode', $data)) { // keep the lead in step
+                $db->table('leads')->where('customer_id', (int) $id)->update(['payment_mode' => $data['payment_mode']]);
+            }
         } else {
             $db->table('customers')->insert($data + ['created_by' => auth()->id(), 'created_at' => $now, 'updated_at' => $now]);
             $id = $db->insertID();
@@ -77,6 +83,7 @@ class Customers extends AdminController
                 ->where('f.customer_id', $c['id'])->orderBy('f.id', 'DESC')->get()->getResultArray(),
             'payments' => $db->table('payments')->where('customer_id', $c['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
             'projects' => $db->table('projects')->where('customer_id', $c['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
+            'revertBlock' => self::revertBlock($c),
         ]);
     }
 
@@ -98,5 +105,68 @@ class Customers extends AdminController
         \App\Libraries\Workflow::log('customer', (int) $c['id'], 'deleted', 'Customer ' . $c['name'] . ' (' . $c['phone'] . ') deleted');
 
         return redirect()->to('admin/customers')->with('message', 'Customer ' . $c['name'] . ' deleted.');
+    }
+
+    /** Why a customer cannot go back to a lead (null = it can). */
+    public static function revertBlock(array $c): ?string
+    {
+        if (empty($c['lead_id'])) {
+            return 'Not made from a lead.';
+        }
+        $db = db_connect();
+        foreach (['invoices' => 'invoices', 'proformas' => 'proforma invoices', 'payments' => 'payments', 'projects' => 'projects', 'service_tickets' => 'complaints', 'amc_contracts' => 'AMC contracts'] as $t => $label) {
+            if ($db->tableExists($t) && $db->table($t)->where('customer_id', $c['id'])->countAllResults() > 0) {
+                return 'This customer already has ' . $label . '. Remove them first.';
+            }
+        }
+        if ($db->table('voucher_entries e')->join('ledgers l', 'l.id = e.ledger_id')->where(['l.ref_type' => 'customer', 'l.ref_id' => $c['id']])->countAllResults() > 0) {
+            return 'This customer has accounting entries.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Converted by mistake: back to the lead. Only while nothing is billed. The customer record is
+     * removed; quotations, documents and roof designs go back to the lead; the lead is open again.
+     */
+    public function revert($id)
+    {
+        $this->requirePermission('customers.manage');
+        $this->requirePermission('leads.manage');
+        $c = $this->findOr404('customers', $id);
+        if ($why = self::revertBlock($c)) {
+            return $this->back('Cannot change back to a lead: ' . $why);
+        }
+        $db   = db_connect();
+        $lead = $db->table('leads')->where('id', $c['lead_id'])->get()->getRowArray();
+        if (! $lead) {
+            return $this->back('The lead of this customer no longer exists.');
+        }
+        $now  = date('Y-m-d H:i:s');
+        // Status before it was confirmed: the last follow-up's status, else "Interested".
+        $prev = $db->table('lead_followups')->select('status_after')->where('lead_id', $lead['id'])->whereNotIn('status_after', ['confirmed', ''])->where('status_after IS NOT NULL', null, false)
+            ->orderBy('id', 'DESC')->limit(1)->get()->getRow('status_after');
+        $status = $prev && $prev !== 'lost' && isset(config('Workflow')->leadStatuses[$prev]) ? $prev : 'interested';
+
+        $db->transException(true)->transStart();
+        try {
+            $db->table('quotations')->where('customer_id', $c['id'])->update(['customer_id' => null, 'lead_id' => $lead['id']]);
+            $db->table('customer_documents')->where('customer_id', $c['id'])->update(['customer_id' => null, 'lead_id' => $lead['id']]);
+            if ($db->tableExists('roof_designs')) {
+                $db->table('roof_designs')->where('customer_id', $c['id'])->update(['customer_id' => null, 'lead_id' => $lead['id']]);
+            }
+            $db->table('ledgers')->where(['ref_type' => 'customer', 'ref_id' => $c['id']])->delete(); // no entries (checked above)
+            $db->table('leads')->where('id', $lead['id'])->update(['customer_id' => null, 'status' => $status, 'payment_mode' => $c['payment_mode'] ?? $lead['payment_mode'], 'updated_at' => $now]);
+            $db->table('customers')->where('id', $c['id'])->update(['deleted_at' => $now, 'lead_id' => null]);
+            $db->transComplete();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            return $this->back('Could not change back: ' . $e->getMessage());
+        }
+        \App\Libraries\Workflow::log('lead', (int) $lead['id'], 'unconverted', 'Customer conversion undone (converted by mistake); lead is ' . strtolower(config('Workflow')->leadStatuses[$status]) . ' again');
+
+        return redirect()->to('admin/leads/' . $lead['id'])->with('message', 'Changed back to a lead. Quotations and documents are on the lead again.');
     }
 }

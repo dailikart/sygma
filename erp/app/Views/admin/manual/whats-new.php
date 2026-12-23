@@ -1,5 +1,9 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-arrow-counterclockwise"></i> Undo a customer conversion; payment method on the customer</h4>
+<ul>
+    <li>Converted a lead by mistake? Customer page → <strong>Back to lead</strong> (only while nothing is billed). Cash / bank loan can now be set on the customer too. <a href="<?= site_url('admin/manual/customers') ?>">Customers</a>.</li>
+</ul>
 <h4><i class="bi bi-list"></i> Menu in working order</h4>
 <ul>
     <li><strong>Marketing</strong>: Lead Follow-up Report, Leads, 3D Roof Designs, Quick Quote, Quotations, Chat Inbox, Lead Messages to Send.</li>

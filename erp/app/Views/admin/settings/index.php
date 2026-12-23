@@ -9,7 +9,7 @@ $tabs  = ['general' => ['General', 'bi-building'], 'documents' => ['Documents & 
     'leads' => ['Lead integrations', 'bi-megaphone'], 'more' => ['More', 'bi-sliders']];
 $tabOf = static fn (string $g): string => match (true) {
     in_array($g, ['Company', 'Appearance'], true) => 'general',
-    in_array($g, ['Numbering', 'Quotation', 'Invoice', 'Payment reminders'], true) => 'documents',
+    in_array($g, ['Numbering', 'Quotation', 'Quotation PDF template', 'Invoice', 'Payment reminders'], true) => 'documents',
     str_starts_with($g, 'Email') || str_starts_with($g, 'WhatsApp') => 'messaging',
     in_array($g, ['IndiaMART leads', 'Meta (Facebook / Instagram) leads', 'Google Ads leads', 'Website form leads'], true) => 'leads',
     default => 'more',
@@ -54,6 +54,12 @@ $used = array_unique(array_map($tabOf, array_keys($fields)));
                         <label class="small ms-2"><input type="checkbox" name="remove_<?= $f ?>" value="1" class="form-check-input"> remove</label></div><?php endif ?>
                     <input type="file" name="<?= $f ?>" accept="image/png,image/jpeg" class="form-control"></div>
             <?php endforeach ?>
+        <?php elseif ($group === 'Quotation PDF template'): ?>
+            <div class="col-md-6" id="quotation-pdf-template"><label class="form-label small">Cover picture (PNG/JPG, landscape works best) – printed on the cover page of the techno-commercial proposal</label>
+                <?php if (setting('Solar.quoteCoverPath')): ?><div class="mb-1"><img src="<?= site_url('branding/quote_cover') ?>" style="max-height:80px;max-width:220px" class="border rounded p-1 bg-white">
+                    <label class="small ms-2"><input type="checkbox" name="remove_quote_cover" value="1" class="form-check-input"> remove</label></div><?php endif ?>
+                <input type="file" name="quote_cover" accept="image/png,image/jpeg" class="form-control"></div>
+            <div class="col-12 small text-muted">Company name, address, phone, GSTIN, logo, signature and bank details come from the settings above. Price, materials and customer come from each quotation.</div>
         <?php elseif ($group === 'Tally ledger names'): ?>
             <div class="col-12 small text-muted">These names must match the ledgers in your Tally company exactly. Customer, supplier, bank/cash, income-head and expense-head ledgers use the names entered in those masters.</div>
         <?php elseif (str_starts_with($group, 'Email')): ?>

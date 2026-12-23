@@ -257,7 +257,7 @@ if (! function_exists('brand_img')) {
     /** <img> of the company logo / signature for PDFs (local file path), or '' when not uploaded. */
     function brand_img(string $which, string $style = ''): string
     {
-        $rel = (string) setting(['signature' => 'Solar.signaturePath', 'seal' => 'Solar.sealPath'][$which] ?? 'Solar.logoPath');
+        $rel = (string) setting(['signature' => 'Solar.signaturePath', 'seal' => 'Solar.sealPath', 'quote_cover' => 'Solar.quoteCoverPath'][$which] ?? 'Solar.logoPath');
         $path = $rel !== '' ? upload_path() . $rel : '';
 
         return $path !== '' && is_file($path) ? '<img src="' . esc($path) . '" style="' . esc($style) . '">' : '';

@@ -1,5 +1,15 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-arrow-counterclockwise"></i> Undo a customer conversion; payment method on the customer</h4>
+<ul>
+    <li>Converted a lead by mistake? Customer page → <strong>Back to lead</strong> (only while nothing is billed). Cash / bank loan can now be set on the customer too. <a href="<?= site_url('admin/manual/customers') ?>">Customers</a>.</li>
+</ul>
+<h4><i class="bi bi-list"></i> Menu in working order</h4>
+<ul>
+    <li><strong>Marketing</strong>: Lead Follow-up Report, Leads, 3D Roof Designs, Quick Quote, Quotations, Chat Inbox, Lead Messages to Send.</li>
+    <li><strong>Sales</strong>: Customers, Proforma Invoices, Invoices, GST e-Invoice, Payments, Payments Due, Sales Team Progress.</li>
+    <li><strong>Map &amp; Routes</strong> now sits below Dispatch.</li>
+</ul>
 <h4><i class="bi bi-file-earmark-ruled"></i> Proforma invoice with advance</h4>
 <ul>
     <li>Besides the direct invoice: make a <strong>proforma invoice</strong> (from the quotation or customer), record the <strong>advance</strong> on it, and <strong>Convert to invoice</strong> on delivery. The advance moves to the invoice as paid. <a href="<?= site_url('admin/manual/invoices') ?>">Invoices</a>.</li>
@@ -208,7 +218,7 @@
 <h4><i class="bi bi-whatsapp"></i> WhatsApp inbox, auto-replies and leads from WhatsApp ads</h4>
 <ul>
     <li>Connect your own WhatsApp number (Meta Cloud API) in <span class="path">Settings → WhatsApp Cloud API (Meta)</span>.</li>
-    <li>Every chat appears in <span class="path">Marketing → WhatsApp Inbox</span>; new chats become leads, also from click-to-WhatsApp ads; welcome menu, option answers, bill-photo thanks and away message are sent automatically. More: <a href="<?= site_url('admin/manual/whatsapp-inbox') ?>">WhatsApp inbox</a>.</li>
+    <li>Every chat appears in <span class="path">Marketing → Chat Inbox</span>; new chats become leads, also from click-to-WhatsApp ads; welcome menu, option answers, bill-photo thanks and away message are sent automatically. More: <a href="<?= site_url('admin/manual/whatsapp-inbox') ?>">WhatsApp inbox</a>.</li>
 </ul>
 
 <h4><i class="bi bi-bell"></i> Payment reminders</h4>
@@ -242,7 +252,7 @@
 <h4><i class="bi bi-lightning-charge"></i> Quick Quote: the full proposal in one click</h4>
 <p>Step-by-step guide: <a href="<?= site_url('admin/manual/quick-quote') ?>">Quick Quote</a>.</p>
 <ul>
-    <li><span class="path">Sales → Quick Quote</span> (or <em>Quick Quote</em> on a lead / customer): type the customer, then either the bi-monthly units from the EB bill or the kW size, and tap the building type, system type (On-Grid DCR / NDCR, Hybrid, Micro inverter), panel technology, wattage, brand and inverter. The price, subsidy, net cost and payback show live on the right.</li>
+    <li><span class="path">Marketing → Quick Quote</span> (or <em>Quick Quote</em> on a lead / customer): type the customer, then either the bi-monthly units from the EB bill or the kW size, and tap the building type, system type (On-Grid DCR / NDCR, Hybrid, Micro inverter), panel technology, wattage, brand and inverter. The price, subsidy, net cost and payback show live on the right.</li>
     <li><strong>Generate Quotation</strong> makes a 4-page PDF: cover letter, bill of materials with makes, total with blended GST and PM Surya Ghar + state subsidy, "how your system works", savings, payback year and break-even chart, and terms with payment stages, warranty and bank details.</li>
     <li>It is saved as a normal quotation (two GST lines: supply at 5% and installation at 18%), so WhatsApp, email, the customer link and <em>Convert to invoice</em> work as before. <em>Revise</em> reopens it with the same choices.</li>
     <li>Admins set the prices once in <span class="path">Administration → Quick Quote Prices</span>: margin %, panel ₹/W per brand (DCR / NDCR), inverter prices by size and phase, common costs, packages, brand names, payment stages, warranty, bank details, subsidy slabs and EB tariff slabs.</li>

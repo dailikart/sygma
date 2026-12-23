@@ -2,7 +2,7 @@
 
 <h4>Make a quick quote</h4>
 <ol class="steps">
-    <li>Open <span class="path">Sales → Quick Quote</span>. Or, on a lead, click <span class="btnname">Quick Quote for this lead</span>; on a customer, click <span class="btnname">Quick Quote</span>. The customer's details are then filled in for you.</li>
+    <li>Open <span class="path">Marketing → Quick Quote</span>. Or, on a lead, click <span class="btnname">Quick Quote for this lead</span>; on a customer, click <span class="btnname">Quick Quote</span>. The customer's details are then filled in for you.</li>
     <li><strong>Customer Details</strong>: pick an <em>Existing customer</em> or a <em>Lead</em> from the lists, or type a new enquiry: name, phone, address / area, city, PIN code, EB consumer number, email and state (the state decides CGST + SGST or IGST).</li>
     <li><strong>System Size</strong>:
         <ul>

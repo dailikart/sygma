@@ -2,7 +2,7 @@
 <div class="alert alert-info py-2 small"><i class="bi bi-lightning-charge"></i> Fastest way for a home rooftop system: <a href="<?= site_url('admin/manual/quick-quote') ?>">Quick Quote</a> makes the whole proposal (size from the EB bill, price, subsidy, payback) in one click. The steps below are for a quotation typed line by line.</div>
 <h4>Create a quotation</h4>
 <ol class="steps">
-    <li>From a lead: <span class="btnname">Create quotation for this lead</span>. From a customer: <span class="btnname">Quotation</span>. Or <span class="path">Sales → Quotations</span> → <span class="btnname">New Quotation</span> and pick a customer or lead, or just type the name and phone of a new enquiry.</li>
+    <li>From a lead: <span class="btnname">Create quotation for this lead</span>. From a customer: <span class="btnname">Quotation</span>. Or <span class="path">Marketing → Quotations</span> → <span class="btnname">New Quotation</span> and pick a customer or lead, or just type the name and phone of a new enquiry.</li>
     <li>Enter the kW. The <strong>kit</strong> for that kW and the <strong>expected subsidy</strong> (PM Surya Ghar: ₹30,000/kW up to 2 kW, ₹18,000 for the 3rd kW, max ₹78,000) are filled in; change them if needed.</li>
     <li>Click <span class="btnname">Fill as B2C package</span> (one system line + installation line) or <span class="btnname">Load items (B2B)</span> (every item), or type the lines.</li>
     <li>Choose who pays the <strong>EB / meter charges</strong>, check <strong>units per kW per day</strong> and the <strong>tariff</strong> (defaults from <span class="path">Settings → Quotation</span>), the terms, and optionally attach a <strong>design / roof layout</strong> image or PDF.</li>

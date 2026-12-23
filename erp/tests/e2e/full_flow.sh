@@ -1632,6 +1632,27 @@ post "$A" admin/proformas/$PF2 admin/proformas/$PF2/cancel >/dev/null
 eq "proforma without advance can be cancelled" "$(q "select status from proformas where id=$PF2")" "cancelled"
 eq "store user cannot open proformas" "$(code "$W/store1" admin/proformas)" "403"
 
+section "Customer converted by mistake → back to lead; payment method on the customer"
+post "$A" admin/leads/new admin/leads -F name="Mistake Convert" -F phone=9000011122 -F customer_type=b2c -F city=Salem >/dev/null
+ML=$(q "select max(id) from leads")
+post "$A" admin/leads/$ML admin/leads/$ML/followup -F note="Interested, wants 3 kW" -F status=interested >/dev/null
+post "$A" admin/leads/$ML admin/leads/$ML/convert -F type=b2c >/dev/null
+MC=$(q "select customer_id from leads where id=$ML")
+eq "lead converted" "$(q "select status from leads where id=$ML")" "confirmed"
+post "$A" admin/customers/$MC/edit admin/customers/save/$MC -F type=b2c -F name="Mistake Convert" -F phone=9000011122 -F payment_mode=loan >/dev/null
+eq "payment method set on the customer" "$(q "select payment_mode from customers where id=$MC")" "loan"
+eq "…and kept on the lead too" "$(q "select payment_mode from leads where id=$ML")" "loan"
+has "customer page: Back to lead button" "$(curl -s -b "$A" "$B/admin/customers/$MC")" "admin/customers/$MC/revert"
+hasnt "no Back to lead for a billed customer" "$(curl -s -b "$A" "$B/admin/customers/1")" "/revert"
+post "$A" admin/customers/1 admin/customers/1/revert >/dev/null
+eq "…and refused if forced" "$(q "select count(*) from customers where id=1 and deleted_at is null")" "1"
+r=$(post "$A" admin/customers/$MC admin/customers/$MC/revert)
+has "back to lead → lead page" "$r" "admin/leads/$ML"
+eq "lead open again, at its earlier status" "$(q "select concat(status,'|',ifnull(customer_id,'none'),'|',payment_mode) from leads where id=$ML")" "interested|none|loan"
+eq "customer record removed" "$(q "select deleted_at is not null from customers where id=$MC")" "1"
+post "$A" admin/leads/$ML admin/leads/$ML/convert -F type=b2c >/dev/null
+eq "it can be converted again" "$(q "select status from leads where id=$ML")" "confirmed"
+
 section "Every admin page loads for the Super Admin"
 PAGES="admin admin/designs admin/designs/new admin/tasks admin/notifications admin/profile admin/users admin/users/new admin/roles admin/settings admin/user-log admin/message-log admin/whatsapp-templates
 admin/leads admin/leads/1 admin/leads/new admin/leads/messages admin/leads/messages/setup admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due admin/proformas admin/proformas/new admin/proformas/1 admin/proformas/1/edit

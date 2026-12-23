@@ -16,7 +16,8 @@
         <div class="col-md-5"><label class="form-label">EB / meter charges paid by</label><select name="eb_charges_by" class="form-select eb-by"><?= select_options(eb_charges_options(), $v('eb_charges_by')) ?></select>
             <div class="form-text">Default for this customer's invoices.</div></div>
         <div class="col-md-3 eb-amt"><label class="form-label">Meter charges collected from customer (₹)</label><input type="number" step="0.01" min="0" name="eb_charges_amount" class="form-control" value="<?= esc((string) ($v('eb_charges_amount') ?: '5000')) ?>"></div>
-        <div class="col-md-4"></div>
+        <div class="col-md-4"><label class="form-label">Payment method</label><select name="payment_mode" class="form-select"><?= select_options(\App\Libraries\Finance::modes(), (string) $v('payment_mode')) ?></select>
+            <div class="form-text">Cash or bank loan; fills the invoice's payment mode.</div></div>
         <div class="col-12"><label class="form-label">Site / billing address</label><textarea name="address" class="form-control" rows="2"><?= esc($v('address')) ?></textarea></div>
         <div class="col-md-4"><label class="form-label">City</label><input name="city" class="form-control" value="<?= esc($v('city')) ?>"></div>
         <div class="col-md-4"><label class="form-label">State</label><input name="state" class="form-control" value="<?= esc($v('state', setting('Solar.companyState'))) ?>"></div>

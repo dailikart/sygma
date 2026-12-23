@@ -8,7 +8,8 @@
         <a href="<?= site_url('admin/quotations/quick?customer=' . $c['id']) ?>" class="btn btn-primary"><i class="bi bi-lightning-charge"></i> Quick Quote</a><?php endif ?>
     <?php if (can('invoices.manage')): ?><?php if (\App\Libraries\Features::on('invoices.proforma')): ?><a href="<?= site_url('admin/proformas/new?customer=' . $c['id']) ?>" class="btn btn-outline-primary"><i class="bi bi-file-earmark-ruled"></i> Proforma Invoice</a><?php endif ?>
         <a href="<?= site_url('admin/invoices/new?customer=' . $c['id']) ?>" class="btn btn-primary"><i class="bi bi-receipt"></i> Create Invoice</a><?php endif ?>
-    <?php if (can('entries.delete')): ?><form method="post" action="<?= site_url('admin/customers/' . $c['id'] . '/delete') ?>" class="ms-auto"><?= csrf_field() ?><button class="btn btn-outline-danger" data-confirm="Delete customer <?= esc($c['name']) ?>? Only possible when they have no invoices."><i class="bi bi-trash"></i> Delete customer</button></form><?php endif ?>
+    <?php if (! empty($c['lead_id']) && $revertBlock === null && can('customers.manage') && can('leads.manage')): ?><form method="post" action="<?= site_url('admin/customers/' . $c['id'] . '/revert') ?>" class="ms-auto"><?= csrf_field() ?><button class="btn btn-outline-secondary" title="Converted by mistake? Make it a lead again" data-confirm="Change <?= esc($c['name']) ?> back to a lead? The customer record is removed; quotations and documents go back to the lead."><i class="bi bi-arrow-counterclockwise"></i> Back to lead</button></form><?php endif ?>
+    <?php if (can('entries.delete')): ?><form method="post" action="<?= site_url('admin/customers/' . $c['id'] . '/delete') ?>" class="<?= ! empty($c['lead_id']) && $revertBlock === null && can('customers.manage') && can('leads.manage') ? '' : 'ms-auto' ?>"><?= csrf_field() ?><button class="btn btn-outline-danger" data-confirm="Delete customer <?= esc($c['name']) ?>? Only possible when they have no invoices."><i class="bi bi-trash"></i> Delete customer</button></form><?php endif ?>
 </div>
 <div class="row g-3">
 <div class="col-lg-4"><div class="card card-body">
@@ -17,7 +18,7 @@
     <div><i class="bi bi-telephone"></i> <?= esc($c['phone'] ?? '') ?></div>
     <div><i class="bi bi-envelope"></i> <?= esc($c['email'] ?? '—') ?></div>
     <div class="mt-2 small"><?= nl2br(esc($c['address'] ?? '')) ?><br><?= esc(trim(($c['city'] ?? '') . ' ' . ($c['state'] ?? '') . ' ' . ($c['pincode'] ?? ''))) ?></div>
-    <table class="table table-sm mt-2 mb-0"><tr><th>GSTIN</th><td><?= esc($c['gstin'] ?? '—') ?></td></tr><tr><th>EB service no.</th><td><?= esc($c['eb_service_no'] ?? '—') ?></td></tr><?php if (! empty($c['payment_mode'])): ?><tr><th>Payment</th><td><?= esc(\App\Libraries\Finance::MODES[$c['payment_mode']] ?? $c['payment_mode']) ?></td></tr><?php endif ?></table>
+    <table class="table table-sm mt-2 mb-0"><tr><th>GSTIN</th><td><?= esc($c['gstin'] ?? '—') ?></td></tr><tr><th>EB service no.</th><td><?= esc($c['eb_service_no'] ?? '—') ?></td></tr><tr><th>Payment</th><td><?= ! empty($c['payment_mode']) ? esc(\App\Libraries\Finance::MODES[$c['payment_mode']] ?? $c['payment_mode']) : '<span class="text-muted">Not decided yet</span>' ?><?php if (can('customers.manage')): ?> <a href="<?= site_url('admin/customers/' . $c['id'] . '/edit') ?>" class="small ms-1" title="Set cash or bank loan"><i class="bi bi-pencil"></i></a><?php endif ?></td></tr></table>
 </div></div>
 <div class="col-lg-8">
     <div class="card mb-3"><div class="card-header bg-white fw-semibold">Projects</div><table class="table table-sm mb-0">

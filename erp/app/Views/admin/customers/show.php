@@ -16,7 +16,7 @@
     <div><i class="bi bi-telephone"></i> <?= esc($c['phone'] ?? '') ?></div>
     <div><i class="bi bi-envelope"></i> <?= esc($c['email'] ?? '—') ?></div>
     <div class="mt-2 small"><?= nl2br(esc($c['address'] ?? '')) ?><br><?= esc(trim(($c['city'] ?? '') . ' ' . ($c['state'] ?? '') . ' ' . ($c['pincode'] ?? ''))) ?></div>
-    <table class="table table-sm mt-2 mb-0"><tr><th>GSTIN</th><td><?= esc($c['gstin'] ?? '—') ?></td></tr><tr><th>EB service no.</th><td><?= esc($c['eb_service_no'] ?? '—') ?></td></tr></table>
+    <table class="table table-sm mt-2 mb-0"><tr><th>GSTIN</th><td><?= esc($c['gstin'] ?? '—') ?></td></tr><tr><th>EB service no.</th><td><?= esc($c['eb_service_no'] ?? '—') ?></td></tr><?php if (! empty($c['payment_mode'])): ?><tr><th>Payment</th><td><?= esc(\App\Libraries\Finance::MODES[$c['payment_mode']] ?? $c['payment_mode']) ?></td></tr><?php endif ?></table>
 </div></div>
 <div class="col-lg-8">
     <div class="card mb-3"><div class="card-header bg-white fw-semibold">Projects</div><table class="table table-sm mb-0">

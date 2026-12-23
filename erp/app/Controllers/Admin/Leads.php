@@ -124,6 +124,24 @@ class Leads extends AdminController
         return $this->render('leads/team', compact('rows', 'total', 'unassigned', 'staff', 'from', 'to', 'attention', 'person', 'today'));
     }
 
+    /** Payment method (cash / bank loan) chosen on the lead page; Save like Assign. */
+    public function paymentMode($id)
+    {
+        $this->requirePermission('leads.manage');
+        $lead = $this->findOr404('leads', $id);
+        $mode = (string) $this->request->getPost('payment_mode');
+        if (! array_key_exists($mode, \App\Libraries\Finance::modes())) {
+            return $this->back('Choose cash or bank loan.');
+        }
+        $db = db_connect();
+        $db->table('leads')->where('id', $lead['id'])->update(['payment_mode' => $mode ?: null, 'updated_at' => date('Y-m-d H:i:s')]);
+        if ($lead['customer_id']) {
+            $db->table('customers')->where('id', $lead['customer_id'])->update(['payment_mode' => $mode ?: null]);
+        }
+
+        return redirect()->back()->with('message', 'Payment method saved: ' . \App\Libraries\Finance::MODES[$mode] . '.');
+    }
+
     /** Tell the person the lead(s) were given to (not when you assign to yourself). */
     private function notifyAssigned(int $to, array $ids): void
     {
@@ -186,6 +204,9 @@ class Leads extends AdminController
             'monthly_bill' => (float) $p['monthly_bill'], 'assigned_to' => ($p['assigned_to'] ?? '') ?: null,
             'next_followup_date' => ($p['next_followup_date'] ?? '') ?: null, 'notes' => ($p['notes'] ?? '') ?: null,
         ];
+        if (array_key_exists('payment_mode', $p)) {
+            $data['payment_mode'] = array_key_exists($p['payment_mode'], \App\Libraries\Finance::modes()) && $p['payment_mode'] !== '' ? $p['payment_mode'] : null;
+        }
         if (isset($p['status']) && array_key_exists($p['status'], config('Workflow')->leadStatuses) && $p['status'] !== 'confirmed') {
             $data['status'] = $p['status'];
         }
@@ -292,7 +313,7 @@ class Leads extends AdminController
         $db->table('customers')->insert([
             'type' => $type, 'name' => $lead['name'], 'phone' => $lead['phone'], 'email' => $lead['email'],
             'address' => $lead['address'], 'city' => $lead['city'], 'state' => setting('Solar.companyState'),
-            'lead_id' => $lead['id'], 'notes' => $lead['notes'],
+            'lead_id' => $lead['id'], 'notes' => $lead['notes'], 'payment_mode' => $lead['payment_mode'] ?? null,
             'created_by' => auth()->id(), 'created_at' => $now, 'updated_at' => $now,
         ]);
         $customerId = $db->insertID();

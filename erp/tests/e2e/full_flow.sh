@@ -243,8 +243,18 @@ eq "…viewable by the sales team" "$(code "$M" admin/documents/$LD)" "200"
 eq "…not by store staff" "$(code "$W/store1" admin/documents/$LD)" "403"
 post "$M" admin/leads/2 admin/leads/2/documents -F "type_files[1]=@$W/virus.exe" >/dev/null
 eq "…only images / PDF" "$(q "select count(*) from customer_documents where lead_id=2")" "2"
+# Payment method (cash / bank loan) on the lead: Save like Assign; goes to the customer and fills the invoice's payment mode.
+has "lead page: payment method with Save" "$(curl -s -b "$M" "$B/admin/leads/1")" "admin/leads/1/payment-mode"
+post "$M" admin/leads/1 admin/leads/1/payment-mode -F payment_mode=loan >/dev/null
+eq "payment method saved on the lead" "$(q "select payment_mode from leads where id=1")" "loan"
+has "…flash names it" "$(flash "$M" admin/leads/1)" "Payment method saved: Bank loan"
+post "$M" admin/leads/1 admin/leads/1/payment-mode -F payment_mode=card >/dev/null
+eq "…unknown method refused" "$(q "select payment_mode from leads where id=1")" "loan"
+post "$M" admin/leads/1 admin/leads/1/payment-mode -F payment_mode=cash >/dev/null
 post "$M" admin/leads/1 admin/leads/1/convert -F type=b2c >/dev/null
 post "$M" admin/leads/2 admin/leads/2/convert -F type=b2b >/dev/null
+eq "converted customer keeps the payment method" "$(q "select payment_mode from customers where lead_id=1")" "cash"
+has "invoice form knows it for the customer" "$(curl -s -b "$M" "$B/admin/invoices/new?customer=$(q "select id from customers where lead_id=1")")" 'data-pay="cash"'
 eq "converting moves the lead documents to the customer" "$(q "select group_concat(distinct customer_id) from customer_documents where lead_id=2")" "2"
 has "customer page lists them" "$(curl -s -b "$M" "$B/admin/customers/2")" "Sanction letter"
 has "converted lead page points to the customer documents" "$(curl -s -b "$M" "$B/admin/leads/2")" "admin/customers/2#documents"

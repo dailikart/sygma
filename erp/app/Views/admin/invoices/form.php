@@ -13,7 +13,7 @@
         <div class="col-md-6"><label class="form-label">Customer *</label>
             <select name="customer_id" class="form-select" required>
                 <option value="">— Select customer —</option>
-                <?php foreach ($customers as $c): ?><option data-type="<?= esc($c['type']) ?>" data-eb-by="<?= esc((string) ($c['eb_charges_by'] ?? '')) ?>" data-eb-amount="<?= esc((string) ($c['eb_charges_amount'] ?? '')) ?>" value="<?= $c['id'] ?>" <?= (int) old('customer_id', $customerId) === (int) $c['id'] ? 'selected' : '' ?>><?= esc($c['name']) ?> (<?= strtoupper($c['type']) ?><?= $c['city'] ? ', ' . esc($c['city']) : '' ?>)</option><?php endforeach ?>
+                <?php foreach ($customers as $c): ?><option data-type="<?= esc($c['type']) ?>" data-eb-by="<?= esc((string) ($c['eb_charges_by'] ?? '')) ?>" data-eb-amount="<?= esc((string) ($c['eb_charges_amount'] ?? '')) ?>" data-pay="<?= esc((string) ($c['payment_mode'] ?? '')) ?>" value="<?= $c['id'] ?>" <?= (int) old('customer_id', $customerId) === (int) $c['id'] ? 'selected' : '' ?>><?= esc($c['name']) ?> (<?= strtoupper($c['type']) ?><?= $c['city'] ? ', ' . esc($c['city']) : '' ?>)</option><?php endforeach ?>
             </select>
             <div class="form-text">Not in the list? <a href="<?= site_url('admin/customers/new') ?>">Add customer</a></div></div>
         <div class="col-md-3"><label class="form-label">Invoice date *</label><input type="date" name="invoice_date" class="form-control" required value="<?= esc($val('invoice_date', date('Y-m-d'))) ?>"></div>
@@ -79,8 +79,14 @@
 <script>
 (function () {
     const fm = document.getElementById('finance_mode'), loan = document.querySelector('.loan-fields');
-    if (fm) { const toggle = () => loan.style.display = fm.value === 'loan' ? '' : 'none'; fm.addEventListener('change', toggle); toggle(); }
     const cust = document.querySelector('[name=customer_id]'), pf = document.getElementById('print_format');
+    if (fm) {
+        const toggle = () => loan.style.display = fm.value === 'loan' ? '' : 'none';
+        // Payment method noted on the lead / customer fills the payment mode (it can still be changed).
+        const fromCustomer = () => { const m = cust.selectedOptions[0]?.dataset.pay; if (m && fm.querySelector('option[value="' + m + '"]')) { fm.value = m; toggle(); } };
+        fm.addEventListener('change', toggle); cust.addEventListener('change', fromCustomer);
+        if (!fm.value) fromCustomer(); toggle();
+    }
     cust.addEventListener('change', () => { const t = cust.selectedOptions[0]?.dataset.type; if (t) pf.value = t === 'b2b' ? 'itemwise' : 'cumulative'; });
 })();
 </script>

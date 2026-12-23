@@ -1,5 +1,9 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-cash-coin"></i> Payment method on the lead</h4>
+<ul>
+    <li>Note on the lead whether the customer pays by <strong>cash or bank loan</strong> (Payment → Save). It moves to the customer and fills the invoice's payment mode. <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>
+</ul>
 <h4><i class="bi bi-folder2-open"></i> Customer documents on the lead page</h4>
 <ul>
     <li>Upload the customer's documents (Aadhaar, EB bill, property tax …) <strong>on the lead</strong>, before the order, for the subsidy application. They move to the customer when the lead is converted. <a href="<?= site_url('admin/manual/leads') ?>#lead-documents">Leads</a>.</li>

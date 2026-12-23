@@ -49,6 +49,8 @@
 
 <h4>Send a quotation</h4>
 <p>On the lead page click <span class="btnname">Create quotation for this lead</span>. See <a href="<?= site_url('admin/manual/quotations') ?>">Quotations</a>. Converting the quotation later creates the customer automatically.</p>
+<h4>Payment method (cash or bank loan)</h4>
+<p>On the lead page, <strong>Payment</strong>: choose <em>Cash / self-funded</em> or <em>Bank loan</em> (or <em>Not decided yet</em>) and click <span class="btnname">Save</span>. It can also be set in <span class="btnname">Edit</span>. When the lead becomes a customer it goes with it, and the invoice's <em>Payment mode</em> is filled in from it (you can still change it there).</p>
 <h4>Quotations on the lead page</h4>
 <p>The lead page lists every <strong>quotation</strong> made for the lead (number, date, kW, total, status, sent / opened by the customer) with a PDF link; <span class="btnname">New</span> makes another one.</p>
 <h4 id="lead-documents">Customer documents at the lead stage</h4>

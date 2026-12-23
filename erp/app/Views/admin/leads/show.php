@@ -20,6 +20,11 @@
                     <select name="assigned_to" class="form-select form-select-sm"><?= select_options($staff, $lead['assigned_to'], '— Nobody —') ?></select>
                     <button class="btn btn-sm btn-outline-primary" title="Assign">Assign</button></form>
                 <?php else: ?><?= user_name($lead['assigned_to']) ?><?php endif ?></td></tr>
+            <tr><th>Payment</th><td><?php if (can('leads.manage')): ?>
+                <form method="post" action="<?= site_url('admin/leads/' . $lead['id'] . '/payment-mode') ?>" class="d-flex gap-1"><?= csrf_field() ?>
+                    <select name="payment_mode" class="form-select form-select-sm"><?= select_options(\App\Libraries\Finance::modes(), (string) ($lead['payment_mode'] ?? '')) ?></select>
+                    <button class="btn btn-sm btn-outline-primary">Save</button></form>
+                <?php else: ?><?= esc(\App\Libraries\Finance::MODES[$lead['payment_mode'] ?? ''] ?? '') ?><?php endif ?></td></tr>
             <tr><th>Added by</th><td><?= user_name($lead['created_by']) ?></td></tr>
             <tr><th>Next follow-up</th><td><?= fdate($lead['next_followup_date']) ?></td></tr>
         </table>

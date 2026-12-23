@@ -14,6 +14,7 @@
         <div class="col-md-3<?= b2b_on() ? '' : ' d-none' ?>"><label class="form-label">Customer type *</label><select name="customer_type" class="form-select"><?= select_options(type_options(['b2c' => 'B2C (home / individual)', 'b2b' => 'B2B (business / institution)']), $v('customer_type', 'b2c')) ?></select></div>
         <div class="col-md-3"><label class="form-label">Required kW</label><input type="number" step="0.01" name="required_kw" class="form-control" value="<?= esc($v('required_kw')) ?>"></div>
         <div class="col-md-3"><label class="form-label">Monthly EB bill (₹)</label><input type="number" step="0.01" name="monthly_bill" class="form-control" value="<?= esc($v('monthly_bill')) ?>"></div>
+        <div class="col-md-3"><label class="form-label">Payment method</label><select name="payment_mode" class="form-select"><?= select_options(\App\Libraries\Finance::modes(), (string) $v('payment_mode')) ?></select></div>
         <div class="col-md-3"><label class="form-label">Assigned to</label><select name="assigned_to" class="form-select"><?= select_options($staff, $v('assigned_to', $row ? '' : auth()->id()), '— Nobody —') ?></select></div>
         <?php if ($row && $row['status'] !== 'confirmed'): ?>
         <div class="col-md-3"><label class="form-label">Status</label><select name="status" class="form-select"><?= select_options(array_diff_key($wf->leadStatuses, ['confirmed' => 1]), $v('status')) ?></select></div>

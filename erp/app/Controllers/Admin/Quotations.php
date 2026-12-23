@@ -264,6 +264,7 @@ class Quotations extends AdminController
                 'type' => $q['customer_type'], 'name' => $q['party_name'], 'phone' => $q['party_phone'], 'email' => $q['party_email'] ?: null,
                 'address' => $q['party_address'], 'city' => $q['party_city'], 'state' => $q['party_state'] ?: setting('Solar.companyState'),
                 'lead_id' => $q['lead_id'], 'eb_charges_by' => $q['eb_charges_by'], 'eb_charges_amount' => $q['eb_charges_amount'],
+                'payment_mode' => $q['lead_id'] ? ($db->table('leads')->select('payment_mode')->where('id', $q['lead_id'])->get()->getRow()->payment_mode ?? null) : null,
                 'created_by' => auth()->id(), 'created_at' => $now, 'updated_at' => $now,
             ]);
             $q['customer_id'] = (int) $db->insertID();

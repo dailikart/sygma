@@ -77,7 +77,7 @@ class Invoices extends AdminController
         return $this->render('invoices/form', [
             'pre'       => $pre,
             'rows'      => $rows,
-            'customers' => db_connect()->table('customers')->select('id, name, type, city, state, eb_charges_by, eb_charges_amount')->where('deleted_at', null)->orderBy('name')->get()->getResultArray(),
+            'customers' => db_connect()->table('customers')->select('id, name, type, city, state, eb_charges_by, eb_charges_amount, payment_mode')->where('deleted_at', null)->orderBy('name')->get()->getResultArray(),
             'items'     => db_connect()->table('items')->where(['is_active' => 1, 'deleted_at' => null])->orderBy('name')->get()->getResultArray(),
             'kits'      => db_connect()->table('kits')->where('is_active', 1)->orderBy('capacity_kw')->get()->getResultArray(),
             'types'     => options('installation_types'),

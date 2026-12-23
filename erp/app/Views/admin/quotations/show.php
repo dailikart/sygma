@@ -11,7 +11,14 @@ $manage = can('quotations.manage'); $old = ! empty($q['superseded_by']); $open =
     <?php if ($q['viewed_at']): ?><span class="small text-success"><i class="bi bi-eye"></i> Customer opened the link <?= fdate($q['viewed_at'], true) ?></span><?php endif ?>
     <div class="ms-auto d-flex flex-wrap gap-2">
         <div class="btn-group"><a href="<?= site_url('admin/quotations/' . $q['id'] . '/pdf') ?>" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i> View PDF</a>
-            <a href="<?= site_url('admin/quotations/' . $q['id'] . '/pdf?download=1') ?>" class="btn btn-outline-secondary"><i class="bi bi-download"></i></a></div>
+            <a href="<?= site_url('admin/quotations/' . $q['id'] . '/pdf?download=1') ?>" class="btn btn-outline-secondary"><i class="bi bi-download"></i></a>
+            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" title="Print with another template"><i class="bi bi-layout-text-window"></i></button>
+            <ul class="dropdown-menu dropdown-menu-end"><li><h6 class="dropdown-header">PDF template</h6></li>
+                <?php foreach (\App\Controllers\Admin\Quotations::TEMPLATES as $tk => $tl): ?>
+                    <li><a class="dropdown-item" target="_blank" href="<?= site_url('admin/quotations/' . $q['id'] . '/pdf?tpl=' . $tk) ?>"><?= esc($tl) ?><?= (string) setting('Solar.quoteTemplate') === $tk || ($tk === 'auto' && ! isset(\App\Controllers\Admin\Quotations::TEMPLATES[(string) setting('Solar.quoteTemplate')])) ? ' <span class="text-muted small">(default)</span>' : '' ?></a></li>
+                <?php endforeach ?>
+                <?php if (can('settings.manage')): ?><li><hr class="dropdown-divider"></li><li><a class="dropdown-item small" href="<?= site_url('admin/settings') ?>#quotation-pdf-template">Change default and texts in Settings</a></li><?php endif ?>
+            </ul></div>
         <?php if ($manage): ?>
             <a href="<?= site_url('admin/quotations/' . $q['id'] . '/whatsapp') ?>" target="_blank" class="btn btn-outline-success<?= $q['party_phone'] ? '' : ' disabled' ?>"><i class="bi bi-whatsapp"></i> WhatsApp</a>
             <button class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#emailForm"><i class="bi bi-envelope"></i> Email</button>

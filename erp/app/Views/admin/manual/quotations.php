@@ -10,6 +10,13 @@
 </ol>
 <h4>What the customer sees</h4>
 <p>The PDF has your logo, the lines with GST, total, EB / meter charges, expected subsidy and <strong>net cost</strong>, plus <strong>Your savings</strong>: generation per year, savings per year, <strong>payback in years</strong> and savings over 25 years.</p>
+<h4 id="templates">PDF templates</h4>
+<p>Two templates are available. Choose the default in <span class="path">Settings → Documents &amp; numbering → Quotation PDF template</span>; on a quotation, the <i class="bi bi-layout-text-window"></i> button next to <span class="btnname">View PDF</span> prints it with the other template.</p>
+<ul>
+    <li><strong>Standard</strong>: the quotation above (quick quotes print the savings proposal).</li>
+    <li><strong>Techno-commercial proposal</strong>: cover page (title, date, your cover picture, customer name and mobile), price schedule (kW, panels, inverter, what the price includes, subsidy, GST included, customer scope), bill of materials with make and warranty, scope of work, responsibilities of your company and the customer, guarantee and warranty, bank details, terms &amp; conditions and a closing page with your signature.</li>
+</ul>
+<p>All fixed texts of the techno-commercial proposal (title, footer with head office and branches, scope of work, responsibilities, warranty, terms, closing note) and the cover picture are edited in that Settings section. Write <code>{company}</code> where your company name should appear. Prices, materials and the customer come from each quotation; makes come from the item's <em>Brand</em>; bank details from <span class="path">Settings → Invoice</span>.</p>
 <h4>Send it</h4>
 <ul>
     <li><span class="btnname">WhatsApp</span> opens WhatsApp with a message and a private link to the PDF (the customer does not need to log in).</li>

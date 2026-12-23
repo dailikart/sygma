@@ -672,6 +672,21 @@ has "…payback" "$QS" "4.1 years"
 has "…25-year savings" "$QS" "₹7,11,750.00"
 eq "quotation PDF" "$(curl -s -b "$M" -o "$W/quote.pdf" -w '%{content_type}' "$B/admin/quotations/$QQ/pdf" | cut -d';' -f1)" "application/pdf"
 has "PDF shows payback and net cost" "$(pdftotext "$W/quote.pdf" - 2>/dev/null | tr -s ' \n' ' ')" "Payback 4.1 years"
+curl -s -b "$M" -o "$W/qt.pdf" "$B/admin/quotations/$QQ/pdf?tpl=techno"; QTT=$(pdftotext "$W/qt.pdf" - 2>/dev/null | tr -s ' \n' ' ')
+has "techno-commercial template: cover title" "$QTT" "TECHNO-COMMERCIAL PROPOSAL"
+has "…price schedule with GST included" "$QTT" "GST – INCLUDED"
+has "…materials with make and warranty" "$QTT" "Bill of materials"
+has "…scope of work" "$QTT" "Civil work & net meter payment"
+has "…terms" "$QTT" "Payment terms"
+has "quotation page offers the template choice" "$(curl -s -b "$M" "$B/admin/quotations/$QQ")" "pdf?tpl=techno"
+post "$A" admin/settings admin/settings -F quoteTemplate=techno -F "techTitle=Solar Proposal For You" -F "techFooter=H.O: Erode | Branch: Salem" -F "quote_cover=@$W/photo.jpg" >/dev/null
+eq "default template saved in Settings" "$(q "select value from settings where \`key\`='quoteTemplate'")" "techno"
+curl -s -b "$M" -o "$W/qt2.pdf" "$B/admin/quotations/$QQ/pdf"; QTT=$(pdftotext "$W/qt2.pdf" - 2>/dev/null | tr -s ' \n' ' ')
+has "default PDF now uses the saved template and title" "$QTT" "SOLAR PROPOSAL FOR YOU"
+has "…footer text" "$QTT" "BRANCH: SALEM"
+eq "…with the cover picture" "$(grep -ac '/Subtype /Image' "$W/qt2.pdf" | awk '{print ($1>0)?"image":"none"}')" "image"
+has "standard template still available" "$(curl -s -b "$M" -o "$W/qt3.pdf" "$B/admin/quotations/$QQ/pdf?tpl=auto"; pdftotext "$W/qt3.pdf" - 2>/dev/null | tr -s ' \n' ' ')" "Payback 4.1 years"
+post "$A" admin/settings admin/settings -F quoteTemplate=auto >/dev/null
 QT=$(q "select share_token from quotations where id=$QQ")
 eq "share link opens the PDF without login" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$B/quote/$QT" | cut -d';' -f1)" "200 application/pdf"
 eq "…and records that the customer opened it" "$(q "select viewed_at is not null from quotations where id=$QQ")" "1"

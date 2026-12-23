@@ -1,5 +1,13 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
+<h4><i class="bi bi-layout-text-window"></i> Quotation PDF templates</h4>
+<ul>
+    <li>New <strong>Techno-commercial proposal</strong> template: cover page, price schedule, materials with make and warranty, scope of work, responsibilities, warranty, bank details and terms. Pick the default and edit its texts and cover picture in Settings; print any quotation with either template. <a href="<?= site_url('admin/manual/quotations#templates') ?>">Details</a></li>
+</ul>
+<h4><i class="bi bi-trash"></i> Proforma delete; S.No on payment lists</h4>
+<ul>
+    <li>An admin can <strong>Delete</strong> a proforma that is not yet invoiced (its advance receipts go with it). Payments and Payments Due show an <strong>S.No</strong> column.</li>
+</ul>
 <h4><i class="bi bi-arrow-counterclockwise"></i> Undo a customer conversion; payment method on the customer</h4>
 <ul>
     <li>Converted a lead by mistake? Customer page → <strong>Back to lead</strong> (only while nothing is billed). Cash / bank loan can now be set on the customer too. <a href="<?= site_url('admin/manual/customers') ?>">Customers</a>.</li>

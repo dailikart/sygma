@@ -188,7 +188,7 @@ class Quotations extends AdminController
     {
         $this->requirePermission('quotations.view', 'quotations.manage');
         $d = $this->data((int) $id);
-        Pdf::stream(self::pdfView($d), $d, str_replace('/', '-', $d['q']['quote_no']), (bool) $this->request->getGet('download'));
+        Pdf::stream(self::pdfView($d, $this->request->getGet('tpl')), $d, str_replace('/', '-', $d['q']['quote_no']), (bool) $this->request->getGet('download'));
     }
 
     public function design($id)
@@ -290,9 +290,19 @@ class Quotations extends AdminController
         return redirect()->to('admin/invoices/new?quotation=' . $q['id'])->with('message', 'Check the invoice filled from quotation ' . $q['quote_no'] . ' and save it.');
     }
 
-    /** Quick quotes print as the full proposal; others as the classic quotation. */
-    public static function pdfView(array $d): string
+    public const TEMPLATES = ['auto' => 'Standard', 'techno' => 'Techno-commercial proposal'];
+
+    /**
+     * Template chosen in Settings (or passed when printing). Standard: quick quotes
+     * print as the full proposal, others as the classic quotation.
+     */
+    public static function pdfView(array $d, ?string $tpl = null): string
     {
+        $tpl = isset(self::TEMPLATES[(string) $tpl]) ? $tpl : (string) setting('Solar.quoteTemplate');
+        if ($tpl === 'techno') {
+            return 'pdf/quotation_techno';
+        }
+
         return empty($d['qq']) ? 'pdf/quotation' : 'pdf/quotation_proposal';
     }
 

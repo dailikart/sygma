@@ -36,6 +36,20 @@ class Settings extends AdminController
             'quoteTariff' => 'Electricity tariff ₹ per unit (for savings)',
             'quoteTerms' => ['Default terms printed on quotations', 'textarea'],
         ],
+        'Quotation PDF template' => [
+            'quoteTemplate'      => ['Template used for quotation PDFs (can be changed per quotation when printing)', 'select', ['auto' => 'Standard (quick quotes print the savings proposal)', 'techno' => 'Techno-commercial proposal (cover page, price schedule, materials, scope, terms)']],
+            'techTitle'          => 'Proposal title (cover page)',
+            'techCustomerScope'  => 'Customer scope line (under the price)',
+            'techFooter'         => ['Footer on every page (head office, branches, service area)', 'textarea'],
+            'techIncludes'       => ['Price schedule: what the price includes (one per line)', 'textarea'],
+            'techScope'          => ['Scope of work: one per line as  activity | responsibility  ({company} = your company)', 'textarea'],
+            'techOurDuties'      => ['Our responsibilities: one per line as  heading: text', 'textarea'],
+            'techCustomerDuties' => ['Customer responsibilities: one per line as  heading: text', 'textarea'],
+            'techWarranty'       => ['Guarantee and warranty (one per line)', 'textarea'],
+            'techWarrantyTerms'  => ['Warranty terms (one per line)', 'textarea'],
+            'techTerms'          => ['Terms & conditions: "1. Heading" lines, then "a. point" lines', 'textarea'],
+            'techClosing'        => ['Closing note', 'textarea'],
+        ],
         'Meta (Facebook / Instagram) leads' => [
             'metaEnabled'   => ['Import Facebook / Instagram Lead Ads as leads', 'bool'],
             'metaPageToken' => ['Page access token (long-lived)', 'password'],
@@ -177,7 +191,7 @@ class Settings extends AdminController
         }
 
         // Logo / authorised signature images.
-        foreach (['logo' => 'logoPath', 'signature' => 'signaturePath', 'seal' => 'sealPath'] as $field => $key) {
+        foreach (['logo' => 'logoPath', 'signature' => 'signaturePath', 'seal' => 'sealPath', 'quote_cover' => 'quoteCoverPath'] as $field => $key) {
             if ($this->request->getPost('remove_' . $field)) {
                 @unlink(upload_path() . setting('Solar.' . $key));
                 setting('Solar.' . $key, '');
@@ -190,7 +204,7 @@ class Settings extends AdminController
             if ($file && $file->isValid() && ! $file->hasMoved()) {
                 $ext = \App\Libraries\UploadLimits::extension($file);
                 if (! in_array($ext, ['png', 'jpg', 'jpeg'], true) || $file->getSizeByUnit('mb') > 2) {
-                    return $this->back(ucfirst($field) . ': use a PNG or JPG image up to 2 MB.');
+                    return $this->back(ucfirst(str_replace('_', ' ', $field)) . ': use a PNG or JPG image up to 2 MB.');
                 }
                 $name = $field . '-' . time() . '.' . $ext;
                 $file->move(upload_path() . 'branding', $name);
@@ -207,7 +221,7 @@ class Settings extends AdminController
     /** Public: company logo / signature image (logo is shown on the login page). */
     public function branding($which)
     {
-        $key  = ['signature' => 'signaturePath', 'seal' => 'sealPath'][$which] ?? 'logoPath';
+        $key  = ['signature' => 'signaturePath', 'seal' => 'sealPath', 'quote_cover' => 'quoteCoverPath'][$which] ?? 'logoPath';
         if ($which !== 'logo' && ! auth()->loggedIn()) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }

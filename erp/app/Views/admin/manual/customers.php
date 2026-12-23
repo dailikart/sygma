@@ -1,7 +1,7 @@
 <p>Customers come from converted leads, or you can add them directly.</p>
 <h4>Add a customer</h4>
 <ol class="steps">
-    <li><span class="path">Marketing → Customers</span> → <span class="btnname">New Customer</span>.</li>
+    <li><span class="path">Sales → Customers</span> → <span class="btnname">New Customer</span>.</li>
     <li>Type B2B / B2C, name, phone, address, city, <strong>state</strong> (decides the GST type), GSTIN for B2B, EB service number.</li>
     <li><strong>EB / meter charges paid by</strong>: <em>Company</em> (included in your price) or <em>Customer</em> with the amount collected beyond the invoice (e.g. ₹5,000). This is the default for the customer's invoices.</li>
     <li>Many customers at once (e.g. from your old software)? Use <span class="btnname">Bulk upload</span>: see <a href="<?= site_url('admin/manual/bulk-upload') ?>">Bulk upload</a>.</li>

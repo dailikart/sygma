@@ -12,7 +12,7 @@
     <li>On delivery: <span class="btnname">Convert to invoice</span>. The invoice form opens filled from the proforma (change the lines if the delivery differs) → choose the payment mode → Save invoice. The advance receipts move to the invoice and show as <strong>Paid</strong>; the proforma is marked <em>Invoiced</em>.</li>
     <li>Record the balance on the invoice as usual.</li>
 </ol>
-<p class="small">The invoice total cannot be less than the advance. A proforma with an advance cannot be cancelled (delete the receipt first). If the invoice is deleted or cancelled, the proforma opens again with its advance. The proforma number prefix (PI) is in <span class="path">Settings → Numbering</span>; it can be switched off in <span class="path">Administration → Modules &amp; Options</span> (Invoices → Proforma invoices).</p>
+<p class="small">The invoice total cannot be less than the advance. A proforma with an advance cannot be cancelled (delete the receipt first). An admin can <span class="btnname">Delete</span> a proforma that is not yet invoiced; its advance receipts and their accounting entries are deleted with it. Already converted? Delete the invoice first, then the proforma. If the invoice is deleted or cancelled, the proforma opens again with its advance. The proforma number prefix (PI) is in <span class="path">Settings → Numbering</span>; it can be switched off in <span class="path">Administration → Modules &amp; Options</span> (Invoices → Proforma invoices).</p>
 <h4>Create an invoice</h4>
 <ol class="steps">
     <li>Customer page → <span class="btnname">Create Invoice</span> (or <span class="path">Sales → Invoices</span> → New and pick the customer).</li>

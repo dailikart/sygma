@@ -295,6 +295,37 @@ class Proformas extends AdminController
         return redirect()->back()->with('message', 'Proforma ' . $pf['proforma_no'] . ' cancelled.');
     }
 
+    /** Admin: delete a proforma with its lines and its advance receipts (and their accounting entries). */
+    public function delete($id)
+    {
+        $this->requirePermission('entries.delete');
+        $pf = $this->findOr404('proformas', $id);
+        if ($pf['status'] === 'converted') {
+            $no = (string) (db_connect()->table('invoices')->select('invoice_no')->where('id', $pf['invoice_id'])->get()->getRow('invoice_no') ?? '');
+
+            return $this->back('This proforma is converted to invoice ' . $no . '. Delete the invoice first; the proforma opens again and can then be deleted.');
+        }
+        $db = db_connect();
+        $db->transException(true)->transStart();
+        try {
+            $n = 0;
+            foreach ($db->table('payments')->select('id')->where('proforma_id', $pf['id'])->where('invoice_id', null)->get()->getResultArray() as $p) {
+                \App\Libraries\Removal::deletePayment((int) $p['id']);
+                $n++;
+            }
+            $db->table('proforma_items')->where('proforma_id', $pf['id'])->delete();
+            $db->table('proformas')->where('id', $pf['id'])->delete();
+            $db->transComplete();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            return $this->back('Could not delete: ' . $e->getMessage());
+        }
+        Workflow::log('customer', (int) $pf['customer_id'], 'proforma_deleted', 'Proforma ' . $pf['proforma_no'] . ' (' . money($pf['total']) . ') deleted' . ($n ? ' with ' . $n . ' advance receipt(s)' : ''));
+
+        return redirect()->to('admin/proformas')->with('message', 'Proforma ' . $pf['proforma_no'] . ' deleted' . ($n ? ' with its advance receipt(s)' : '') . '.');
+    }
+
     /** Total advance received against a proforma (still on it, or moved to its invoice). */
     public static function advance(int $proformaId): float
     {

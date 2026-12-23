@@ -117,7 +117,7 @@ class Customers extends AdminController
         // Each with what to do first. A proforma can only be cancelled (no delete), so cancelled ones do not count.
         $checks = [
             'invoices'        => ['an invoice', 'Delete the invoice first (Invoice → Delete).', []],
-            'proformas'       => ['an open or invoiced proforma', 'Cancel the proforma first (delete its advance receipt, if any).', ['status !=' => 'cancelled']],
+            'proformas'       => ['an open or invoiced proforma', 'Delete or cancel the proforma first.', ['status !=' => 'cancelled']],
             'payments'        => ['payment receipts', 'Delete the receipts first.', []],
             'projects'        => ['a project', 'Delete the project first.', []],
             'service_tickets' => ['complaints', 'Delete the complaints first.', []],

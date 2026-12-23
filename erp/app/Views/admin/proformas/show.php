@@ -16,6 +16,9 @@
             <a href="<?= site_url('admin/proformas/' . $pf['id'] . '/edit') ?>" class="btn btn-outline-primary"><i class="bi bi-pencil-square"></i> Edit</a>
             <?php if ($advance <= 0): ?><form method="post" action="<?= site_url('admin/proformas/' . $pf['id'] . '/cancel') ?>"><?= csrf_field() ?><button class="btn btn-outline-danger" data-confirm="Cancel proforma <?= esc($pf['proforma_no']) ?>?">Cancel proforma</button></form><?php endif ?>
         <?php endif ?>
+        <?php if (can('entries.delete') && $pf['status'] !== 'converted'): ?>
+            <form method="post" action="<?= site_url('admin/proformas/' . $pf['id'] . '/delete') ?>"><?= csrf_field() ?><button class="btn btn-outline-danger" data-confirm="Delete proforma <?= esc($pf['proforma_no']) ?> permanently?<?= $advance > 0 ? ' Its advance receipt(s) of ' . money($advance) . ' and their accounting entries are deleted too.' : '' ?> This cannot be undone."><i class="bi bi-trash"></i> Delete</button></form>
+        <?php endif ?>
         <?php if ($open && can('payments.manage') && $due > 0): ?>
             <button class="btn btn-success" data-bs-toggle="collapse" data-bs-target="#payForm"><i class="bi bi-plus-square"></i> Advance received</button>
         <?php endif ?>

@@ -288,6 +288,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->get('proformas/(:num)/pdf', 'Proformas::pdf/$1');
     $routes->post('proformas/(:num)/email', 'Proformas::email/$1');
     $routes->post('proformas/(:num)/cancel', 'Proformas::cancel/$1');
+    $routes->post('proformas/(:num)/delete', 'Proformas::delete/$1');
     $routes->post('proformas/(:num)/payments', 'Proformas::payment/$1');
     $routes->get('invoices', 'Invoices::index');
     $routes->get('invoices/new', 'Invoices::create');

@@ -3,6 +3,7 @@
 <h4><i class="bi bi-cash-coin"></i> Payment method on the lead</h4>
 <ul>
     <li>Note on the lead whether the customer pays by <strong>cash or bank loan</strong> (Payment → Save). It moves to the customer and fills the invoice's payment mode. <a href="<?= site_url('admin/manual/leads') ?>">Leads</a>.</li>
+    <li>Lead Follow-up Report shows how many open leads are cash and how many bank loan (total and per person); the Leads list can be filtered by it.</li>
 </ul>
 <h4><i class="bi bi-folder2-open"></i> Customer documents on the lead page</h4>
 <ul>

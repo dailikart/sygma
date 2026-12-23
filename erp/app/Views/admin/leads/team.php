@@ -19,6 +19,8 @@ $tile = static fn ($label, $value, $sub = '', $cls = '') => '<div class="col-6 c
     <?= $tile('Never followed up', $total['never'], $pct($total['never'], $total['open']) . '% of open leads', $total['never'] ? 'text-danger' : '') ?>
     <?= $tile('Follow-up overdue', $total['overdue'], $total['today'] . ' due today', $total['overdue'] ? 'text-danger' : '') ?>
     <?= $tile('Follow-ups done', $total['fups'], $total['followed'] . ' leads, in the period') ?>
+    <?= $tile('Cash / bank loan', '<a class="text-success" href="' . $lnk(['pay' => 'cash']) . '">' . $total['cash'] . '</a> / <a href="' . $lnk(['pay' => 'loan']) . '">' . $total['loan'] . '</a>',
+        ($total['open'] - $total['cash'] - $total['loan']) ? '<a href="' . $lnk(['pay' => 'none']) . '">' . ($total['open'] - $total['cash'] - $total['loan']) . ' not decided yet</a>' : 'open leads, all decided') ?>
     <?= $tile('Won / lost', '<span class="text-success">' . $total['won'] . '</span> / ' . $total['lost'], $total['new'] . ' new leads in the period') ?>
 </div>
 
@@ -26,6 +28,7 @@ $tile = static fn ($label, $value, $sub = '', $cls = '') => '<div class="col-6 c
 <div class="table-responsive"><table class="table table-sm align-middle mb-0">
     <thead><tr class="small text-muted"><th>Person</th><th class="text-end">Open leads</th><th class="text-end" title="Open leads with no follow-up written yet">Never followed</th><th class="text-end" title="Next follow-up date has passed">Overdue</th><th class="text-end">Due today</th>
         <th class="text-end" title="New leads assigned to this person in the period">New</th><th class="text-end" title="Follow-ups written in the period (leads)">Follow-ups</th><th class="text-end" title="Average time from a new lead to its first follow-up">First call in</th>
+        <th class="text-end" title="Open leads paying by cash">Cash</th><th class="text-end" title="Open leads taking a bank loan">Bank</th>
         <th class="text-end">Won</th><th class="text-end">Lost</th><th class="text-end" title="Won out of new leads in the period">Win %</th><th>Last follow-up</th></tr></thead>
     <tbody>
     <?php foreach ($rows + ($unassigned ? ['none' => $unassigned] : []) as $id => $r): $none = $id === 'none'; $who = $none ? 'none' : $id; ?>
@@ -38,13 +41,15 @@ $tile = static fn ($label, $value, $sub = '', $cls = '') => '<div class="col-6 c
             <td class="text-end"><?= $r['new'] ?></td>
             <td class="text-end"><?= $none ? '—' : $r['fups'] . ($r['followed'] ? ' <span class="text-muted small">(' . $r['followed'] . ')</span>' : '') ?></td>
             <td class="text-end"><?= $hrs($r['first_h']) ?><?= $r['new'] > $r['answered'] ? '<div class="small text-danger">' . ($r['new'] - $r['answered']) . ' not called</div>' : '' ?></td>
+            <td class="text-end"><?= $r['cash'] ? '<a href="' . $lnk(['assigned' => $who, 'pay' => 'cash']) . '">' . $r['cash'] . '</a>' : '0' ?></td>
+            <td class="text-end"><?= $r['loan'] ? '<a href="' . $lnk(['assigned' => $who, 'pay' => 'loan']) . '">' . $r['loan'] . '</a>' : '0' ?></td>
             <td class="text-end text-success fw-semibold"><?= $r['won'] ?></td>
             <td class="text-end"><?= $r['lost'] ?></td>
             <td class="text-end"><?= $r['new'] ? $pct($r['won'], $r['new']) . '%' : '—' ?></td>
             <td class="small text-muted"><?= $none ? '' : ($r['last'] ? date('d-m-Y H:i', strtotime($r['last'])) : '<span class="text-danger">none in the period</span>') ?></td>
         </tr>
     <?php endforeach ?>
-    <?php if (! $rows && ! $unassigned): ?><tr><td colspan="12" class="text-muted text-center py-3">No leads yet.</td></tr><?php endif ?>
+    <?php if (! $rows && ! $unassigned): ?><tr><td colspan="14" class="text-muted text-center py-3">No leads yet.</td></tr><?php endif ?>
     </tbody>
 </table></div></div>
 

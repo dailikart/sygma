@@ -33,6 +33,12 @@ class Leads extends AdminController
         } elseif ((int) $a > 0) {
             $b->where('assigned_to', (int) $a);
         }
+        $pay = (string) $this->request->getGet('pay');
+        if ($pay === 'none') {
+            $b->groupStart()->where('payment_mode', null)->orWhere('payment_mode', '')->groupEnd();
+        } elseif (in_array($pay, ['cash', 'loan'], true)) {
+            $b->where('payment_mode', $pay);
+        }
         if ($by = (int) $this->request->getGet('added_by')) {
             $b->where('created_by', $by);
         }
@@ -64,15 +70,16 @@ class Leads extends AdminController
         $F     = $db->prefixTable('lead_followups');
         $L     = $db->prefixTable('leads');
         $staff = staff_can('leads.view');
-        $blank = ['open' => 0, 'never' => 0, 'overdue' => 0, 'today' => 0, 'new' => 0, 'fups' => 0, 'followed' => 0, 'last' => null, 'won' => 0, 'lost' => 0, 'first_h' => [], 'answered' => 0];
+        $blank = ['open' => 0, 'never' => 0, 'overdue' => 0, 'today' => 0, 'new' => 0, 'fups' => 0, 'followed' => 0, 'last' => null, 'won' => 0, 'lost' => 0, 'first_h' => [], 'answered' => 0, 'cash' => 0, 'loan' => 0];
         $rows  = [];
         $row   = static function ($k) use (&$rows, $blank) { $rows[$k] ??= $blank; return $k; };
 
         // Open leads now, by the person they are assigned to
-        foreach ($db->table('leads l')->select("l.assigned_to, COUNT(*) n, SUM(l.next_followup_date < '$today') overdue, SUM(l.next_followup_date = '$today') due_today, SUM(NOT EXISTS (SELECT 1 FROM $F f WHERE f.lead_id = l.id)) never", false)
+        foreach ($db->table('leads l')->select("l.assigned_to, COUNT(*) n, SUM(l.next_followup_date < '$today') overdue, SUM(l.next_followup_date = '$today') due_today, SUM(NOT EXISTS (SELECT 1 FROM $F f WHERE f.lead_id = l.id)) never, SUM(l.payment_mode = 'cash') cash, SUM(l.payment_mode = 'loan') loan", false)
             ->where('l.deleted_at', null)->whereNotIn('l.status', ['confirmed', 'lost'])->groupBy('l.assigned_to')->get()->getResultArray() as $r) {
             $k = $row((int) $r['assigned_to']);
             $rows[$k]['open'] = (int) $r['n']; $rows[$k]['overdue'] = (int) $r['overdue']; $rows[$k]['today'] = (int) $r['due_today']; $rows[$k]['never'] = (int) $r['never'];
+            $rows[$k]['cash'] = (int) $r['cash']; $rows[$k]['loan'] = (int) $r['loan'];
         }
         // Follow-ups written in the period, by the person who wrote them
         foreach ($db->table('lead_followups')->select('created_by, COUNT(*) n, COUNT(DISTINCT lead_id) leads, MAX(created_at) last, SUM(status_after = \'lost\') lost', false)
@@ -101,7 +108,7 @@ class Leads extends AdminController
         unset($r);
         $total = $blank;
         foreach ($rows as $r) {
-            foreach (['open', 'never', 'overdue', 'today', 'new', 'fups', 'followed', 'won', 'lost', 'answered'] as $c) {
+            foreach (['open', 'never', 'overdue', 'today', 'new', 'fups', 'followed', 'won', 'lost', 'answered', 'cash', 'loan'] as $c) {
                 $total[$c] += $r[$c];
             }
         }

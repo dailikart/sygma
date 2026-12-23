@@ -251,6 +251,11 @@ has "…flash names it" "$(flash "$M" admin/leads/1)" "Payment method saved: Ban
 post "$M" admin/leads/1 admin/leads/1/payment-mode -F payment_mode=card >/dev/null
 eq "…unknown method refused" "$(q "select payment_mode from leads where id=1")" "loan"
 post "$M" admin/leads/1 admin/leads/1/payment-mode -F payment_mode=cash >/dev/null
+T=$(curl -s -b "$A" "$B/admin/leads/team")
+has "follow-up report: cash / bank loan tile" "$T" "Cash / bank loan"
+has "…links to the cash leads" "$T" "admin/leads?pay=cash"
+has "leads list filtered by payment: cash" "$(curl -s -b "$M" "$B/admin/leads?pay=cash")" 'admin/leads/1"'
+hasnt "…bank-loan filter leaves it out" "$(curl -s -b "$M" "$B/admin/leads?pay=loan")" 'admin/leads/1"'
 post "$M" admin/leads/1 admin/leads/1/convert -F type=b2c >/dev/null
 post "$M" admin/leads/2 admin/leads/2/convert -F type=b2b >/dev/null
 eq "converted customer keeps the payment method" "$(q "select payment_mode from customers where lead_id=1")" "cash"

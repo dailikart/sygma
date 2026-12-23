@@ -7,6 +7,7 @@
         <select name="status" class="form-select form-select-sm"><?= select_options($statuses, service('request')->getGet('status'), 'Open leads') ?></select>
         <select name="source" class="form-select form-select-sm"><?php $srcs = config('Workflow')->leadSources; ?><?= select_options(array_combine($srcs, $srcs), service('request')->getGet('source'), 'All sources') ?></select>
         <select name="assigned" class="form-select form-select-sm" title="Assigned to"><?= select_options(['me' => 'Assigned to me', 'none' => 'Not assigned'] + $staff, service('request')->getGet('assigned'), 'Everyone') ?></select>
+        <select name="pay" class="form-select form-select-sm" title="Payment method"><?= select_options(['cash' => 'Cash', 'loan' => 'Bank loan', 'none' => 'Not decided yet'], service('request')->getGet('pay'), 'Cash or bank') ?></select>
         <select name="added_by" class="form-select form-select-sm" title="Added by"><?= select_options(staff_options(), service('request')->getGet('added_by'), 'Added by anyone') ?></select>
         <button class="btn btn-sm btn-outline-secondary">Filter</button>
     </form>

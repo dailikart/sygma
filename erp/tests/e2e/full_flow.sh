@@ -1230,6 +1230,7 @@ eq "…recorded on the invoice" "$(q "select concat(reminded_on = CURDATE(),'/',
 sparkc payments:remind >/dev/null 2>&1
 eq "…not sent twice on the same day" "$(q "select reminders_sent from invoices where id=$PINV")" "1"
 P=$(curl -s -b "$A" "$B/admin/payments-due"); has "Payments Due lists the invoice" "$P" "$PNO"; has "…with days left" "$P" "in 3 days"
+has "Payments Due: S.No column" "$P" ">S.No</th>"; has "…amounts in Indian format" "$P" "To collect: ₹"; has "Payments list: S.No column" "$(curl -s -b "$A" "$B/admin/payments")" ">S.No</th>"
 r=$(post "$A" admin/payments-due "admin/payments-due/$PINV/remind")
 eq "Remind now sends another reminder" "$(q "select reminders_sent from invoices where id=$PINV")" "2"
 mysql -u"$DBUSER" -p"$DBPASS" "$DBQ" -e "UPDATE invoices SET due_date = CURDATE() - INTERVAL 5 DAY WHERE id=$PINV" 2>/dev/null
@@ -1619,6 +1620,10 @@ eq "proforma marked converted, linked to the invoice" "$(q "select concat(status
 has "receipt narration names the invoice now" "$(q "select narration from vouchers where ref_type='payment' and ref_id=$PP")" "Against INV/"
 has "invoice page links back to the proforma" "$(curl -s -b "$A" "$B/admin/invoices/$PI")" "From proforma PI/"
 has "proforma page: carried to the invoice" "$(curl -s -b "$A" "$B/admin/proformas/$PF")" "was carried to invoice"
+hasnt "…no Delete while converted" "$(curl -s -b "$A" "$B/admin/proformas/$PF")" "admin/proformas/$PF/delete"
+post "$A" admin/proformas/$PF admin/proformas/$PF/delete >/dev/null
+eq "converted proforma cannot be deleted" "$(q "select count(*) from proformas where id=$PF")" "1"
+has "…delete the invoice first" "$(flash "$A" admin/proformas/$PF)" "Delete the invoice first"
 post "$A" admin/proformas/$PF admin/proformas/$PF/payments -F amount=1000 -F payment_date="$D" -F mode=cash -F account_id=1 >/dev/null
 eq "no more advance on a converted proforma" "$(q "select count(*) from payments where proforma_id=$PF")" "1"
 post "$A" admin/invoices/$PI admin/invoices/$PI/payments -F amount=62000 -F payment_date="$D" -F mode=bank -F account_id=1 >/dev/null
@@ -1630,6 +1635,17 @@ post "$A" admin/proformas/new admin/proformas -F customer_id=2 -F proforma_date=
 PF2=$(q "select max(id) from proformas")
 post "$A" admin/proformas/$PF2 admin/proformas/$PF2/cancel >/dev/null
 eq "proforma without advance can be cancelled" "$(q "select status from proformas where id=$PF2")" "cancelled"
+post "$A" admin/proformas/new admin/proformas -F customer_id=2 -F proforma_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=5 -F 'items[0][description]=5 kW' -F 'items[0][qty]=1' -F 'items[0][rate]=200000' -F 'items[0][tax_percent]=12' >/dev/null
+PF3=$(q "select max(id) from proformas")
+post "$A" admin/proformas/$PF3 admin/proformas/$PF3/payments -F amount=25000 -F payment_date="$D" -F mode=cash -F account_id=1 >/dev/null
+PP3=$(q "select max(id) from payments where proforma_id=$PF3")
+has "proforma page: Delete button" "$(curl -s -b "$A" "$B/admin/proformas/$PF3")" "admin/proformas/$PF3/delete"
+eq "accounts user (no delete right) cannot delete it" "$(post "$AC" admin/proformas admin/proformas/$PF3/delete | cut -c1-3)" "403"
+r=$(post "$A" admin/proformas/$PF3 admin/proformas/$PF3/delete)
+has "proforma deleted → proforma list" "$r" "admin/proformas"
+eq "…gone with its lines" "$(q "select (select count(*) from proformas where id=$PF3) + (select count(*) from proforma_items where proforma_id=$PF3)")" "0"
+eq "…its advance receipt deleted" "$(q "select count(*) from payments where id=$PP3")" "0"
+eq "…and the receipt's accounting entry" "$(q "select count(*) from vouchers where ref_type='payment' and ref_id=$PP3")" "0"
 eq "store user cannot open proformas" "$(code "$W/store1" admin/proformas)" "403"
 
 section "Customer converted by mistake → back to lead; payment method on the customer"
@@ -1651,7 +1667,7 @@ post "$A" admin/proformas/new admin/proformas -F customer_id=$MC -F proforma_dat
 MP=$(q "select max(id) from proformas")
 hasnt "with a proforma: no Back to lead" "$(curl -s -b "$A" "$B/admin/customers/$MC")" "/revert"
 post "$A" admin/customers/$MC admin/customers/$MC/revert >/dev/null
-has "…refused, saying what to do" "$(flash "$A" admin/customers/$MC)" "Cancel the proforma first"
+has "…refused, saying what to do" "$(flash "$A" admin/customers/$MC)" "Delete or cancel the proforma first"
 post "$A" admin/proformas/$MP admin/proformas/$MP/cancel >/dev/null
 has "proforma cancelled → Back to lead is back" "$(curl -s -b "$A" "$B/admin/customers/$MC")" "admin/customers/$MC/revert"
 r=$(post "$A" admin/customers/$MC admin/customers/$MC/revert)

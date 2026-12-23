@@ -16,7 +16,7 @@ class Settings extends AdminController
                 'purple' => 'Royal purple', 'crimson' => 'Crimson', 'teal' => 'Teal', 'solar' => 'Solar amber']],
         ],
         'Numbering' => [
-            'quotePrefix' => 'Quotation', 'invoicePrefix' => 'Invoice', 'receiptPrefix' => 'Receipt', 'projectPrefix' => 'Project',
+            'quotePrefix' => 'Quotation', 'invoicePrefix' => 'Invoice', 'proformaPrefix' => 'Proforma invoice', 'receiptPrefix' => 'Receipt', 'projectPrefix' => 'Project',
             'poPrefix' => 'Purchase order', 'purchasePrefix' => 'Purchase', 'returnPrefix' => 'Purchase return',
             'dispatchPrefix' => 'Dispatch', 'supplierPayPrefix' => 'Supplier payment', 'incomePrefix' => 'Income',
             'expensePrefix' => 'Expense', 'journalPrefix' => 'Journal / contra', 'amcPrefix' => 'AMC contract', 'servicePrefix' => 'Service complaint',

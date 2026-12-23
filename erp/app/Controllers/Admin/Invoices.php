@@ -73,6 +73,21 @@ class Invoices extends AdminController
                 'eb_charges_by' => $quote['eb_charges_by'], 'eb_charges_amount' => $quote['eb_charges_amount']];
             $rows = db_connect()->table('quotation_items')->where('quotation_id', $quote['id'])->orderBy('id')->get()->getResultArray();
         }
+        if ($pid = (int) $this->request->getGet('proforma')) {
+            // Proforma → invoice: same lines; the advance received on the proforma moves to the invoice on save.
+            $pf = $this->findOr404('proformas', $pid);
+            if ($pf['status'] !== 'open') {
+                return $pf['invoice_id'] ? redirect()->to('admin/invoices/' . $pf['invoice_id']) : $this->back('This proforma is cancelled.');
+            }
+            $customerId = (int) $pf['customer_id'];
+            $quote      = $pf['quotation_id'] ? db_connect()->table('quotations')->select('id, quote_no, invoice_id, print_format, eb_charges_by, eb_charges_amount')->where('id', $pf['quotation_id'])->get()->getRowArray() : null;
+            $pre = ['proforma_id' => $pf['id'], 'proforma_no' => $pf['proforma_no'], 'advance' => Proformas::advance((int) $pf['id']),
+                'subsidy_type' => $pf['subsidy_type'], 'installation_type_id' => $pf['installation_type_id'], 'capacity_kw' => $pf['capacity_kw'],
+                'kit_id' => $pf['kit_id'], 'notes' => $pf['notes']]
+                + ($quote && ! $quote['invoice_id'] ? ['quotation_id' => $quote['id'], 'quote_no' => $quote['quote_no'], 'print_format' => $quote['print_format'],
+                    'eb_charges_by' => $quote['eb_charges_by'], 'eb_charges_amount' => $quote['eb_charges_amount']] : []);
+            $rows = db_connect()->table('proforma_items')->where('proforma_id', $pf['id'])->orderBy('id')->get()->getResultArray();
+        }
 
         return $this->render('invoices/form', [
             'pre'       => $pre,
@@ -131,6 +146,7 @@ class Invoices extends AdminController
                 'created_by'   => auth()->id(), 'created_at' => $now, 'updated_at' => $now,
             ]);
             $invoiceId = (int) $db->insertID();
+            $advance = ($pfId = (int) ($p['proforma_id'] ?? 0)) ? Proformas::convertInto($pfId, $invoiceId) : 0.0;
             if ($qid = (int) ($p['quotation_id'] ?? 0)) {
                 $db->table('quotations')->where('id', $qid)->where('invoice_id', null)->update(['invoice_id' => $invoiceId, 'status' => 'converted', 'customer_id' => $customer['id'], 'updated_at' => $now]);
             }
@@ -153,6 +169,13 @@ class Invoices extends AdminController
                     : Workflow::createProject($invoiceId, (int) ($p['kit_id'] ?? 0) ?: null, 'installation');
             }
             $db->transComplete();
+            if ($advance > 0) {
+                try {
+                    Workflow::paymentReceived($invoiceId); // advance already covers the invoice → Payment stage closes
+                } catch (\RuntimeException $e) {
+                    log_message('error', 'Payment stage: ' . $e->getMessage());
+                }
+            }
             $sent = ! empty($p['email_invoice']) ? ' ' . $this->sendInvoice($invoiceId) : '';
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -165,6 +188,8 @@ class Invoices extends AdminController
             $loc  = $db->table('invoices i')->select('l.name')->join('locations l', 'l.id = i.stock_location_id')->where('i.id', $invoiceId)->get()->getRow('name');
             $done = $productSale ? ' (product sale' . ($loc ? ': stock taken from ' . $loc : '') . ', no project).' : ' and the installation project started (site survey).';
         }
+
+        $done .= $advance > 0 ? ' Advance of ' . money($advance) . ' from the proforma is counted as paid.' : '';
 
         return redirect()->to('admin/invoices/' . $invoiceId)->with(str_contains($sent, 'FAILED') ? 'warning' : 'message', 'Invoice created' . $done . $sent);
     }
@@ -445,6 +470,7 @@ class Invoices extends AdminController
         }
         $db->table('invoices')->where('id', $inv['id'])->update(['status' => 'cancelled', 'stock_location_id' => null, 'updated_at' => date('Y-m-d H:i:s')]);
         Ledger::unpost('invoice', (int) $inv['id']);
+        \App\Libraries\Removal::reopenProforma((int) $inv['id']);
         if ($inv['project_id']) {
             $db->table('projects')->where('id', $inv['project_id'])->update(['status' => 'cancelled']);
             $db->table('project_stages')->where('project_id', $inv['project_id'])->whereIn('status', ['active', 'pending'])->update(['status' => 'pending']);
@@ -489,6 +515,7 @@ class Invoices extends AdminController
                 ->where('p.invoice_id', $id)->orderBy('p.id')->get()->getResultArray(),
             'project'  => $inv['project_id'] ? $db->table('projects')->where('id', $inv['project_id'])->get()->getRowArray() : null,
             'tranches' => Finance::tranches($id),
+            'proforma' => $db->tableExists('proformas') ? $db->table('proformas')->select('id, proforma_no')->where('invoice_id', $id)->get()->getRowArray() : null,
             'financeEditable' => Finance::editable($inv),
             'type'     => $inv['installation_type_id'] ? $db->table('installation_types')->select('name')->where('id', $inv['installation_type_id'])->get()->getRow()->name ?? '' : '',
             'log'      => $db->table('activity_log')->where(['entity' => 'invoice', 'entity_id' => $id])->orderBy('id', 'DESC')->get()->getResultArray(),

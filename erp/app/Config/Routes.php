@@ -278,6 +278,16 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('ewaybill/(:num)/transport', 'EWayBills::saveTransport/$1');
     $routes->get('ewaybill/(:num)/json', 'EWayBills::download/$1');
     $routes->post('ewaybill/(:num)/no', 'EWayBills::saveNo/$1');
+    $routes->get('proformas', 'Proformas::index');
+    $routes->get('proformas/new', 'Proformas::create');
+    $routes->post('proformas', 'Proformas::store');
+    $routes->get('proformas/(:num)', 'Proformas::show/$1');
+    $routes->get('proformas/(:num)/edit', 'Proformas::edit/$1');
+    $routes->post('proformas/(:num)/update', 'Proformas::update/$1');
+    $routes->get('proformas/(:num)/pdf', 'Proformas::pdf/$1');
+    $routes->post('proformas/(:num)/email', 'Proformas::email/$1');
+    $routes->post('proformas/(:num)/cancel', 'Proformas::cancel/$1');
+    $routes->post('proformas/(:num)/payments', 'Proformas::payment/$1');
     $routes->get('invoices', 'Invoices::index');
     $routes->get('invoices/new', 'Invoices::create');
     $routes->post('invoices', 'Invoices::store');

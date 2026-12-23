@@ -4,7 +4,9 @@
 <?= $this->section('content') ?>
 <?php if ($inv): ?><div class="alert alert-warning small"><i class="bi bi-pencil-square"></i> Editing a saved invoice. Totals, GST, the accounting entries and the project (kW, customer) are updated when you save. Payments stay as they are.</div><?php endif ?>
 <?php if (! empty($pre['quotation_id'])): ?><div class="alert alert-info small"><i class="bi bi-file-earmark-text"></i> Filled from quotation <strong><?= esc($pre['quote_no']) ?></strong>. Check and save; the quotation is marked as converted.</div><?php endif ?>
+<?php if (! empty($pre['proforma_id'])): ?><div class="alert alert-info small"><i class="bi bi-arrow-right-square"></i> Converting proforma <strong><?= esc($pre['proforma_no']) ?></strong> to the tax invoice.<?= $pre['advance'] > 0 ? ' The advance of <strong>' . money($pre['advance']) . '</strong> moves to this invoice as paid.' : '' ?> Check the lines (change them if the delivery differs) and save.</div><?php endif ?>
 <form method="post" action="<?= site_url($inv ? 'admin/invoices/' . $inv['id'] . '/update' : 'admin/invoices') ?>">
+<?php if (! empty($pre['proforma_id'])): ?><input type="hidden" name="proforma_id" value="<?= (int) $pre['proforma_id'] ?>"><?php endif ?>
 <?php if (! empty($pre['quotation_id'])): ?><input type="hidden" name="quotation_id" value="<?= (int) $pre['quotation_id'] ?>"><?php endif ?>
 <?= csrf_field() ?>
 <div class="card card-body mb-3">

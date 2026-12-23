@@ -89,6 +89,7 @@ class Features extends BaseConfig
             'description' => 'GST invoices, receipts and part payments.',
             'core'        => true,
             'options'     => [
+                'proforma' => ['title' => 'Proforma invoices', 'description' => 'Proforma before the tax invoice, advance against it, converted to the invoice with the advance.', 'routes' => ['admin/proformas']],
                 'loan' => ['title' => 'Bank-loan finance tracking', 'description' => 'Cash / loan payment mode, lender, loan disbursements.'],
                 'einvoice' => ['title' => 'GST e-invoice (IRN) & e-way bill', 'description' => 'Ready-to-upload JSON for the e-invoice and e-way bill portals; IRN, QR code and e-way bill no. on the invoice.', 'routes' => ['admin/einvoice', 'admin/ewaybill']],
             ],

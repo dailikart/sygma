@@ -90,8 +90,11 @@ class Timeline
             foreach ($db->table('invoices')->where('customer_id', $customerId)->get()->getResultArray() as $r) {
                 $add($r['created_at'], 'bi-receipt', 'invoice', 'Invoice ' . $r['invoice_no'] . ' · ' . money($r['total']), 'Status: ' . $r['status'], 'admin/invoices/' . $r['id'], $r['created_by']);
             }
+            foreach ($db->table('proformas')->where('customer_id', $customerId)->get()->getResultArray() as $r) {
+                $add($r['created_at'], 'bi-file-earmark-ruled', 'invoice', 'Proforma ' . $r['proforma_no'] . ' · ' . money($r['total']), 'Status: ' . $r['status'], 'admin/proformas/' . $r['id'], $r['created_by']);
+            }
             foreach ($db->table('payments')->where('customer_id', $customerId)->get()->getResultArray() as $r) {
-                $add($r['created_at'], 'bi-cash-coin', 'payment', 'Payment received ' . money($r['amount']), strtoupper((string) $r['mode']) . ' · ' . $r['receipt_no'], 'admin/invoices/' . $r['invoice_id'], $r['created_by']);
+                $add($r['created_at'], 'bi-cash-coin', 'payment', 'Payment received ' . money($r['amount']), strtoupper((string) $r['mode']) . ' · ' . $r['receipt_no'] . ($r['invoice_id'] ? '' : ' · advance on proforma'), $r['invoice_id'] ? 'admin/invoices/' . $r['invoice_id'] : 'admin/proformas/' . $r['proforma_id'], $r['created_by']);
             }
             foreach ($db->table('project_stages s')->select('s.*, p.project_no')->join('projects p', 'p.id = s.project_id')->where('p.customer_id', $customerId)->where('s.status', 'done')->get()->getResultArray() as $r) {
                 $add($r['completed_at'], 'bi-check2-circle', 'project', Workflow::stageTitle((string) $r['stage']) . ' done · ' . $r['project_no'], '', 'admin/projects/' . $r['project_id'] . '#stage-' . $r['stage'], $r['completed_by']);

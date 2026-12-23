@@ -106,7 +106,8 @@ class VoucherPrint extends AdminController
             if ($v['ref_type'] === 'payment') {
                 // Customer payment: company "Payment Receipt" layout.
                 $data['pay']     = $src;
-                $data['invoice'] = $db->table('invoices')->where('id', $src['invoice_id'])->get()->getRowArray();
+                $data['invoice'] = $src['invoice_id'] ? $db->table('invoices')->where('id', $src['invoice_id'])->get()->getRowArray() : null;
+                $data['proforma'] = ! $src['invoice_id'] && ! empty($src['proforma_id']) ? $db->table('proformas')->where('id', $src['proforma_id'])->get()->getRowArray() : null;
                 $data['account'] = $db->table('accounts')->select('name, type')->where('id', $src['account_id'])->get()->getRowArray();
                 $data['_format'] = 'A4';
                 $view            = 'pdf/payment_receipt';

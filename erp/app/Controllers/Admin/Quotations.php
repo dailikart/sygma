@@ -278,6 +278,15 @@ class Quotations extends AdminController
             $db->table('quotations')->where('id', $q['id'])->update(['status' => 'accepted']);
         }
 
+        $pf = $db->table('proformas')->select('id')->where('quotation_id', $q['id'])->where('status', 'open')->get()->getRowArray();
+        if ($pf && $this->request->getPost('to') !== 'proforma') {
+            return redirect()->to('admin/invoices/new?proforma=' . $pf['id'])->with('message', 'This quotation has a proforma: the invoice is made from it, with its advance.');
+        }
+        if ($this->request->getPost('to') === 'proforma') {
+            return $pf ? redirect()->to('admin/proformas/' . $pf['id'])->with('message', 'This quotation already has an open proforma.')
+                : redirect()->to('admin/proformas/new?quotation=' . $q['id'])->with('message', 'Check the proforma filled from quotation ' . $q['quote_no'] . ' and save it.');
+        }
+
         return redirect()->to('admin/invoices/new?quotation=' . $q['id'])->with('message', 'Check the invoice filled from quotation ' . $q['quote_no'] . ' and save it.');
     }
 
@@ -469,6 +478,7 @@ class Quotations extends AdminController
             'lead'     => $q['lead_id'] ? db_connect()->table('leads')->select('id, name')->where('id', $q['lead_id'])->get()->getRowArray() : null,
             'customer' => $q['customer_id'] ? db_connect()->table('customers')->select('id, name')->where('id', $q['customer_id'])->get()->getRowArray() : null,
             'invoice'  => $q['invoice_id'] ? db_connect()->table('invoices')->select('id, invoice_no, status')->where('id', $q['invoice_id'])->get()->getRowArray() : null,
+            'proformas' => db_connect()->table('proformas')->select('id, proforma_no, status')->where('quotation_id', $q['id'])->where('status !=', 'cancelled')->get()->getResultArray(),
             'versions' => self::versions($q),
         ];
     }

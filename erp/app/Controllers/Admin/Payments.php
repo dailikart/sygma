@@ -20,8 +20,8 @@ class Payments extends AdminController
         $this->requirePermission('invoices.view', 'payments.manage');
         [$from, $to] = fy_range();
         $b = db_connect()->table('payments p')
-            ->select('p.*, i.invoice_no, c.name AS customer, a.name AS account')
-            ->join('invoices i', 'i.id = p.invoice_id')->join('customers c', 'c.id = p.customer_id')
+            ->select('p.*, i.invoice_no, f.proforma_no, c.name AS customer, a.name AS account')
+            ->join('invoices i', 'i.id = p.invoice_id', 'left')->join('proformas f', 'f.id = p.proforma_id', 'left')->join('customers c', 'c.id = p.customer_id')
             ->join('accounts a', 'a.id = p.account_id', 'left')
             ->where('p.payment_date >=', $from)->where('p.payment_date <=', $to);
         if ($m = $this->request->getGet('mode')) {
@@ -117,16 +117,15 @@ class Payments extends AdminController
     {
         $this->requirePermission('entries.edit');
         $pay = $this->findOr404('payments', $id);
-        $inv = $this->findOr404('invoices', $pay['invoice_id']);
 
-        return $this->render('payments/edit', ['pay' => $pay, 'inv' => $inv, 'accounts' => options('accounts')]);
+        return $this->render('payments/edit', ['pay' => $pay, 'doc' => $this->doc($pay), 'accounts' => options('accounts')]);
     }
 
     public function update($id)
     {
         $this->requirePermission('entries.edit');
         $pay = $this->findOr404('payments', $id);
-        $inv = $this->findOr404('invoices', $pay['invoice_id']);
+        $doc = $this->doc($pay);
         if (! $this->validate([
             'amount'       => 'required|decimal|greater_than[0]',
             'payment_date' => 'required|valid_date[Y-m-d]',
@@ -137,9 +136,9 @@ class Payments extends AdminController
         }
         $p      = $this->request->getPost();
         $amount = round((float) $p['amount'], 2);
-        $max    = round((float) $inv['total'] - (float) $inv['amount_paid'] + (float) $pay['amount'], 2);
+        $max    = round($doc['total'] - $doc['paid'] + (float) $pay['amount'], 2);
         if ($amount > $max + 0.001) {
-            return $this->back('Amount is more than the invoice balance allows (' . money($max) . ').');
+            return $this->back('Amount is more than the ' . $doc['kind'] . ' balance allows (' . money($max) . ').');
         }
         $db = db_connect();
         $db->transException(true)->transStart();
@@ -149,7 +148,9 @@ class Payments extends AdminController
                 'reference' => trim((string) ($p['reference'] ?? '')) ?: null, 'notes' => trim((string) ($p['notes'] ?? '')) ?: null,
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
-            \App\Libraries\Removal::recalcInvoice((int) $inv['id']);
+            if ($pay['invoice_id']) {
+                \App\Libraries\Removal::recalcInvoice((int) $pay['invoice_id']);
+            }
             Ledger::unpost('payment', (int) $pay['id']);
             Ledger::postPayment((int) $pay['id']);
             $db->transComplete();
@@ -158,15 +159,16 @@ class Payments extends AdminController
 
             return $this->back('Could not save: ' . $e->getMessage());
         }
-        Workflow::log('invoice', (int) $inv['id'], 'payment_edited', sprintf('Payment %s edited: %s → %s', $pay['receipt_no'], money($pay['amount']), money($amount)));
+        Workflow::log($doc['kind'] === 'invoice' ? 'invoice' : 'proforma', $doc['id'], 'payment_edited', sprintf('Payment %s edited: %s → %s', $pay['receipt_no'], money($pay['amount']), money($amount)));
 
-        return redirect()->to('admin/invoices/' . $inv['id'])->with('message', 'Payment ' . $pay['receipt_no'] . ' updated.');
+        return redirect()->to($doc['url'])->with('message', 'Payment ' . $pay['receipt_no'] . ' updated.');
     }
 
     public function delete($id)
     {
         $this->requirePermission('entries.delete');
         $pay = $this->findOr404('payments', $id);
+        $doc = $this->doc($pay);
         $db  = db_connect();
         $db->transException(true)->transStart();
         try {
@@ -177,9 +179,9 @@ class Payments extends AdminController
 
             return $this->back('Could not delete: ' . $e->getMessage());
         }
-        Workflow::log('invoice', (int) $pay['invoice_id'], 'payment_deleted', 'Payment ' . $pay['receipt_no'] . ' of ' . money($pay['amount']) . ' deleted');
+        Workflow::log($doc['kind'] === 'invoice' ? 'invoice' : 'proforma', $doc['id'], 'payment_deleted', 'Payment ' . $pay['receipt_no'] . ' of ' . money($pay['amount']) . ' deleted');
 
-        return redirect()->to('admin/invoices/' . $pay['invoice_id'])->with('message', 'Payment ' . $pay['receipt_no'] . ' deleted.');
+        return redirect()->to($doc['url'])->with('message', 'Payment ' . $pay['receipt_no'] . ' deleted.');
     }
 
     public function receipt($id)
@@ -191,10 +193,24 @@ class Payments extends AdminController
         if (! $pay) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
-        $inv = $db->table('invoices')->where('id', $pay['invoice_id'])->get()->getRowArray();
+        $inv = $pay['invoice_id'] ? $db->table('invoices')->where('id', $pay['invoice_id'])->get()->getRowArray() : null;
         Pdf::stream('pdf/receipt', [
             'pay' => $pay, 'inv' => $inv,
+            'proforma' => $pay['proforma_id'] ? $db->table('proformas')->where('id', $pay['proforma_id'])->get()->getRowArray() : null,
             'customer' => $db->table('customers')->where('id', $pay['customer_id'])->get()->getRowArray(),
         ], str_replace('/', '-', $pay['receipt_no']));
+    }
+
+    /** The document a receipt belongs to: its invoice, or (advance not yet invoiced) its proforma. */
+    private function doc(array $pay): array
+    {
+        if ($pay['invoice_id']) {
+            $inv = $this->findOr404('invoices', $pay['invoice_id']);
+
+            return ['kind' => 'invoice', 'id' => (int) $inv['id'], 'no' => $inv['invoice_no'], 'total' => (float) $inv['total'], 'paid' => (float) $inv['amount_paid'], 'url' => 'admin/invoices/' . $inv['id']];
+        }
+        $pf = $this->findOr404('proformas', $pay['proforma_id']);
+
+        return ['kind' => 'proforma', 'id' => (int) $pf['id'], 'no' => $pf['proforma_no'], 'total' => (float) $pf['total'], 'paid' => Proformas::advance((int) $pf['id']), 'url' => 'admin/proformas/' . $pf['id']];
     }
 }

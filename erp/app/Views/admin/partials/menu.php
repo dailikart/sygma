@@ -27,6 +27,7 @@ $menu = [
         ['Quick Quote', 'admin/quotations/quick', ['quotations.manage']],
         ['Quotations', 'admin/quotations', ['quotations.view', 'quotations.manage']],
         ['Sales Team Progress', 'admin/quotations/team', ['quotations.view', 'quotations.manage']],
+        ['Proforma Invoices', 'admin/proformas', ['invoices.view']],
         ['Invoices', 'admin/invoices', ['invoices.view']],
         ['GST e-Invoice', 'admin/einvoice', ['invoices.view']],
         ['Payments', 'admin/payments', ['invoices.view', 'payments.manage']],

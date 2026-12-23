@@ -1579,9 +1579,62 @@ has "…and the modules seen at saving are remembered" "$(q "select value from s
 post "$A" admin/roles admin/roles/reset >/dev/null
 eq "reset → defaults again (payroll for accounts)" "$(code "$W/acct1" admin/payroll)" "200"
 
+section "Proforma invoice → advance → tax invoice (advance carried forward)"
+NI=$(q "select count(*) from invoices"); NV=$(q "select count(*) from vouchers")
+r=$(post "$A" admin/proformas/new admin/proformas -F customer_id=1 -F proforma_date="$D" -F subsidy_type=subsidy -F capacity_kw=3 -F installation_type_id=1 \
+  -F 'items[0][description]=3 kW Solar System' -F 'items[0][hsn]=8541' -F 'items[0][qty]=1' -F 'items[0][rate]=100000' -F 'items[0][tax_percent]=12' -F notes="50% advance with order")
+PF=$(q "select max(id) from proformas")
+has "proforma saved → its page" "$r" "admin/proformas/$PF"
+eq "proforma total with GST" "$(q "select total from proformas where id=$PF")" "112000"
+eq "…numbered PI/" "$(q "select proforma_no like 'PI/%' from proformas where id=$PF")" "1"
+eq "a proforma is not a sale: no invoice" "$(q "select count(*) from invoices")" "$NI"
+eq "…and no accounting entry" "$(q "select count(*) from vouchers")" "$NV"
+has "proforma PDF" "$(curl -s -b "$A" "$B/admin/proformas/$PF/pdf" | head -c 5)" "%PDF"
+post "$A" admin/proformas/$PF admin/proformas/$PF/payments -F amount=50000 -F payment_date="$D" -F mode=upi -F account_id=1 -F reference=UPI-ADV-1 >/dev/null
+PP=$(q "select max(id) from payments where proforma_id=$PF")
+eq "advance saved on the proforma, no invoice yet" "$(q "select concat(amount,'|',ifnull(invoice_id,'none')) from payments where proforma_id=$PF")" "50000|none"
+post "$A" admin/proformas/$PF admin/proformas/$PF/payments -F amount=70000 -F payment_date="$D" -F mode=bank -F account_id=1 >/dev/null
+eq "advance more than the balance refused" "$(q "select count(*) from payments where proforma_id=$PF")" "1"
+has "advance posted as a customer receipt" "$(q "select narration from vouchers where ref_type='payment' and ref_id=$PP")" "advance, proforma PI/"
+has "receipts list marks it as advance" "$(curl -s -b "$A" "$B/admin/payments")" "Advance</span>"
+has "receipt PDF for the advance" "$(curl -s -b "$A" "$B/admin/vouchers/print/payment/$PP" | head -c 5)" "%PDF"
+post "$A" admin/proformas/$PF admin/proformas/$PF/cancel >/dev/null
+eq "proforma with an advance cannot be cancelled" "$(q "select status from proformas where id=$PF")" "open"
+has "customer page lists the proforma" "$(curl -s -b "$A" "$B/admin/customers/1")" "admin/proformas/$PF"
+F=$(curl -s -b "$A" "$B/admin/invoices/new?proforma=$PF")
+has "convert opens the invoice form from the proforma" "$F" "Converting proforma"
+has "…with the advance noted" "$F" "50,000.00"
+has "…and the proforma's lines" "$F" "3 kW Solar System"
+post "$A" "admin/invoices/new?proforma=$PF" admin/invoices -F proforma_id=$PF -F customer_id=1 -F invoice_date="$D" -F subsidy_type=subsidy -F capacity_kw=3 -F finance_mode=cash \
+  -F 'items[0][description]=small' -F 'items[0][qty]=1' -F 'items[0][rate]=10000' -F 'items[0][tax_percent]=12' >/dev/null
+eq "invoice below the advance refused" "$(q "select count(*) from invoices")" "$NI"
+has "…with the reason" "$(flash "$A" "admin/invoices/new?proforma=$PF")" "less than the advance"
+r=$(post "$A" "admin/invoices/new?proforma=$PF" admin/invoices -F proforma_id=$PF -F customer_id=1 -F invoice_date="$D" -F subsidy_type=subsidy -F capacity_kw=3 -F finance_mode=cash \
+  -F 'items[0][description]=3 kW Solar System' -F 'items[0][hsn]=8541' -F 'items[0][qty]=1' -F 'items[0][rate]=100000' -F 'items[0][tax_percent]=12')
+PI=$(q "select max(id) from invoices")
+has "invoice made from the proforma" "$r" "admin/invoices/$PI"
+eq "advance carried to the invoice as paid" "$(q "select concat(amount_paid,'|',status) from invoices where id=$PI")" "50000|partial"
+eq "…the receipt now belongs to the invoice" "$(q "select invoice_id from payments where id=$PP")" "$PI"
+eq "proforma marked converted, linked to the invoice" "$(q "select concat(status,'|',invoice_id) from proformas where id=$PF")" "converted|$PI"
+has "receipt narration names the invoice now" "$(q "select narration from vouchers where ref_type='payment' and ref_id=$PP")" "Against INV/"
+has "invoice page links back to the proforma" "$(curl -s -b "$A" "$B/admin/invoices/$PI")" "From proforma PI/"
+has "proforma page: carried to the invoice" "$(curl -s -b "$A" "$B/admin/proformas/$PF")" "was carried to invoice"
+post "$A" admin/proformas/$PF admin/proformas/$PF/payments -F amount=1000 -F payment_date="$D" -F mode=cash -F account_id=1 >/dev/null
+eq "no more advance on a converted proforma" "$(q "select count(*) from payments where proforma_id=$PF")" "1"
+post "$A" admin/invoices/$PI admin/invoices/$PI/payments -F amount=62000 -F payment_date="$D" -F mode=bank -F account_id=1 >/dev/null
+eq "balance paid on the invoice → paid" "$(q "select concat(amount_paid,'|',status) from invoices where id=$PI")" "112000|paid"
+post "$A" admin/invoices/$PI admin/invoices/$PI/delete >/dev/null
+eq "invoice deleted → proforma open again" "$(q "select concat(status,'|',ifnull(invoice_id,'none')) from proformas where id=$PF")" "open|none"
+eq "…with its advance (the invoice's own payment is gone)" "$(q "select concat(count(*),'|',sum(amount),'|',ifnull(max(invoice_id),'none')) from payments where proforma_id=$PF")" "1|50000|none"
+post "$A" admin/proformas/new admin/proformas -F customer_id=2 -F proforma_date="$D" -F subsidy_type=non_subsidy -F capacity_kw=5 -F 'items[0][description]=5 kW' -F 'items[0][qty]=1' -F 'items[0][rate]=200000' -F 'items[0][tax_percent]=12' >/dev/null
+PF2=$(q "select max(id) from proformas")
+post "$A" admin/proformas/$PF2 admin/proformas/$PF2/cancel >/dev/null
+eq "proforma without advance can be cancelled" "$(q "select status from proformas where id=$PF2")" "cancelled"
+eq "store user cannot open proformas" "$(code "$W/store1" admin/proformas)" "403"
+
 section "Every admin page loads for the Super Admin"
 PAGES="admin admin/designs admin/designs/new admin/tasks admin/notifications admin/profile admin/users admin/users/new admin/roles admin/settings admin/user-log admin/message-log admin/whatsapp-templates
-admin/leads admin/leads/1 admin/leads/new admin/leads/messages admin/leads/messages/setup admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due
+admin/leads admin/leads/1 admin/leads/new admin/leads/messages admin/leads/messages/setup admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due admin/proformas admin/proformas/new admin/proformas/1 admin/proformas/1/edit
 admin/projects admin/projects/1 admin/projects/2 admin/projects/1/completion admin/dispatches admin/dispatches/2 admin/amc admin/amc-plans admin/amc/contracts/1
 admin/stock admin/stock/item/1 admin/stock/item/1/lots admin/stock/lots admin/stock/adjust admin/items admin/items/new admin/items/1/edit admin/kits admin/kits/1/edit admin/installation-types admin/item-categories admin/locations
 admin/suppliers admin/purchase-orders admin/purchase-orders/1 admin/purchase-orders/new admin/purchases admin/purchases/1 admin/purchases/new admin/purchase-returns admin/purchase-returns/1

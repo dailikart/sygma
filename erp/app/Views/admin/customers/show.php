@@ -6,7 +6,8 @@
     <?php if (can('amc.manage') || can('customers.manage')): ?><a href="<?= site_url('admin/service/new?customer=' . $c['id']) ?>" class="btn btn-outline-danger"><i class="bi bi-tools"></i> Complaint</a><?php endif ?>
     <?php if (can('quotations.manage')): ?><a href="<?= site_url('admin/quotations/new?customer=' . $c['id']) ?>" class="btn btn-outline-primary"><i class="bi bi-file-earmark-text"></i> Quotation</a>
         <a href="<?= site_url('admin/quotations/quick?customer=' . $c['id']) ?>" class="btn btn-primary"><i class="bi bi-lightning-charge"></i> Quick Quote</a><?php endif ?>
-    <?php if (can('invoices.manage')): ?><a href="<?= site_url('admin/invoices/new?customer=' . $c['id']) ?>" class="btn btn-primary"><i class="bi bi-receipt"></i> Create Invoice</a><?php endif ?>
+    <?php if (can('invoices.manage')): ?><a href="<?= site_url('admin/invoices/new?customer=' . $c['id']) ?>" class="btn btn-primary"><i class="bi bi-receipt"></i> Create Invoice</a>
+        <?php if (\App\Libraries\Features::on('invoices.proforma')): ?><a href="<?= site_url('admin/proformas/new?customer=' . $c['id']) ?>" class="btn btn-outline-primary"><i class="bi bi-file-earmark-ruled"></i> Proforma Invoice</a><?php endif ?><?php endif ?>
     <?php if (can('entries.delete')): ?><form method="post" action="<?= site_url('admin/customers/' . $c['id'] . '/delete') ?>" class="ms-auto"><?= csrf_field() ?><button class="btn btn-outline-danger" data-confirm="Delete customer <?= esc($c['name']) ?>? Only possible when they have no invoices."><i class="bi bi-trash"></i> Delete customer</button></form><?php endif ?>
 </div>
 <div class="row g-3">
@@ -25,6 +26,13 @@
             <td><?= esc(\App\Libraries\Workflow::stageTitle((string) $p['current_stage'])) ?></td><td><?= status_badge($p['status']) ?></td></tr><?php endforeach ?>
         <?php if (! $projects): ?><tr><td colspan="5" class="text-muted">No projects yet.</td></tr><?php endif ?>
     </tbody></table></div>
+    <?php if ($proformas): ?>
+    <div class="card mb-3"><div class="card-header bg-white fw-semibold">Proforma invoices</div><table class="table table-sm mb-0">
+        <thead><tr><th>Proforma</th><th>Date</th><th class="text-end">Total</th><th class="text-end">Advance</th><th>Status</th></tr></thead><tbody>
+        <?php foreach ($proformas as $f): ?><tr><td><a href="<?= site_url('admin/proformas/' . $f['id']) ?>"><?= esc($f['proforma_no']) ?></a></td><td><?= fdate($f['proforma_date']) ?></td>
+            <td class="text-end"><?= money($f['total']) ?></td><td class="text-end"><?= money($f['advance']) ?></td><td><?= status_badge($f['status']) ?></td></tr><?php endforeach ?>
+    </tbody></table></div>
+    <?php endif ?>
     <div class="card mb-3"><div class="card-header bg-white fw-semibold">Invoices</div><table class="table table-sm mb-0">
         <thead><tr><th>Invoice</th><th>Date</th><th class="text-end">Total</th><th class="text-end">Paid</th><th>Status</th></tr></thead><tbody>
         <?php foreach ($invoices as $i): ?><tr><td><a href="<?= site_url('admin/invoices/' . $i['id']) ?>"><?= esc($i['invoice_no']) ?></a></td><td><?= fdate($i['invoice_date']) ?></td>

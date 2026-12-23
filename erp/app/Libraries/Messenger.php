@@ -21,6 +21,7 @@ class Messenger
     /** Events and the variables each one provides. */
     public const EVENTS = [
         'invoice_created'        => 'customer_name, invoice_no, invoice_date, total, capacity_kw',
+        'proforma_created'       => 'customer_name, proforma_no, total, capacity_kw',
         'payment_received'       => 'customer_name, amount, payment_date, invoice_no, receipt_no, balance',
         'survey_approved'        => 'customer_name, project_no',
         'material_dispatched'    => 'customer_name, project_no, dispatch_no, vehicle_no',

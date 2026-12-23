@@ -4,6 +4,7 @@
 <?php $due = round($inv['total'] - $inv['amount_paid'], 2); ?>
 <div class="d-flex flex-wrap gap-2 mb-3 align-items-center no-print">
     <?= status_badge($inv['status']) ?> <?= status_badge($inv['subsidy_type']) ?>
+    <?php if (! empty($proforma)): ?><a href="<?= site_url('admin/proformas/' . $proforma['id']) ?>" class="small">From proforma <?= esc($proforma['proforma_no']) ?></a><?php endif ?>
     <div class="ms-auto d-flex flex-wrap gap-2">
         <div class="btn-group">
             <a href="<?= site_url('admin/invoices/' . $inv['id'] . '/pdf') ?>" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i> View PDF</a>

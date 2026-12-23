@@ -90,12 +90,12 @@ if (! function_exists('status_badge')) {
             'confirmed' => 'success', 'lost' => 'secondary',
             'b2b' => 'dark', 'b2c' => 'info', 'subsidy' => 'success', 'non_subsidy' => 'secondary',
             'redeemed' => 'success', 'applied' => 'info', 'under_review' => 'warning', 'sanctioned' => 'primary',
-            'refunded' => 'danger', 'not_applied' => 'secondary', 'approved' => 'primary',
+            'refunded' => 'danger', 'not_applied' => 'secondary', 'approved' => 'primary', 'converted' => 'success',
         ];
         $labels = [
             'partial' => 'Partially Paid', 'on_hold' => 'On Hold', 'follow_up' => 'Follow-up',
             'b2b' => 'B2B', 'b2c' => 'B2C', 'non_subsidy' => 'Non-subsidy', 'under_review' => 'Under review',
-            'redeemed' => 'Subsidy received', 'not_applied' => 'Not applied',
+            'redeemed' => 'Subsidy received', 'not_applied' => 'Not applied', 'converted' => 'Invoiced',
         ];
         $s = (string) $status;
 

@@ -686,6 +686,17 @@ has "default PDF now uses the saved template and title" "$QTT" "SOLAR PROPOSAL F
 has "…footer text" "$QTT" "BRANCH: SALEM"
 eq "…with the cover picture" "$(grep -ac '/Subtype /Image' "$W/qt2.pdf" | awk '{print ($1>0)?"image":"none"}')" "image"
 has "standard template still available" "$(curl -s -b "$M" -o "$W/qt3.pdf" "$B/admin/quotations/$QQ/pdf?tpl=auto"; pdftotext "$W/qt3.pdf" - 2>/dev/null | tr -s ' \n' ' ')" "Payback 4.1 years"
+QTT=$(curl -s -b "$M" -o "$W/qo.pdf" "$B/admin/quotations/$QQ/pdf?tpl=options"; pdftotext "$W/qo.pdf" - 2>/dev/null | tr -s ' \n' ' ')
+has "Template 3: system, materials, savings, price" "$QTT" "Your solar system"
+has "…payment milestones" "$QTT" "Payment milestones"
+has "…net cost after subsidy" "$QTT" "Net cost to you after subsidy"
+has "…acceptance" "$QTT" "Customer's signature"
+ST=$(curl -s -b "$A" "$B/admin/settings")
+has "Settings lists Template 1, 2 and 3" "$ST" "Template 3"
+has "…with View sample buttons" "$ST" "admin/settings/quote-sample/options"
+for t in auto techno options; do eq "sample PDF with dummy data: $t" "$(curl -s -b "$A" -o "$W/smp.pdf" -w '%{content_type}' "$B/admin/settings/quote-sample/$t" | cut -d';' -f1) $(pdftotext "$W/smp.pdf" - 2>/dev/null | grep -c 'Sample Customer\|SAMPLE CUSTOMER' | awk '{print ($1>0)?"dummy":"none"}')" "application/pdf dummy"; done
+has "sample shows two options (DCR and non-DCR)" "$(curl -s -b "$A" -o "$W/smp.pdf" "$B/admin/settings/quote-sample/options"; pdftotext "$W/smp.pdf" - 2>/dev/null | tr -s ' \n' ' ')" "Option 2 of 2 — Non-DCR"
+eq "sample needs a login" "$(curl -s -o /dev/null -w '%{http_code}' "$B/admin/settings/quote-sample/options")" "302"
 post "$A" admin/settings admin/settings -F quoteTemplate=auto >/dev/null
 QT=$(q "select share_token from quotations where id=$QQ")
 eq "share link opens the PDF without login" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$B/quote/$QT" | cut -d';' -f1)" "200 application/pdf"

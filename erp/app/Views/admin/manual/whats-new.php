@@ -1,8 +1,8 @@
 <p>The latest additions to Sygma Solar Suite, newest first. Each item links to its chapter for the full steps.</p>
 
-<h4><i class="bi bi-layout-text-window"></i> Quotation PDF templates</h4>
+<h4><i class="bi bi-layout-text-window"></i> Quotation PDF templates 1, 2 and 3</h4>
 <ul>
-    <li>New <strong>Techno-commercial proposal</strong> template: cover page, price schedule, materials with make and warranty, scope of work, responsibilities, warranty, bank details and terms. Pick the default and edit its texts and cover picture in Settings; print any quotation with either template. <a href="<?= site_url('admin/manual/quotations#templates') ?>">Details</a></li>
+    <li>Choose the quotation design in Settings: <strong>Template 1</strong> (standard), <strong>Template 2</strong> (techno-commercial proposal) or <strong>Template 3</strong> (modern proposal with DCR / non-DCR options, savings, payment milestones and QR code). <strong>View sample</strong> shows each one with dummy data before you pick. Any quotation can still be printed with another template. <a href="<?= site_url('admin/manual/quotations#templates') ?>">Details</a></li>
 </ul>
 <h4><i class="bi bi-trash"></i> Proforma delete; S.No on payment lists</h4>
 <ul>

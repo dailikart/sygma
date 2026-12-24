@@ -26,6 +26,7 @@ $used = array_unique(array_map($tabOf, array_keys($fields)));
 <div class="tab-pane fade" id="tab-<?= $tk ?>" role="tabpanel">
 <?php foreach ($fields as $group => $items): if ($tabOf($group) !== $tk) continue; ?>
     <div class="card mb-3"><div class="card-header bg-white fw-semibold"><?= esc($group) ?></div><div class="card-body row g-3">
+        <?php if ($group === 'Quotation PDF template'): ?><?= view('admin/settings/_quote_templates') ?><?php endif ?>
         <?php foreach ($items as $key => $def): [$label, $type] = is_array($def) ? $def : [$def, 'text']; $val = setting('Solar.' . $key); ?>
             <?php if ($type === 'select'): ?>
                 <div class="col-md-6"><label class="form-label small"><?= esc($label) ?></label>
@@ -55,7 +56,7 @@ $used = array_unique(array_map($tabOf, array_keys($fields)));
                     <input type="file" name="<?= $f ?>" accept="image/png,image/jpeg" class="form-control"></div>
             <?php endforeach ?>
         <?php elseif ($group === 'Quotation PDF template'): ?>
-            <div class="col-md-6" id="quotation-pdf-template"><label class="form-label small">Cover picture (PNG/JPG, landscape works best) – printed on the cover page of the techno-commercial proposal</label>
+            <div class="col-md-6"><label class="form-label small">Cover picture (PNG/JPG, landscape works best) – printed on the cover page of the techno-commercial proposal</label>
                 <?php if (setting('Solar.quoteCoverPath')): ?><div class="mb-1"><img src="<?= site_url('branding/quote_cover') ?>" style="max-height:80px;max-width:220px" class="border rounded p-1 bg-white">
                     <label class="small ms-2"><input type="checkbox" name="remove_quote_cover" value="1" class="form-check-input"> remove</label></div><?php endif ?>
                 <input type="file" name="quote_cover" accept="image/png,image/jpeg" class="form-control"></div>

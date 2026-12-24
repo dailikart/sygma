@@ -37,18 +37,24 @@ class Settings extends AdminController
             'quoteTerms' => ['Default terms printed on quotations', 'textarea'],
         ],
         'Quotation PDF template' => [
-            'quoteTemplate'      => ['Template used for quotation PDFs (can be changed per quotation when printing)', 'select', ['auto' => 'Standard (quick quotes print the savings proposal)', 'techno' => 'Techno-commercial proposal (cover page, price schedule, materials, scope, terms)']],
-            'techTitle'          => 'Proposal title (cover page)',
-            'techCustomerScope'  => 'Customer scope line (under the price)',
-            'techFooter'         => ['Footer on every page (head office, branches, service area)', 'textarea'],
-            'techIncludes'       => ['Price schedule: what the price includes (one per line)', 'textarea'],
-            'techScope'          => ['Scope of work: one per line as  activity | responsibility  ({company} = your company)', 'textarea'],
-            'techOurDuties'      => ['Our responsibilities: one per line as  heading: text', 'textarea'],
-            'techCustomerDuties' => ['Customer responsibilities: one per line as  heading: text', 'textarea'],
-            'techWarranty'       => ['Guarantee and warranty (one per line)', 'textarea'],
-            'techWarrantyTerms'  => ['Warranty terms (one per line)', 'textarea'],
-            'techTerms'          => ['Terms & conditions: "1. Heading" lines, then "a. point" lines', 'textarea'],
-            'techClosing'        => ['Closing note', 'textarea'],
+            'quoteTemplate'      => ['Template used for quotation PDFs (can be changed per quotation when printing)', 'select', \App\Controllers\Admin\Quotations::TEMPLATES],
+            'techTitle' => 'Template 2: proposal title (cover page)',
+            'techCustomerScope' => 'Template 2: customer scope line (under the price)',
+            'techFooter'         => ['Template 2: footer on every page (head office, branches, service area)', 'textarea'],
+            'techIncludes'       => ['Template 2: price schedule: what the price includes (one per line)', 'textarea'],
+            'techScope'          => ['Template 2: scope of work: one per line as  activity | responsibility  ({company} = your company)', 'textarea'],
+            'techOurDuties'      => ['Template 2: our responsibilities: one per line as  heading: text', 'textarea'],
+            'techCustomerDuties' => ['Template 2: customer responsibilities: one per line as  heading: text', 'textarea'],
+            'techWarranty'       => ['Template 2: guarantee and warranty (one per line)', 'textarea'],
+            'techWarrantyTerms'  => ['Template 2: warranty terms (one per line)', 'textarea'],
+            'techTerms'          => ['Template 2: terms & conditions: "1. Heading" lines, then "a. point" lines', 'textarea'],
+            'techClosing'        => ['Template 2: closing note', 'textarea'],
+            'optTagline'         => 'Template 3: tagline under the company name',
+            'optAdvisorTitle'    => 'Template 3: title of the sales person ("Your energy advisor")',
+            'optMilestones'      => ['Template 3: payment milestones, one per line as  name | when | amount or %  (the last line takes the balance)', 'textarea'],
+            'optPaymentNote'     => 'Template 3: note under the payment milestones',
+            'optMaintenance'     => 'Template 3: maintenance note under the bill of materials',
+            'optGreenNote'       => 'Template 3: note under environmental benefits (optional)',
         ],
         'Meta (Facebook / Instagram) leads' => [
             'metaEnabled'   => ['Import Facebook / Instagram Lead Ads as leads', 'bool'],
@@ -216,6 +222,63 @@ class Settings extends AdminController
         }
 
         return redirect()->to('admin/settings')->with('message', 'Settings saved.');
+    }
+
+    /**
+     * Sample PDF of a quotation template, filled with dummy data and the company's own
+     * name, logo and texts, so a template can be chosen before using it.
+     */
+    public function quoteSample($tpl)
+    {
+        if (! can('settings.manage') && ! can('quotations.view')) {
+            return $this->requirePermission('settings.manage');
+        }
+        $tpl = isset(\App\Controllers\Admin\Quotations::TEMPLATES[$tpl]) ? $tpl : 'auto';
+        $opts = self::sampleOptions();
+        $d    = $opts[0] + ['options' => $opts];
+        \App\Libraries\Pdf::stream($tpl === 'auto' ? 'pdf/quotation' : 'pdf/quotation_' . $tpl, $d, 'Sample-' . $tpl);
+    }
+
+    /** Two dummy quotations (DCR with subsidy, non-DCR without) in the shape Quotations::dataFor() returns. */
+    public static function sampleOptions(): array
+    {
+        $blank = array_fill_keys(db_connect()->getFieldNames('quotations'), null);
+        $bom   = static fn (bool $dcr) => [
+            ['item' => 'Solar Panels', 'desc' => '600Wp ' . ($dcr ? 'DCR' : 'Non-DCR') . ' bifacial, 12 year product / 30 year performance warranty', 'make' => 'Sample Solar', 'qty' => 5, 'uom' => 'Nos'],
+            ['item' => 'Inverter', 'desc' => '3 kW string inverter, single phase, 10 year warranty', 'make' => 'Sample Power', 'qty' => 1, 'uom' => 'Nos'],
+            ['item' => 'Structure', 'desc' => 'Hot-dip galvanised, mid raise', 'make' => 'Sample Steel', 'qty' => 1, 'uom' => 'Set'],
+            ['item' => 'ACDB', 'desc' => 'Protection', 'make' => '', 'qty' => 1, 'uom' => 'Nos'],
+            ['item' => 'DCDB', 'desc' => 'Protection', 'make' => '', 'qty' => 1, 'uom' => 'Nos'],
+            ['item' => 'DC Cable 4 sq.mm', 'desc' => 'Cable', 'make' => 'Sample Cables', 'qty' => 20, 'uom' => 'M'],
+            ['item' => 'AC Cable 4 sq.mm', 'desc' => 'Cable', 'make' => 'Sample Cables', 'qty' => 25, 'uom' => 'M'],
+            ['item' => 'Earthing Rod', 'desc' => 'Earthing with chemical bag', 'make' => '', 'qty' => 3, 'uom' => 'Nos'],
+            ['item' => 'Lightning Arrester', 'desc' => 'Lightning arrester', 'make' => '', 'qty' => 1, 'uom' => 'Nos'],
+            ['item' => 'MC4 Connectors (Pair)', 'desc' => 'Connectors', 'make' => '', 'qty' => 4, 'uom' => 'Nos'],
+            ['item' => 'PVC Pipes, clamps, elbows', 'desc' => 'Conduit', 'make' => '', 'qty' => 1, 'uom' => 'Set'],
+            ['item' => 'Installation & commissioning', 'desc' => 'Transport, installation, net meter documents', 'make' => '', 'qty' => 1, 'uom' => 'Lot'],
+        ];
+        $out = [];
+        foreach ([[1, true, 220000, 100000], [2, false, 180000, 0]] as [$n, $dcr, $total, $sub]) {
+            $sub0 = round($total / 1.089, 2);
+            $q = array_merge($blank, [
+                'id' => 0, 'quote_no' => 'SAMPLE-000' . $n, 'party_name' => 'Sample Customer', 'party_phone' => '9800000000', 'party_email' => '',
+                'party_address' => '12, Sample Street', 'party_city' => 'Coimbatore', 'party_state' => 'Tamil Nadu', 'customer_type' => 'residential',
+                'quote_date' => date('Y-m-d'), 'valid_until' => date('Y-m-d', strtotime('+30 days')), 'subsidy_type' => $sub > 0 ? 'subsidy' : 'non_subsidy',
+                'capacity_kw' => 3, 'gst_type' => 'intra', 'print_format' => 'itemwise', 'subtotal' => $sub0, 'tax_total' => round($total - $sub0, 2), 'total' => $total,
+                'subsidy_amount' => $sub, 'eb_charges_by' => 'customer', 'eb_charges_amount' => 0, 'units_per_kw_day' => 4, 'tariff' => 6.5,
+                'notes' => (string) setting('Solar.quoteTerms'), 'status' => 'draft', 'share_token' => 'sample',
+            ]);
+            $lines = array_map(static fn ($b) => ['item_id' => null, 'description' => $b['item'] . ' – ' . $b['desc'], 'hsn' => '8541', 'qty' => $b['qty'],
+                'rate' => round($sub0 / 12 / max(1, $b['qty']), 2), 'tax_percent' => 8.9, 'tax_amount' => 0, 'amount' => round($sub0 / 12, 2)], $bom($dcr));
+            $out[] = [
+                'q' => $q, 'lines' => $lines, 'roi' => \App\Libraries\Quote::roi($q), 'type' => 'On-grid', 'kit' => null, 'sample' => true,
+                'qq' => ['bom' => $bom($dcr), 'size' => ['panels' => 5, 'watt' => 600, 'kw' => 3, 'phase' => 1, 'inverter_kw' => 3, 'dcr' => $dcr],
+                    'title' => '3 kW On-Grid ' . ($dcr ? 'DCR' : 'Non-DCR'), 'system_name' => 'On-Grid ' . ($dcr ? 'DCR' : 'Non-DCR'), 'structure_name' => 'RCC roof · mid raise structure',
+                    'subsidy' => ['central' => $sub ? 78000 : 0, 'state' => $sub ? 22000 : 0, 'state_label' => 'Tamil Nadu', 'total' => $sub]],
+            ];
+        }
+
+        return $out;
     }
 
     /** Public: company logo / signature image (logo is shown on the login page). */

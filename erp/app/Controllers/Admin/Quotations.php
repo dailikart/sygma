@@ -290,7 +290,11 @@ class Quotations extends AdminController
         return redirect()->to('admin/invoices/new?quotation=' . $q['id'])->with('message', 'Check the invoice filled from quotation ' . $q['quote_no'] . ' and save it.');
     }
 
-    public const TEMPLATES = ['auto' => 'Standard', 'techno' => 'Techno-commercial proposal'];
+    public const TEMPLATES = [
+        'auto'    => 'Template 1 – Standard quotation (quick quotes print the savings proposal)',
+        'techno'  => 'Template 2 – Techno-commercial proposal (cover page, price schedule, scope, terms)',
+        'options' => 'Template 3 – Modern proposal with options (DCR / non-DCR side by side, savings, milestones, QR)',
+    ];
 
     /**
      * Template chosen in Settings (or passed when printing). Standard: quick quotes
@@ -299,11 +303,36 @@ class Quotations extends AdminController
     public static function pdfView(array $d, ?string $tpl = null): string
     {
         $tpl = isset(self::TEMPLATES[(string) $tpl]) ? $tpl : (string) setting('Solar.quoteTemplate');
-        if ($tpl === 'techno') {
-            return 'pdf/quotation_techno';
+        if ($tpl === 'techno' || $tpl === 'options') {
+            return 'pdf/quotation_' . $tpl;
         }
 
         return empty($d['qq']) ? 'pdf/quotation' : 'pdf/quotation_proposal';
+    }
+
+    /**
+     * Template 3 options: the open quotations made for the same lead / customer on
+     * the same day (e.g. one DCR and one non-DCR), this one included.
+     */
+    public static function optionsFor(array $q): array
+    {
+        $b = db_connect()->table('quotations')->where('quote_date', $q['quote_date'])->whereNotIn('status', ['rejected', 'superseded'])->orderBy('id');
+        if (self::hasVersions()) {
+            $b->where('superseded_by', null);
+        }
+        if ($q['lead_id']) {
+            $b->where('lead_id', $q['lead_id']);
+        } elseif ($q['customer_id']) {
+            $b->where('customer_id', $q['customer_id']);
+        } else {
+            $b->where('id', $q['id']);
+        }
+        $rows = $b->get()->getResultArray();
+        if (! in_array((int) $q['id'], array_map('intval', array_column($rows, 'id')), true)) {
+            $rows = [$q];
+        }
+
+        return array_map(static fn ($r) => self::dataFor($r), $rows);
     }
 
     public static function shareUrl(array $q): string

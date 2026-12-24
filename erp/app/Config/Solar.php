@@ -114,6 +114,14 @@ class Solar extends BaseConfig
     public string $techTerms = "1. Payment terms\na. 50% advance along with the purchase order\nb. 40% before delivery of materials at site, against proof of material readiness\nc. 10% after material delivery at site – or bank loan\n2. Validity\na. 30 days from the date of this offer, as the cost of PV modules keeps changing.\nb. If the price changes, a revised quote will be submitted until the final PO is received.\nc. Any changes proposed by the customer will be assessed and costed separately.\n3. Freight & delivery\na. Freight charges are included.\nb. Within 4 weeks from the date of confirmed order with payment.\n4. Installation & commissioning\na. Within 2 weeks from the date of material delivery at site.\n5. Surplus materials\na. The project is on a turnkey design-and-build model.\nb. Any surplus materials shall be returned to {company} after project completion.\n6. Plant insurance\na. Insurance of the plant after handover is in the customer's scope.\n7. Necessary approvals\na. Necessary approvals to be given to our team during supply, installation and commissioning.\nb. Necessary approvals to be given during our visits for O&M.";
     public string $techClosing = 'We hope this proposal is in line with your requirements. Should you need any further details or clarification, please feel free to contact us.';
 
+    // Template 3: modern proposal with options
+    public string $optTagline = 'PM Surya Ghar empanelled vendor';
+    public string $optAdvisorTitle = 'Energy Advisor';
+    public string $optMilestones = "Booking advance | On booking | 10%\nMaterial dispatch | Before material dispatch | 50%\nFinal payment | On completion | 40%";
+    public string $optPaymentNote = 'Net meter will be processed only after 100% full payment.';
+    public string $optMaintenance = '5 years free maintenance – our engineer visits regularly, starting the month after installation.';
+    public string $optGreenNote = '';
+
     public string $logoPath      = '';
     public string $signaturePath = '';
     public string $sealPath      = '';

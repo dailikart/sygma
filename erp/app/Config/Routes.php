@@ -140,6 +140,7 @@ $routes->group('admin', ['filter' => 'session', 'namespace' => 'App\Controllers\
     $routes->post('meta/(:num)/disconnect', 'MetaConnect::disconnect/$1');
     $routes->post('settings', 'Settings::save');
     $routes->post('settings/test-email', 'Settings::testEmail');
+    $routes->get('settings/quote-sample/(:segment)', 'Settings::quoteSample/$1');
     $routes->get('message-log', 'MessageLog::index');
     $routes->get('user-log', 'UserLog::index');
     $routes->get('maintenance', 'Maintenance::index');

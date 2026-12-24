@@ -15,6 +15,7 @@
         "codeigniter4/queue": "^1.0",
         "codeigniter4/shield": "^1.4",
         "mpdf/mpdf": "^8.3",
+        "mpdf/qrcode": "^1.2",
         "phpoffice/phpspreadsheet": "^5.10"
     },
     "require-dev": {

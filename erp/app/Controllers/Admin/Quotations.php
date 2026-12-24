@@ -293,7 +293,7 @@ class Quotations extends AdminController
     public const TEMPLATES = [
         'auto'    => 'Template 1 – Standard quotation (quick quotes print the savings proposal)',
         'techno'  => 'Template 2 – Techno-commercial proposal (cover page, price schedule, scope, terms)',
-        'options' => 'Template 3 – Modern proposal with options (DCR / non-DCR side by side, savings, milestones, QR)',
+        'options' => 'Template 3 – Modern proposal with options (DCR / non-DCR side by side, savings, milestones)',
     ];
 
     /**

@@ -2,7 +2,7 @@
 /**
  * Template 3: modern proposal. Options table (the open quotations for the same lead
  * on the same day), then for each option: system, bill of materials, savings, price
- * with subsidy, payment milestones, bank, environmental benefits; terms, acceptance, QR.
+ * with subsidy, payment milestones, bank, environmental benefits; terms, acceptance.
  * Texts are edited in Settings → Quotation PDF template (Template 3).
  */
 use App\Libraries\QuickQuote as QQ;
@@ -268,15 +268,3 @@ table { border-collapse: collapse; width: 100%; }
     <td style="width:50%;font-size:8pt" class="muted">______________________________<br>Customer's signature<br><?= esc($q['party_name']) ?></td>
     <td class="r muted" style="font-size:8pt">______________________________<br>For <?= esc($co) ?></td>
 </tr></table>
-<?php $qr = class_exists('Mpdf\\QrCode\\QrCode'); ?>
-<?php if (! empty($q['share_token']) && empty($sample)): $url = \App\Controllers\Admin\Quotations::shareUrl($q); ?>
-<table style="margin-top:8mm"><tr>
-    <?php if ($qr): ?><td style="width:28mm"><barcode code="<?= esc($url) ?>" type="QR" size="0.9" error="M" disableborder="1" /></td><?php endif ?>
-    <td style="vertical-align:middle"><div class="lbl">YOUR PROPOSAL ONLINE</div>Scan to open this quotation on your phone and share it with your family.<br><span class="small"><?= esc($url) ?></span></td>
-</tr></table>
-<?php elseif (! empty($sample)): ?>
-<table style="margin-top:8mm"><tr>
-    <?php if ($qr): ?><td style="width:28mm"><barcode code="<?= esc(site_url()) ?>" type="QR" size="0.9" error="M" disableborder="1" /></td><?php endif ?>
-    <td style="vertical-align:middle"><div class="lbl">YOUR PROPOSAL ONLINE</div>Scan to open this quotation on your phone (the real PDF links to the customer's own quotation).</td>
-</tr></table>
-<?php endif ?>

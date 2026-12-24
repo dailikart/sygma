@@ -2,7 +2,7 @@
             <div class="col-12" id="quotation-pdf-template"><div class="row g-2">
             <?php foreach (['auto' => ['bi-file-earmark-text', 'Classic one-page quotation with lines, GST, savings and net cost. Quick quotes print the full savings proposal.'],
                 'techno' => ['bi-journal-richtext', 'Cover page, price schedule, materials with make and warranty, scope of work, responsibilities, warranty and terms.'],
-                'options' => ['bi-columns-gap', 'Modern proposal: options side by side (e.g. DCR and non-DCR), system, bill of materials with icons, savings, subsidy, payment milestones, QR code.']] as $tk => [$ti, $td]):
+                'options' => ['bi-columns-gap', 'Modern proposal: options side by side (e.g. DCR and non-DCR), system, bill of materials with icons, savings, subsidy, payment milestones.']] as $tk => [$ti, $td]):
                 [$tn, $tl] = array_pad(explode(' – ', \App\Controllers\Admin\Quotations::TEMPLATES[$tk], 2), 2, ''); $on = (string) setting('Solar.quoteTemplate') === $tk || ($tk === 'auto' && ! in_array((string) setting('Solar.quoteTemplate'), ['techno', 'options'], true)); ?>
                 <div class="col-md-4"><div class="border rounded p-2 h-100 <?= $on ? 'border-success border-2' : '' ?>">
                     <div class="fw-semibold"><i class="bi <?= $ti ?>"></i> <?= esc($tn) ?> <?= $on ? '<span class="badge text-bg-success">In use</span>' : '' ?></div>

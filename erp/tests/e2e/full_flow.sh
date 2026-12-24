@@ -691,6 +691,7 @@ has "Template 3: system, materials, savings, price" "$QTT" "Your solar system"
 has "…payment milestones" "$QTT" "Payment milestones"
 has "…net cost after subsidy" "$QTT" "Net cost to you after subsidy"
 has "…acceptance" "$QTT" "Customer's signature"
+hasnt "…no QR / online proposal section" "$QTT" "YOUR PROPOSAL ONLINE"
 ST=$(curl -s -b "$A" "$B/admin/settings")
 has "Settings lists Template 1, 2 and 3" "$ST" "Template 3"
 has "…with View sample buttons" "$ST" "admin/settings/quote-sample/options"

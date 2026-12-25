@@ -38,7 +38,7 @@ class OwnerLeads extends Owner
         if (($q = trim((string) ($g['q'] ?? ''))) !== '') {
             $b->groupStart()->like('name', $q)->orLike('company_name', $q)->orLike('phone', $q)->orLike('email', $q)->orLike('city', $q)->groupEnd();
         }
-        $leads = $b->orderBy('id', 'DESC')->limit(500)->get()->getResultArray(); // newest first
+        $leads = $b->orderBy('created_at', 'DESC')->orderBy('id', 'DESC')->limit(500)->get()->getResultArray(); // last received first
 
         $qs = [];
         if ($leads) {

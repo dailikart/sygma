@@ -252,6 +252,7 @@ eq "follow-up entered late keeps the contact date" "$(q "select concat(date(crea
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID/note" -F kind=call -F contacted_on="$(date -d '+3 days' +%F)" -F text="Future date typed by mistake")
 eq "…a future contact date is saved as today" "$(q "select date(created_at) from saas_lead_notes where lead_id=$LID and text like 'Future date%'")" "$(date +%F)"
 P=$(get "$OJ" "$O/owner/leads"); has "Leads list shows the last contact" "$P" "Future date typed by mistake"; has "…under a Last contact column" "$P" "Last contact"
+has "…with the date added next to S.No" "$P" "<th>S.No</th><th>Added</th>"
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F name="Ravi Kumar" -F demo_at="$(date -d '+1 day' +%F)T11:00")
 eq "demo date → Demo scheduled" "$(q "select concat(stage,'|',demo_at) from saas_leads where id=$LID")" "demo_scheduled|$(date -d '+1 day' +%F) 11:00:00"
 r=$(post "$OJ" "$O/owner/leads/$LID" "$O/owner/leads/$LID" -F stage=demo_given)
@@ -297,7 +298,8 @@ WOUT=$(cd .. && php -r '$_SERVER["REQUEST_METHOD"]="POST"; $_SERVER["REMOTE_ADDR
 has "website demo form answers ok" "$WOUT" '"ok":true'
 eq "website demo request is a lead (source website)" "$(q "select concat(name,'|',company_name,'|',source,'|',stage) from saas_leads where phone='9000012345'")" "Web Visitor|Web Solar|website|new"
 P=$(get "$OJ" "$O/owner/leads"); has "Leads list shows the website lead" "$P" "Web Visitor"; has "…and the follow-up due counter" "$P" "Follow-up due"
-has "Leads list has S.No and Received columns" "$P" "<th>S.No</th>"; has "…and the received time" "$P" "Today, "
+eq "…last received lead first" "$(grep -o 'owner/leads/[0-9]*" class="fw-semibold">[^<]*' <<<"$P" | head -1 | sed 's/.*>//')" "Web Visitor"
+has "Leads list has S.No and Added columns" "$P" "<th>S.No</th><th>Added</th>"; has "…and the date added" "$P" "Today</span>"
 has "Today counter next to the stage filters" "$P" "Today <span class=\"badge text-bg-light\">$(q "select count(*) from saas_leads where created_at >= curdate()")</span>"
 MN=$(q "select name from saas_leads where external_ref='meta:777001'")
 B1=${P%%Web Visitor*}; B2=${P%%"$MN"*}

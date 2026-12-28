@@ -492,6 +492,10 @@ MP=$(q "select media_path from t_suna_wa_messages where wa_message_id='wamid.IN3
 eq "photo of the bill downloaded into company A's own folder" "$([ -f "writable/uploads/tenants/suna/$MP" ] && echo yes)" "yes"
 has "…and thanked automatically" "$(q "select body from t_suna_wa_messages where direction='out' order by id desc limit 1")" "we received it"
 wa <<'J'
+{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"contacts":[{"profile":{"name":"Ravi Shankar"},"wa_id":"919876500001"}],"messages":[{"from":"919876500001","id":"wamid.IN3b","timestamp":"3","type":"text","text":{"body":"Hi!"}}]}}]}]}
+J
+has "returning customer says Hi → the welcome menu again" "$(q "select body from t_suna_wa_messages where direction='out' order by id desc limit 1")" "1. Get a free quote"
+wa <<'J'
 {"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"messages":[{"from":"919876500001","id":"wamid.IN1","timestamp":"1","type":"text","text":{"body":"Hi, I need rooftop solar"}}]}}]}]}
 J
 eq "the same message twice is stored once" "$(q "select count(*) from t_suna_wa_messages where wa_message_id='wamid.IN1'")" "1"

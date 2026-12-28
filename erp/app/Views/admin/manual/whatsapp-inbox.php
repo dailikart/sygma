@@ -12,7 +12,7 @@
 <h4>Auto-replies</h4>
 <p><span class="path">Administration → Settings → WhatsApp auto-replies</span>:</p>
 <ul>
-    <li><strong>Welcome message</strong> for every new chat (first message, or the first after 24 hours), followed by your <strong>menu</strong>. Write one option per line as <code>number | title | reply</code>, e.g. <code>1 | Get a free quote | Please send a photo of your latest EB bill…</code>.</li>
+    <li><strong>Welcome message</strong> for every new chat (first message, or the first after 24 hours) and whenever the customer writes <em>Hi</em>, <em>Hello</em> or <em>menu</em>, followed by your <strong>menu</strong>. Write one option per line as <code>number | title | reply</code>, e.g. <code>1 | Get a free quote | Please send a photo of your latest EB bill…</code>.</li>
     <li>When the customer replies with a number, Sygma sends that option's reply and notes the choice on the lead.</li>
     <li>When they then send a photo or document (e.g. the EB bill), the <strong>thanks</strong> message goes and the file is saved with the chat.</li>
     <li>Outside the <strong>office hours</strong> (e.g. <code>09:00-19:00</code>) the <strong>away message</strong> goes once a day instead.</li>

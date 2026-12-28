@@ -36,7 +36,7 @@
     <?php if ($hasToken): ?><p class="text-muted mb-2">Your own Page is connected with the Page access token on the left; its leads come to your Leads.</p><?php endif ?>
     <?php foreach ($pages as $pg): ?>
     <div class="d-flex align-items-center gap-2 border-bottom py-1"><div class="flex-grow-1"><b><?= esc((string) $pg['page_name']) ?></b> <span class="text-muted"><?= esc($pg['page_id']) ?></span>
-        <div class="text-muted">→ <?= $pg['company_id'] ? esc((string) $pg['company']) : 'Your Leads' ?> · <?= (int) $pg['leads'] ?> leads<?= $pg['last_lead_at'] ? ', last ' . date('d M H:i', strtotime($pg['last_lead_at'])) : '' ?></div>
+        <div class="text-muted">→ <?= $pg['company_id'] ? esc((string) $pg['company']) : 'Your Leads' ?> · <?= (int) $pg['leads'] ?> leads<?= $pg['last_lead_at'] ? ', last ' . date('d M H:i', strtotime($pg['last_lead_at'])) : '' ?> · <?= ! empty($pg['ig_id']) ? '<i class="bi bi-instagram"></i> ' . esc('@' . ($pg['ig_username'] ?: $pg['ig_id'])) : 'no Instagram linked' ?></div>
         <?php if ($pg['last_error']): ?><div class="text-danger"><?= esc($pg['last_error']) ?></div><?php endif ?>
         <?php if (! empty($pg['is_demo'])): ?><div class="text-danger"><i class="bi bi-exclamation-triangle"></i> <?= esc((string) $pg['company']) ?> is a demo company: its data is reset every night, so these leads would be lost. Disconnect, then subscribe the Page again for your own Leads (step 6 below) or connect it from the right company.</div><?php endif ?></div>
         <form method="post" action="<?= site_url('owner/meta/' . $pg['id'] . '/disconnect') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-link text-danger p-0" data-confirm="Disconnect <?= esc((string) $pg['page_name']) ?>?">Disconnect</button></form></div>

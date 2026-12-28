@@ -374,8 +374,8 @@ class OwnerLeads extends Owner
             // Messenger (object "page", entry id = Page) / Instagram (object "instagram", entry id = IG account)
             if (! empty($entry['messaging'])) {
                 $ig   = ($data['object'] ?? '') === 'instagram';
-                $page = $ig ? MetaConnect::byIg((string) ($entry['id'] ?? '')) : MetaConnect::byPage((string) ($entry['id'] ?? ''));
-                $notes[] = ($ig ? 'Instagram' : 'Messenger') . ' message → ' . ($page && $page['company_id'] && Saas::find((int) $page['company_id']) ? (string) Saas::find((int) $page['company_id'])['name'] : 'ignored (page ' . ($entry['id'] ?? '?') . ' is not connected to a company)');
+                $page = $ig ? MetaConnect::byIgOrRefresh((string) ($entry['id'] ?? '')) : MetaConnect::byPage((string) ($entry['id'] ?? ''));
+                $notes[] = ($ig ? 'Instagram' : 'Messenger') . ' message → ' . ($page && $page['company_id'] && Saas::find((int) $page['company_id']) ? (string) Saas::find((int) $page['company_id'])['name'] : ($ig ? 'ignored (Instagram account ' . ($entry['id'] ?? '?') . ' is not linked to any connected Page: in Meta Business Suite link the Instagram account to the Page, then Connect Facebook again)' : 'ignored (page ' . ($entry['id'] ?? '?') . ' is not connected to a company)'));
                 if ($page && $page['company_id'] && ($company = Saas::find((int) $page['company_id']))) {
                     $tok = MetaConnect::token($page);
                     foreach ((array) $entry['messaging'] as $ev) {

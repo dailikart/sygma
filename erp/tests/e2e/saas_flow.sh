@@ -533,9 +533,11 @@ wa <<'J'
 {"object":"page","entry":[{"id":"555001","time":2,"messaging":[{"sender":{"id":"555001"},"recipient":{"id":"9001001"},"timestamp":2,"message":{"mid":"m_ECHO1","is_echo":true,"text":"echo of our reply"}}]}]}
 J
 eq "…our own replies coming back (echo) are not stored as customer messages" "$(q "select count(*) from t_suna_wa_messages where wa_message_id='m_ECHO1'")" "0"
+q "update saas_meta_pages set ig_id=null, ig_username=null where page_id='555001'" >/dev/null
 wa <<'J'
 {"object":"instagram","entry":[{"id":"17841400001","time":3,"messaging":[{"sender":{"id":"7001001"},"recipient":{"id":"17841400001"},"timestamp":3,"message":{"mid":"ig_IN1","text":"Interested in solar for my house"}}]}]}
 J
+eq "Instagram linked later: the link is looked up again when its first DM comes" "$(q "select ig_id from saas_meta_pages where page_id='555001'")" "17841400001"
 eq "Instagram DM → lead in company A (found through the linked Instagram account)" "$(q "select concat(name,'|',source) from t_suna_leads where external_ref='DM-instagram-7001001'")" "Insta Priya|Instagram"
 eq "…not in company B" "$(q "select count(*) from t_quotes_wa_contacts where wa_id in ('7001001','9001001')")" "0"
 P=$(get "$W/fa" "$SA/admin/whatsapp?ch=instagram"); has "inbox Instagram tab shows the Instagram chat" "$P" "Insta Priya"; hasnt "…and not the Messenger one" "$P" "Kavin R"

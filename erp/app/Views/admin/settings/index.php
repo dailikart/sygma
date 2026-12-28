@@ -83,7 +83,7 @@ $used = array_unique(array_map($tabOf, array_keys($fields)));
     <?php if (! empty($g['meta_error'])): ?><div class="alert alert-danger py-2 small"><?= esc($g['meta_error']) ?></div><?php endif ?>
     <?php foreach ($fbPages as $pg): ?>
         <div class="d-flex flex-wrap align-items-center gap-2 border rounded p-2 mb-2 small"><i class="bi bi-check-circle-fill text-success"></i><b><?= esc((string) $pg['page_name']) ?></b>
-            <span class="text-muted">connected <?= date('d M Y', strtotime($pg['connected_at'])) ?> · <?= (int) $pg['leads'] ?> leads<?= $pg['last_lead_at'] ? ', last ' . date('d M H:i', strtotime($pg['last_lead_at'])) : '' ?></span>
+            <span class="text-muted">connected <?= date('d M Y', strtotime($pg['connected_at'])) ?> · <?= (int) $pg['leads'] ?> leads<?= $pg['last_lead_at'] ? ', last ' . date('d M H:i', strtotime($pg['last_lead_at'])) : '' ?> · <?= ! empty($pg['ig_id']) ? '<i class="bi bi-instagram"></i> ' . esc('@' . ($pg['ig_username'] ?: $pg['ig_id'])) : 'no Instagram linked to this Page' ?></span>
             <button type="submit" form="fbDisc<?= (int) $pg['id'] ?>" class="btn btn-sm btn-outline-danger ms-auto" onclick="return confirm('Disconnect this Page? New leads will stop coming into Sygma.')">Disconnect</button></div>
         <?php if ($pg['last_error']): ?><div class="small text-danger mb-2"><?= esc($pg['last_error']) ?></div><?php endif ?>
     <?php endforeach ?>

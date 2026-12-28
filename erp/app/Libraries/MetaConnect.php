@@ -147,10 +147,10 @@ class MetaConnect
         if (empty($r['success'])) {
             throw new RuntimeException('Could not connect "' . $page['name'] . '": ' . self::err($r));
         }
-        $ig = self::call('GET', (string) $page['id'], ['fields' => 'instagram_business_account{id,username}', 'access_token' => $page['access_token']]);
+        $ig = self::igOf((string) $page['id'], (string) $page['access_token']);
         $row = ['page_name' => mb_substr((string) $page['name'], 0, 150), 'company_id' => $companyId, 'token' => self::enc((string) $page['access_token']),
             'connected_by' => mb_substr($who, 0, 150), 'connected_at' => date('Y-m-d H:i:s'), 'last_error' => null, 'messaging' => $messaging ? 1 : 0,
-            'ig_id' => $ig['instagram_business_account']['id'] ?? null, 'ig_username' => isset($ig['instagram_business_account']['username']) ? mb_substr((string) $ig['instagram_business_account']['username'], 0, 100) : null];
+            'ig_id' => $ig['id'] ?? null, 'ig_username' => isset($ig['username']) ? mb_substr((string) $ig['username'], 0, 100) : null];
         $db = Saas::db();
         $have ? $db->table(self::T_PAGES)->where('id', $have['id'])->update($row) : $db->table(self::T_PAGES)->insert($row + ['page_id' => (string) $page['id']]);
         Saas::log('meta_connected', $companyId, $page['name'] . ' (' . $page['id'] . ') by ' . $who, 0);
@@ -209,6 +209,45 @@ class MetaConnect
     public static function byIg(string $igId): ?array
     {
         return $igId === '' ? null : (Saas::db()->table(self::T_PAGES)->where('ig_id', $igId)->get()->getRowArray() ?: null);
+    }
+
+    /** The Instagram professional account linked to a Page (business link or Page-backed link), or null. */
+    public static function igOf(string $pageId, string $token): ?array
+    {
+        $r = self::call('GET', $pageId, ['fields' => 'instagram_business_account{id,username},connected_instagram_account{id,username}', 'access_token' => $token]);
+        $ig = $r['instagram_business_account'] ?? $r['connected_instagram_account'] ?? null;
+
+        return is_array($ig) && ! empty($ig['id']) ? $ig : null;
+    }
+
+    /**
+     * byIg, and if no Page has that Instagram account yet (it was linked after the Page was connected),
+     * asks Meta again for each connected Page and stores the link. At most once per 10 minutes per account.
+     */
+    public static function byIgOrRefresh(string $igId): ?array
+    {
+        if ($igId === '' || ($row = self::byIg($igId))) {
+            return $row ?? null;
+        }
+        $miss = 'meta_igmiss_' . preg_replace('/\D/', '', $igId);
+        if (cache($miss)) {
+            return null;
+        }
+        $db = Saas::db();
+        foreach ($db->table(self::T_PAGES)->get()->getResultArray() as $pg) {
+            if (($tok = self::token($pg)) === '' || ! ($ig = self::igOf((string) $pg['page_id'], $tok))) {
+                continue;
+            }
+            if ((string) $ig['id'] !== (string) $pg['ig_id']) {
+                $db->table(self::T_PAGES)->where('id', $pg['id'])->update(['ig_id' => (string) $ig['id'], 'ig_username' => isset($ig['username']) ? mb_substr((string) $ig['username'], 0, 100) : null]);
+            }
+        }
+        if ($row = self::byIg($igId)) {
+            return $row;
+        }
+        cache()->save($miss, 1, 600);
+
+        return null;
     }
 
     /** Reply to a Messenger / Instagram chat (allowed within 24 hours of the customer's last message). */

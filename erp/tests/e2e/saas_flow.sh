@@ -540,6 +540,8 @@ J
 eq "Instagram linked later: the link is looked up again when its first DM comes" "$(q "select ig_id from saas_meta_pages where page_id='555001'")" "17841400001"
 eq "Instagram DM → lead in company A (found through the linked Instagram account)" "$(q "select concat(name,'|',source) from t_suna_leads where external_ref='DM-instagram-7001001'")" "Insta Priya|Instagram"
 eq "…not in company B" "$(q "select count(*) from t_quotes_wa_contacts where wa_id in ('7001001','9001001')")" "0"
+for n in 1 2; do printf '{"object":"instagram","entry":[{"id":"17841400001","time":4,"messaging":[{"sender":{"id":"7001001"},"recipient":{"id":"17841400001"},"timestamp":4,"message":{"mid":"aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlEOjE3ODQxNDAwMDAxOjM0MDI4MjM2Njg0MTcxMDMwMDk0OTEyODEzMTkwNDQ2NjQ3NTIzNDozMjQ5NTk3NDQ4NzQ2MTU1MjcyMjE5NDk3MjI0NTI0NTA1MDA4LONG%s","text":"long id message %s"}}]}]}' "$n" "$n" | wa; done
+eq "Instagram's long message ids (same long start) are both kept" "$(q "select count(*) from t_suna_wa_messages where body like 'long id message %'")" "2"
 P=$(get "$W/fa" "$SA/admin/whatsapp?ch=instagram"); has "inbox Instagram tab shows the Instagram chat" "$P" "Insta Priya"; hasnt "…and not the Messenger one" "$P" "Kavin R"
 T=$(tok "$W/fa" "$SA/admin/whatsapp?c=$MC"); c "$W/fa" -o /dev/null --data-urlencode "csrf_test_name=$T" --data-urlencode "text=Hi Kavin, 3 kW is about 1.9 lakh." "$SA/admin/whatsapp/$MC/send"
 eq "staff reply goes out through the Page" "$(q "select concat(status,'|',user_id is not null,'|',wa_message_id like 'm_OUT%') from t_suna_wa_messages where body like 'Hi Kavin, 3 kW%'")" "sent|1|1"

@@ -28,7 +28,7 @@ class WaInbox
             if (! empty($s['errors'][0])) {
                 $up['error'] = mb_substr((string) ($s['errors'][0]['title'] ?? $s['errors'][0]['message'] ?? 'failed'), 0, 255);
             }
-            db_connect()->table('wa_messages')->where('wa_message_id', (string) ($s['id'] ?? ''))->update($up);
+            db_connect()->table('wa_messages')->where('wa_message_id', self::msgKey((string) ($s['id'] ?? '')))->update($up);
         }
         Saas::db()->table(WaCloud::T_NUMBERS)->where('id', $number['id'])->update(['last_in_at' => date('Y-m-d H:i:s')]);
     }
@@ -37,7 +37,7 @@ class WaInbox
     {
         $db   = db_connect();
         $wamid = (string) ($m['id'] ?? '');
-        if ($wamid === '' || $db->table('wa_messages')->where('wa_message_id', $wamid)->countAllResults()) {
+        if ($wamid === '' || $db->table('wa_messages')->where('wa_message_id', self::msgKey($wamid))->countAllResults()) {
             return; // Meta may send the same message twice
         }
         $waId = preg_replace('/\D/', '', (string) ($m['from'] ?? ''));
@@ -73,7 +73,7 @@ class WaInbox
             }
         }
         $db->table('wa_messages')->insert(['contact_id' => $contact['id'], 'direction' => 'in', 'type' => $type, 'body' => $text, 'media_path' => $path,
-            'media_mime' => $mime ?: null, 'wa_message_id' => $wamid, 'status' => 'received', 'created_at' => $now]);
+            'media_mime' => $mime ?: null, 'wa_message_id' => self::msgKey($wamid), 'status' => 'received', 'created_at' => $now]);
         $db->table('wa_contacts')->where('id', $contact['id'])->set('unread', 'unread + 1', false)->set([
             'last_in_at' => $now, 'last_message_at' => $now, 'last_text' => mb_substr($text !== '' ? $text : '[' . $type . ']', 0, 255),
             'name' => $name ?: $contact['name'], 'ad_headline' => $ad ?: $contact['ad_headline'],
@@ -200,10 +200,19 @@ class WaInbox
     }
 
     /** Stores a message we sent to a known contact (any channel). */
+    /**
+     * Message id as stored (column holds 120 characters). Instagram / Messenger ids can be longer and
+     * share a long common start, so a long id is stored as a hash instead of being cut.
+     */
+    public static function msgKey(string $id): ?string
+    {
+        return $id === '' ? null : (strlen($id) <= 120 ? $id : 'h:' . sha1($id));
+    }
+
     public static function recordOutTo(int $contactId, string $type, string $body, ?string $msgId, ?int $userId, string $status = 'sent', ?string $error = null): void
     {
         $db = db_connect();
-        $db->table('wa_messages')->insert(['contact_id' => $contactId, 'direction' => 'out', 'type' => $type, 'body' => $body, 'wa_message_id' => $msgId ?: null,
+        $db->table('wa_messages')->insert(['contact_id' => $contactId, 'direction' => 'out', 'type' => $type, 'body' => $body, 'wa_message_id' => self::msgKey((string) $msgId),
             'status' => $status, 'error' => $error ? mb_substr($error, 0, 255) : null, 'user_id' => $userId, 'created_at' => date('Y-m-d H:i:s')]);
         $db->table('wa_contacts')->where('id', $contactId)->update(['last_message_at' => date('Y-m-d H:i:s'), 'last_text' => mb_substr('↩ ' . $body, 0, 255)]);
     }

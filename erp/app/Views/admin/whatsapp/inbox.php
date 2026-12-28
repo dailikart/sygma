@@ -5,7 +5,8 @@
       $who = static fn (array $c): string => $c['lead_name'] ?: ($c['name'] ?: (($c['channel'] ?? 'whatsapp') === 'whatsapp' ? '+' . $c['wa_id'] : ucfirst($c['channel']) . ' user')); ?>
 <style>
 .wa-list { max-height: 72vh; overflow-y: auto; } .wa-thread { height: 60vh; overflow-y: auto; background: #efeae2; }
-.wa-b { max-width: 78%; padding: 8px 11px; border-radius: 10px; margin: 4px 0; white-space: pre-wrap; word-wrap: break-word; font-size: .92rem; }
+.wa-text { white-space: pre-wrap; }
+.wa-b { max-width: 78%; padding: 8px 11px; border-radius: 10px; margin: 4px 0; word-wrap: break-word; font-size: .92rem; }
 .wa-in { background: #fff; align-self: flex-start; } .wa-out { background: #d9fdd3; align-self: flex-end; } .wa-bot { background: #e7f0ff; align-self: flex-end; }
 .wa-meta { font-size: .72rem; color: #667781; }
 </style>
@@ -48,7 +49,7 @@
             <div class="wa-b <?= $cls ?>">
                 <?php if ($m['media_path']): ?><?php if (str_starts_with((string) $m['media_mime'], 'image/')): ?><a href="<?= site_url('admin/whatsapp/media/' . $m['id']) ?>" target="_blank"><img src="<?= site_url('admin/whatsapp/media/' . $m['id']) ?>" alt="photo" style="max-width:240px;max-height:240px" class="rounded d-block mb-1"></a>
                     <?php else: ?><a href="<?= site_url('admin/whatsapp/media/' . $m['id']) ?>" target="_blank"><i class="bi bi-paperclip"></i> <?= esc($m['type']) ?> file</a><br><?php endif ?><?php endif ?>
-                <?= esc((string) $m['body']) ?>
+<?php if ((string) $m['body'] !== ''): ?><div class="wa-text"><?= esc(trim((string) $m['body'])) ?></div><?php endif ?>
                 <div class="wa-meta text-end"><?= $m['direction'] === 'out' ? ($m['user_id'] ? esc((string) $m['username']) : 'auto-reply') . ' · ' : '' ?><?= date('d M H:i', strtotime($m['created_at'])) ?>
                     <?php if ($m['direction'] === 'out'): ?> · <?= esc((string) $m['status']) ?><?= $m['error'] ? ' – ' . esc($m['error']) : '' ?><?php endif ?></div>
             </div>

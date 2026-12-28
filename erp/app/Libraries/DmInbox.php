@@ -24,7 +24,7 @@ class DmInbox
             return; // our own replies come back as "echo"; reactions, reads etc. have no message
         }
         $db = db_connect();
-        if ($db->table('wa_messages')->where('wa_message_id', $mid)->countAllResults()) {
+        if ($db->table('wa_messages')->where('wa_message_id', WaInbox::msgKey($mid))->countAllResults()) {
             return;
         }
         $now  = date('Y-m-d H:i:s');
@@ -65,7 +65,7 @@ class DmInbox
             }
         }
         $db->table('wa_messages')->insert(['contact_id' => $contact['id'], 'direction' => 'in', 'type' => $type, 'body' => $text, 'media_path' => $path,
-            'media_mime' => $path ? $mime : null, 'wa_message_id' => mb_substr($mid, 0, 120), 'status' => 'received', 'created_at' => $now]);
+            'media_mime' => $path ? $mime : null, 'wa_message_id' => WaInbox::msgKey($mid), 'status' => 'received', 'created_at' => $now]);
         $db->table('wa_contacts')->where('id', $contact['id'])->set('unread', 'unread + 1', false)->set([
             'last_in_at' => $now, 'last_message_at' => $now, 'last_text' => mb_substr($text !== '' ? $text : '[' . $type . ']', 0, 255),
             'ad_headline' => $ad !== '' ? mb_substr($ad, 0, 255) : $contact['ad_headline'],

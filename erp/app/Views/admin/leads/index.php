@@ -28,12 +28,13 @@
 <?php endif ?>
 <div class="card"><div class="table-responsive">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><?php if ($bulk): ?><th><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('.lead-tick').forEach(c => c.checked = this.checked)" title="Tick all"></th><?php endif ?><th class="text-muted">S.No</th><th>Name</th><th>Phone</th><th>City</th><th>Type</th><th>kW</th><th>Source</th><th>Status</th><th>Next follow-up</th><th>Assigned</th><th>Added by</th></tr></thead>
+    <thead><tr><?php if ($bulk): ?><th><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('.lead-tick').forEach(c => c.checked = this.checked)" title="Tick all"></th><?php endif ?><th class="text-muted">S.No</th><th>Added</th><th>Name</th><th>Phone</th><th>City</th><th>Type</th><th>kW</th><th>Source</th><th>Status</th><th>Next follow-up</th><th>Assigned</th><th>Added by</th></tr></thead>
     <tbody>
     <?php foreach ($rows as $sn => $r): $overdue = $r['next_followup_date'] && $r['next_followup_date'] <= date('Y-m-d'); ?>
         <tr>
             <?php if ($bulk): ?><td><input type="checkbox" class="form-check-input lead-tick" name="ids[]" value="<?= $r['id'] ?>" form="bulk-assign"></td><?php endif ?>
             <td class="text-muted small"><?= $sn + 1 ?></td>
+            <td class="small text-nowrap"><?php if (! empty($r['created_at'])): $ct = strtotime($r['created_at']); $cd = date('Y-m-d', $ct); ?><?= $cd === date('Y-m-d') ? '<span class="text-success fw-semibold">Today</span>' : ($cd === date('Y-m-d', strtotime('-1 day')) ? 'Yesterday' : date('d M Y', $ct)) ?><div class="text-muted"><?= date('h:i A', $ct) ?></div><?php endif ?></td>
             <td><a href="<?= site_url('admin/leads/' . $r['id']) ?>"><?= esc($r['name']) ?></a></td>
             <td><a href="tel:<?= esc($r['phone']) ?>"><?= esc($r['phone']) ?></a></td>
             <td><?= esc($r['city'] ?? '') ?></td>
@@ -46,7 +47,7 @@
             <td class="small text-muted"><?= user_name($r['created_by']) ?></td>
         </tr>
     <?php endforeach ?>
-    <?php if (! $rows): ?><tr><td colspan="12" class="text-center text-muted py-4">No leads found.</td></tr><?php endif ?>
+    <?php if (! $rows): ?><tr><td colspan="13" class="text-center text-muted py-4">No leads found.</td></tr><?php endif ?>
     </tbody>
 </table>
 </div></div>

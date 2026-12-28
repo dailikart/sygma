@@ -68,7 +68,7 @@ class LeadInbox
     public static function notify(): void
     {
         foreach (self::$batch as $source => $names) {
-            Notifier::role('marketing', count($names) === 1 ? 'New ' . $source . ' lead: ' . $names[0] : count($names) . ' new ' . $source . ' leads',
+            Notifier::role(['marketing', 'admin', 'superadmin'], count($names) === 1 ? 'New ' . $source . ' lead: ' . $names[0] : count($names) . ' new ' . $source . ' leads',
                 implode("\n", array_slice($names, 0, 5)), 'admin/leads?source=' . rawurlencode($source));
         }
         self::$batch = [];

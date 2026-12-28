@@ -5,7 +5,8 @@
       $who = static fn (array $c): string => $c['lead_name'] ?: ($c['name'] ?: (($c['channel'] ?? 'whatsapp') === 'whatsapp' ? '+' . $c['wa_id'] : ucfirst($c['channel']) . ' user')); ?>
 <style>
 .wa-list { max-height: 72vh; overflow-y: auto; } .wa-thread { height: 60vh; overflow-y: auto; background: #efeae2; }
-.wa-b { max-width: 78%; padding: 8px 11px; border-radius: 10px; margin: 4px 0; white-space: pre-wrap; word-wrap: break-word; font-size: .92rem; }
+.wa-text { white-space: pre-wrap; }
+.wa-b { max-width: 78%; padding: 8px 11px; border-radius: 10px; margin: 4px 0; word-wrap: break-word; font-size: .92rem; }
 .wa-in { background: #fff; align-self: flex-start; } .wa-out { background: #d9fdd3; align-self: flex-end; } .wa-bot { background: #e7f0ff; align-self: flex-end; }
 .wa-meta { font-size: .72rem; color: #667781; }
 </style>
@@ -48,7 +49,7 @@
             <div class="wa-b <?= $cls ?>">
                 <?php if ($m['media_path']): ?><?php if (str_starts_with((string) $m['media_mime'], 'image/')): ?><a href="<?= site_url('admin/whatsapp/media/' . $m['id']) ?>" target="_blank"><img src="<?= site_url('admin/whatsapp/media/' . $m['id']) ?>" alt="photo" style="max-width:240px;max-height:240px" class="rounded d-block mb-1"></a>
                     <?php else: ?><a href="<?= site_url('admin/whatsapp/media/' . $m['id']) ?>" target="_blank"><i class="bi bi-paperclip"></i> <?= esc($m['type']) ?> file</a><br><?php endif ?><?php endif ?>
-                <?= esc((string) $m['body']) ?>
+<?php if ((string) $m['body'] !== ''): ?><div class="wa-text"><?= esc(trim((string) $m['body'])) ?></div><?php endif ?>
                 <div class="wa-meta text-end"><?= $m['direction'] === 'out' ? ($m['user_id'] ? esc((string) $m['username']) : 'auto-reply') . ' · ' : '' ?><?= date('d M H:i', strtotime($m['created_at'])) ?>
                     <?php if ($m['direction'] === 'out'): ?> · <?= esc((string) $m['status']) ?><?= $m['error'] ? ' – ' . esc($m['error']) : '' ?><?php endif ?></div>
             </div>
@@ -59,7 +60,7 @@
             <?php if ($open): ?>
             <form method="post" action="<?= site_url('admin/whatsapp/' . $sel['id'] . '/send') ?>" class="d-flex gap-2" id="waReply"><?= csrf_field() ?>
                 <textarea name="text" class="form-control" rows="2" placeholder="Type a reply…" required></textarea><button class="btn btn-success" title="Send (10 seconds to undo)"><i class="bi bi-send"></i></button></form>
-                <div id="waUndo" class="alert alert-warning py-1 px-2 mt-2 mb-0 small d-none align-items-center gap-2"><span>Sending in <b id="waUndoSec">10</b> s…</span><button type="button" class="btn btn-sm btn-dark ms-auto" id="waUndoBtn"><i class="bi bi-arrow-counterclockwise"></i> Undo</button></div>
+                <div id="waUndo" class="d-none"></div>
                 <div class="form-text">Free replies are allowed for 24 hours after the customer's last message (until <?= date('d M H:i', strtotime($sel['last_in_at']) + 86400) ?>).</div>
                 <div class="form-text"><i class="bi bi-info-circle"></i> A sent message cannot be deleted or edited: WhatsApp, Messenger and Instagram do not allow it for businesses. Each reply waits 10 seconds with an <b>Undo</b> button, so check it before it goes. If a wrong message went out, send a correction.</div>
             <?php elseif ($sel['channel'] !== 'whatsapp'): ?>
@@ -82,14 +83,21 @@
 (() => { const t = document.getElementById('waThread'); if (t) t.scrollTop = t.scrollHeight;
   let last = <?= (int) $last ?>, pending = null;
   // Undo send: WhatsApp / Messenger / Instagram cannot delete or edit a sent message, so the reply waits 10 seconds first
-  const f = document.getElementById('waReply'), bar = document.getElementById('waUndo');
-  if (f && bar) {
-    const ta = f.querySelector('textarea'), btn = f.querySelector('button'), sec = document.getElementById('waUndoSec');
-    const stop = () => { clearInterval(pending); pending = null; ta.readOnly = false; btn.disabled = false; bar.classList.remove('d-flex'); bar.classList.add('d-none'); };
-    f.addEventListener('submit', e => { e.preventDefault(); if (pending || ! ta.value.trim()) return;
-      let n = 10; sec.textContent = n; ta.readOnly = true; btn.disabled = true; bar.classList.remove('d-none'); bar.classList.add('d-flex');
-      pending = setInterval(() => { n--; sec.textContent = n; if (n <= 0) { clearInterval(pending); pending = 'sending'; HTMLFormElement.prototype.submit.call(f); } }, 1000); });
-    document.getElementById('waUndoBtn').addEventListener('click', () => { if (pending === 'sending') return; stop(); ta.focus(); });
+  const f = document.getElementById('waReply'), th = document.getElementById('waThread');
+  if (f && th) {
+    const ta = f.querySelector('textarea'), btn = f.querySelector('button');
+    f.addEventListener('submit', e => { e.preventDefault(); const text = ta.value.trim(); if (pending || ! text) return;
+      // the message shows in the chat at once, with Undo for 10 seconds; only then it goes to Meta
+      const b = document.createElement('div'); b.className = 'wa-b wa-out'; b.id = 'waPending';
+      const t = document.createElement('div'); t.className = 'wa-text'; t.textContent = text;
+      const m = document.createElement('div'); m.className = 'wa-meta text-end d-flex align-items-center justify-content-end gap-2';
+      m.innerHTML = '<span>sending in <b>10</b> s</span><button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" id="waUndoBtn" title="Undo send"><i class="bi bi-arrow-counterclockwise"></i> Undo</button>';
+      b.append(t, m); th.append(b); th.scrollTop = th.scrollHeight;
+      ta.value = ''; ta.readOnly = true; btn.disabled = true;
+      let n = 10; const sec = m.querySelector('b');
+      pending = setInterval(() => { n--; sec.textContent = n; if (n <= 0) { clearInterval(pending); pending = 'sending'; m.innerHTML = '<span>sending…</span>'; ta.value = text; HTMLFormElement.prototype.submit.call(f); } }, 1000);
+      m.querySelector('#waUndoBtn').addEventListener('click', () => { if (pending === 'sending') return; clearInterval(pending); pending = null; b.remove(); ta.readOnly = false; btn.disabled = false; ta.value = text; ta.focus(); });
+    });
     window.addEventListener('beforeunload', e => { if (pending && pending !== 'sending') { e.preventDefault(); e.returnValue = ''; } });
   }
   setInterval(async () => { if (pending) return; if (document.activeElement && document.activeElement.name === 'text' && document.activeElement.value) return;

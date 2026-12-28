@@ -383,6 +383,7 @@ class OwnerLeads extends Owner
                             Saas::within($company, static fn () => \App\Libraries\DmInbox::handle((array) $ev, $ig ? 'instagram' : 'messenger', (string) $page['page_id'], $tok));
                         } catch (\Throwable $e) {
                             log_message('error', 'Meta message for ' . $company['code'] . ': ' . $e->getMessage());
+                            $notes[] = '… error while handling it: ' . mb_substr($e->getMessage(), 0, 200);
                         }
                     }
                 }

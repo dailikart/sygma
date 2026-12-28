@@ -12,7 +12,7 @@
 <h4>Auto-replies</h4>
 <p><span class="path">Administration → Settings → WhatsApp auto-replies</span>:</p>
 <ul>
-    <li><strong>Welcome message</strong> for every new chat (first message, or the first after 24 hours), followed by your <strong>menu</strong>. Write one option per line as <code>number | title | reply</code>, e.g. <code>1 | Get a free quote | Please send a photo of your latest EB bill…</code>.</li>
+    <li><strong>Welcome message</strong> for every new chat (first message, or the first after 24 hours) and whenever the customer writes <em>Hi</em>, <em>Hello</em> or <em>menu</em>, followed by your <strong>menu</strong>. Write one option per line as <code>number | title | reply</code>, e.g. <code>1 | Get a free quote | Please send a photo of your latest EB bill…</code>.</li>
     <li>When the customer replies with a number, Sygma sends that option's reply and notes the choice on the lead.</li>
     <li>When they then send a photo or document (e.g. the EB bill), the <strong>thanks</strong> message goes and the file is saved with the chat.</li>
     <li>Outside the <strong>office hours</strong> (e.g. <code>09:00-19:00</code>) the <strong>away message</strong> goes once a day instead.</li>
@@ -22,7 +22,7 @@
 <ol class="steps">
     <li><span class="path">Marketing → Chat Inbox</span>: chats newest first, unread counts, and an <span class="badge text-bg-warning">Ad</span> tag with the ad's headline for chats that came from an ad. New messages appear by themselves.</li>
     <li>A new number writing in becomes a lead (source <em>WhatsApp</em> or <em>WhatsApp ad</em>) and the assigned salesperson (or the marketing team) is notified. <span class="btnname">Lead</span> opens it.</li>
-    <li>Type a reply and send. Free replies are allowed for 24 hours after the customer's last message; after that WhatsApp allows only a template: map one to the event <strong>chat_followup</strong> to get a <span class="btnname">Send follow-up template</span> button.</li>
+    <li>Type a reply and send. The reply waits <strong>10 seconds</strong> with an <span class="btnname">Undo</span> button: WhatsApp, Messenger and Instagram do not let a business delete or edit a message once it is sent, so check it in those seconds. Free replies are allowed for 24 hours after the customer's last message; after that WhatsApp allows only a template: map one to the event <strong>chat_followup</strong> to get a <span class="btnname">Send follow-up template</span> button.</li>
     <li>Photos and documents the customer sends open from the chat.</li>
 </ol>
 

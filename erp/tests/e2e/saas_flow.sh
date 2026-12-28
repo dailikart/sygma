@@ -492,6 +492,10 @@ MP=$(q "select media_path from t_suna_wa_messages where wa_message_id='wamid.IN3
 eq "photo of the bill downloaded into company A's own folder" "$([ -f "writable/uploads/tenants/suna/$MP" ] && echo yes)" "yes"
 has "…and thanked automatically" "$(q "select body from t_suna_wa_messages where direction='out' order by id desc limit 1")" "we received it"
 wa <<'J'
+{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"contacts":[{"profile":{"name":"Ravi Shankar"},"wa_id":"919876500001"}],"messages":[{"from":"919876500001","id":"wamid.IN3b","timestamp":"3","type":"text","text":{"body":"Hi!"}}]}}]}]}
+J
+has "returning customer says Hi → the welcome menu again" "$(q "select body from t_suna_wa_messages where direction='out' order by id desc limit 1")" "1. Get a free quote"
+wa <<'J'
 {"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"messages":[{"from":"919876500001","id":"wamid.IN1","timestamp":"1","type":"text","text":{"body":"Hi, I need rooftop solar"}}]}}]}]}
 J
 eq "the same message twice is stored once" "$(q "select count(*) from t_suna_wa_messages where wa_message_id='wamid.IN1'")" "1"
@@ -503,7 +507,7 @@ WOUT=$(q "select wa_message_id from t_suna_wa_messages where direction='out' ord
 printf '{"object":"whatsapp_business_account","entry":[{"id":"777100","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"777001"},"statuses":[{"id":"%s","status":"read","recipient_id":"919876500001"}]}}]}]}' "$WOUT" | wa
 eq "delivery status (read) recorded" "$(q "select status from t_suna_wa_messages where wa_message_id='$WOUT'")" "read"
 CID=$(q "select id from t_suna_wa_contacts where wa_id='919876500001'")
-P=$(get "$W/fa" "$SA/admin/whatsapp?c=$CID"); has "inbox shows the chat" "$P" "Hi, I need rooftop solar"; has "…the bill photo" "$P" "admin/whatsapp/media/"; has "…and the ad" "$P" "From ad: Rooftop solar offer"
+P=$(get "$W/fa" "$SA/admin/whatsapp?c=$CID"); has "inbox: reply waits 10 seconds with Undo" "$P" 'id="waUndoBtn"'; has "…and the note that a sent message cannot be deleted" "$P" "cannot be deleted or edited"; has "inbox shows the chat" "$P" "Hi, I need rooftop solar"; has "…the bill photo" "$P" "admin/whatsapp/media/"; has "…and the ad" "$P" "From ad: Rooftop solar offer"
 eq "photo served to staff" "$(c "$W/fa" -o /dev/null -w '%{http_code} %{content_type}' "$SA/admin/whatsapp/media/$(q "select id from t_suna_wa_messages where wa_message_id='wamid.IN3'")")" "200 image/jpeg"
 T=$(tok "$W/fa" "$SA/admin/whatsapp?c=$CID"); c "$W/fa" -o /dev/null --data-urlencode "csrf_test_name=$T" --data-urlencode "text=Hello Ravi, our engineer will call you at 4 pm." "$SA/admin/whatsapp/$CID/send"
 eq "staff reply sent from Sygma (by the user)" "$(q "select concat(user_id is not null,'|',status) from t_suna_wa_messages where body like 'Hello Ravi%'")" "1|sent"
@@ -529,9 +533,11 @@ wa <<'J'
 {"object":"page","entry":[{"id":"555001","time":2,"messaging":[{"sender":{"id":"555001"},"recipient":{"id":"9001001"},"timestamp":2,"message":{"mid":"m_ECHO1","is_echo":true,"text":"echo of our reply"}}]}]}
 J
 eq "…our own replies coming back (echo) are not stored as customer messages" "$(q "select count(*) from t_suna_wa_messages where wa_message_id='m_ECHO1'")" "0"
+q "update saas_meta_pages set ig_id=null, ig_username=null where page_id='555001'" >/dev/null
 wa <<'J'
 {"object":"instagram","entry":[{"id":"17841400001","time":3,"messaging":[{"sender":{"id":"7001001"},"recipient":{"id":"17841400001"},"timestamp":3,"message":{"mid":"ig_IN1","text":"Interested in solar for my house"}}]}]}
 J
+eq "Instagram linked later: the link is looked up again when its first DM comes" "$(q "select ig_id from saas_meta_pages where page_id='555001'")" "17841400001"
 eq "Instagram DM → lead in company A (found through the linked Instagram account)" "$(q "select concat(name,'|',source) from t_suna_leads where external_ref='DM-instagram-7001001'")" "Insta Priya|Instagram"
 eq "…not in company B" "$(q "select count(*) from t_quotes_wa_contacts where wa_id in ('7001001','9001001')")" "0"
 P=$(get "$W/fa" "$SA/admin/whatsapp?ch=instagram"); has "inbox Instagram tab shows the Instagram chat" "$P" "Insta Priya"; hasnt "…and not the Messenger one" "$P" "Kavin R"

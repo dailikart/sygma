@@ -141,7 +141,8 @@ class WaInbox
         }
         $menu = self::menu();
         $key  = strtolower(trim($text));
-        if ($newChat) {
+        $again = (bool) preg_match('/^(hi+|hii+|hello+|helo|hai+|hey+|vanakkam|namaste|menu|main menu|start|0)[\s!.,]*$/u', $key); // greeting or "menu" → the menu again
+        if ($newChat || ($type === 'text' && $again)) {
             $say((string) setting('Solar.waWelcome') . ($menu ? "\n\n" . implode("\n", array_map(static fn ($k, $o) => $k . '. ' . $o['title'], array_keys($menu), $menu)) : ''));
             $db->table('wa_contacts')->where('id', $contact['id'])->update(['menu_state' => 'menu']);
         } elseif ($type === 'text' && isset($menu[$key])) {

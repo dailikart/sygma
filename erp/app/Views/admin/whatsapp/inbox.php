@@ -57,9 +57,11 @@
         <div class="card-body border-top">
         <?php if (can('leads.manage') && ($number || $sel['channel'] !== 'whatsapp')): ?>
             <?php if ($open): ?>
-            <form method="post" action="<?= site_url('admin/whatsapp/' . $sel['id'] . '/send') ?>" class="d-flex gap-2"><?= csrf_field() ?>
-                <textarea name="text" class="form-control" rows="2" placeholder="Type a reply…" required></textarea><button class="btn btn-success"><i class="bi bi-send"></i></button></form>
+            <form method="post" action="<?= site_url('admin/whatsapp/' . $sel['id'] . '/send') ?>" class="d-flex gap-2" id="waReply"><?= csrf_field() ?>
+                <textarea name="text" class="form-control" rows="2" placeholder="Type a reply…" required></textarea><button class="btn btn-success" title="Send (10 seconds to undo)"><i class="bi bi-send"></i></button></form>
+                <div id="waUndo" class="alert alert-warning py-1 px-2 mt-2 mb-0 small d-none align-items-center gap-2"><span>Sending in <b id="waUndoSec">10</b> s…</span><button type="button" class="btn btn-sm btn-dark ms-auto" id="waUndoBtn"><i class="bi bi-arrow-counterclockwise"></i> Undo</button></div>
                 <div class="form-text">Free replies are allowed for 24 hours after the customer's last message (until <?= date('d M H:i', strtotime($sel['last_in_at']) + 86400) ?>).</div>
+                <div class="form-text"><i class="bi bi-info-circle"></i> A sent message cannot be deleted or edited: WhatsApp, Messenger and Instagram do not allow it for businesses. Each reply waits 10 seconds with an <b>Undo</b> button, so check it before it goes. If a wrong message went out, send a correction.</div>
             <?php elseif ($sel['channel'] !== 'whatsapp'): ?>
             <div class="small text-muted">More than 24 hours since the customer last wrote: Meta allows replies only within 24 hours of their last message. Call them, or wait for them to write again.</div>
             <?php else: ?>
@@ -78,8 +80,19 @@
 </div>
 <script>
 (() => { const t = document.getElementById('waThread'); if (t) t.scrollTop = t.scrollHeight;
-  let last = <?= (int) $last ?>;
-  setInterval(async () => { if (document.activeElement && document.activeElement.name === 'text' && document.activeElement.value) return;
+  let last = <?= (int) $last ?>, pending = null;
+  // Undo send: WhatsApp / Messenger / Instagram cannot delete or edit a sent message, so the reply waits 10 seconds first
+  const f = document.getElementById('waReply'), bar = document.getElementById('waUndo');
+  if (f && bar) {
+    const ta = f.querySelector('textarea'), btn = f.querySelector('button'), sec = document.getElementById('waUndoSec');
+    const stop = () => { clearInterval(pending); pending = null; ta.readOnly = false; btn.disabled = false; bar.classList.remove('d-flex'); bar.classList.add('d-none'); };
+    f.addEventListener('submit', e => { e.preventDefault(); if (pending || ! ta.value.trim()) return;
+      let n = 10; sec.textContent = n; ta.readOnly = true; btn.disabled = true; bar.classList.remove('d-none'); bar.classList.add('d-flex');
+      pending = setInterval(() => { n--; sec.textContent = n; if (n <= 0) { clearInterval(pending); pending = 'sending'; HTMLFormElement.prototype.submit.call(f); } }, 1000); });
+    document.getElementById('waUndoBtn').addEventListener('click', () => { if (pending === 'sending') return; stop(); ta.focus(); });
+    window.addEventListener('beforeunload', e => { if (pending && pending !== 'sending') { e.preventDefault(); e.returnValue = ''; } });
+  }
+  setInterval(async () => { if (pending) return; if (document.activeElement && document.activeElement.name === 'text' && document.activeElement.value) return;
     try { const r = await fetch('<?= site_url('admin/whatsapp/poll') ?>'); const d = await r.json(); if (d.last > last) location.reload(); } catch (e) {} }, 10000);
 })();
 </script>

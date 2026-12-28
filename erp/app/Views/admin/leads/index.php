@@ -17,6 +17,18 @@
     <?php if (can('leads.manage')): ?><a href="<?= site_url('admin/leads/team') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart"></i> Follow-up report</a><?php endif ?>
     <?php if (can('leads.manage')): ?><a href="<?= site_url('admin/leads/new') ?>" class="btn btn-primary ms-auto"><i class="bi bi-plus-lg"></i> New Lead</a><?php endif ?>
 </div>
+<?php
+$g = service('request')->getGet(); $cur = ! empty($g['today']) ? 'today' : (! empty($g['due']) && empty($g['assigned']) ? 'due' : (! empty($g['status']) ? (string) $g['status'] : (! empty($g['all']) ? 'all' : (count(array_filter($g)) ? '' : 'open'))));
+$chips = ['open' => ['Open', 'dark', ''], 'today' => ['Today', 'success', 'today=1&all=1'], 'due' => ['Follow-up due', 'danger', 'due=1']];
+$colors = ['new' => 'info', 'contacted' => 'primary', 'follow_up' => 'warning', 'interested' => 'primary', 'confirmed' => 'success', 'lost' => 'secondary'];
+foreach ($statuses as $k => $label) { $chips[$k] = [$label, $colors[$k] ?? 'secondary', 'status=' . $k]; }
+$chips['all'] = ['All', 'secondary', 'all=1'];
+?>
+<div class="d-flex flex-wrap gap-2 mb-3" id="leadStages">
+    <?php foreach ($chips as $k => [$label, $col, $qs]): $on = $cur === (string) $k; ?>
+    <a href="<?= site_url('admin/leads' . ($qs !== '' ? '?' . $qs : '')) ?>" class="btn btn-sm <?= $on ? 'btn-' . $col : 'btn-outline-' . $col ?>"><?= esc($label) ?> <span class="badge <?= $on ? 'text-bg-light' : 'text-bg-' . $col ?> ms-1"><?= (int) ($counts[$k] ?? 0) ?></span></a>
+    <?php endforeach ?>
+</div>
 <?php $bulk = can('leads.manage') && $rows; ?>
 <?php if ($bulk): ?>
 <form method="post" action="<?= site_url('admin/leads/assign') ?>" id="bulk-assign" class="d-flex flex-wrap gap-2 align-items-center mb-2">

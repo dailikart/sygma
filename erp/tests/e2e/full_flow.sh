@@ -209,6 +209,7 @@ eq "follow-ups recorded; lost lead" "$(q "select concat((select count(*) from le
 has "dashboard shows follow-ups due" "$(curl -s -b "$M" "$B/admin/leads?due=1")" "Murugan S"
 LA=$(curl -s -b "$M" "$B/admin/leads?all=1")
 has "leads list: date added next to S.No" "$LA" '<th class="text-muted">S.No</th><th>Added</th>'
+has "leads list: stage buttons with counts (Open, Today, Follow-up due, New, Contacted…)" "$LA" 'id="leadStages"'; has "…Today button" "$LA" "admin/leads?today=1"; has "…Contacted button" "$LA" "admin/leads?status=contacted"
 eq "leads list: newest first, numbered" "$(echo "$LA" | grep -o 'Ramesh K\|KMC School\|Murugan S' | tr '\n' ',')|$(echo "$LA" | grep -c '<th class="text-muted">S.No</th>')" "Ramesh K,KMC School,Murugan S,|1"
 OLDC=$(q "select created_at from leads where id=1"); q "update leads set created_at=date_add(now(), interval 5 hour) where id=1" >/dev/null
 eq "…the last entered stays first even if an older lead's time is later (demo date shift)" "$(curl -s -b "$M" "$B/admin/leads?all=1" | grep -o 'Ramesh K\|KMC School\|Murugan S' | head -1)" "Ramesh K"

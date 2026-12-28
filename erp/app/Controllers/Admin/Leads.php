@@ -22,6 +22,9 @@ class Leads extends AdminController
         if ($this->request->getGet('due')) {
             $b->where('next_followup_date <=', date('Y-m-d'));
         }
+        if ($this->request->getGet('today')) {
+            $b->where('created_at >=', date('Y-m-d 00:00:00'));
+        }
         if ($src = $this->request->getGet('source')) {
             $b->where('source', (string) $src);
         }
@@ -46,11 +49,26 @@ class Leads extends AdminController
             $b->groupStart()->like('name', $q)->orLike('phone', $q)->orLike('city', $q)->groupEnd();
         }
 
+        // counts for the stage buttons above the list (all leads, other filters not applied)
+        $today  = date('Y-m-d');
+        $counts = ['all' => 0, 'open' => 0, 'today' => 0, 'due' => 0];
+        foreach ($db->table('leads')->select("status, COUNT(*) n, SUM(created_at >= '$today 00:00:00') t, SUM(next_followup_date <= '$today' AND status NOT IN ('confirmed','lost')) d", false)
+            ->where('deleted_at', null)->groupBy('status')->get()->getResultArray() as $c) {
+            $counts[(string) $c['status']] = (int) $c['n'];
+            $counts['all']   += (int) $c['n'];
+            $counts['today'] += (int) $c['t'];
+            $counts['due']   += (int) $c['d'];
+            if (! in_array($c['status'], ['confirmed', 'lost'], true)) {
+                $counts['open'] += (int) $c['n'];
+            }
+        }
+
         return $this->render('leads/index', [
             // last entered first (the sample dates of the demo company are moved each night, so not by created_at); the follow-ups-due list by follow-up date (oldest due first)
             'rows'     => ($this->request->getGet('due') ? $b->orderBy('next_followup_date')->orderBy('id', 'DESC') : $b->orderBy('id', 'DESC'))->get()->getResultArray(),
             'statuses' => config('Workflow')->leadStatuses,
             'staff'    => staff_can('leads.view'),
+            'counts'   => $counts,
         ]);
     }
 

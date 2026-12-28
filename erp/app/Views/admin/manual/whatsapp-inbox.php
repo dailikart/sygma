@@ -22,7 +22,7 @@
 <ol class="steps">
     <li><span class="path">Marketing → Chat Inbox</span>: chats newest first, unread counts, and an <span class="badge text-bg-warning">Ad</span> tag with the ad's headline for chats that came from an ad. New messages appear by themselves.</li>
     <li>A new number writing in becomes a lead (source <em>WhatsApp</em> or <em>WhatsApp ad</em>) and the assigned salesperson (or the marketing team) is notified. <span class="btnname">Lead</span> opens it.</li>
-    <li>Type a reply and send. The reply waits <strong>10 seconds</strong> with an <span class="btnname">Undo</span> button: WhatsApp, Messenger and Instagram do not let a business delete or edit a message once it is sent, so check it in those seconds. Free replies are allowed for 24 hours after the customer's last message; after that WhatsApp allows only a template: map one to the event <strong>chat_followup</strong> to get a <span class="btnname">Send follow-up template</span> button.</li>
+    <li>Type a reply and send. The reply shows in the chat at once with an <span class="btnname">Undo</span> button and goes out after <strong>10 seconds</strong>: WhatsApp, Messenger and Instagram do not let a business delete or edit a message once it is sent, so check it in those seconds. Free replies are allowed for 24 hours after the customer's last message; after that WhatsApp allows only a template: map one to the event <strong>chat_followup</strong> to get a <span class="btnname">Send follow-up template</span> button.</li>
     <li>Photos and documents the customer sends open from the chat.</li>
 </ol>
 

@@ -208,6 +208,7 @@ post "$M" admin/leads/3 admin/leads/3/followup -F note="Not interested, budget i
 eq "follow-ups recorded; lost lead" "$(q "select concat((select count(*) from lead_followups),'/',(select status from leads where id=3))")" "2/lost"
 has "dashboard shows follow-ups due" "$(curl -s -b "$M" "$B/admin/leads?due=1")" "Murugan S"
 LA=$(curl -s -b "$M" "$B/admin/leads?all=1")
+has "leads list: date added next to S.No" "$LA" '<th class="text-muted">S.No</th><th>Added</th>'
 eq "leads list: newest first, numbered" "$(echo "$LA" | grep -o 'Ramesh K\|KMC School\|Murugan S' | tr '\n' ',')|$(echo "$LA" | grep -c '<th class="text-muted">S.No</th>')" "Ramesh K,KMC School,Murugan S,|1"
 OLDC=$(q "select created_at from leads where id=1"); q "update leads set created_at=date_add(now(), interval 5 hour) where id=1" >/dev/null
 eq "…the last entered stays first even if an older lead's time is later (demo date shift)" "$(curl -s -b "$M" "$B/admin/leads?all=1" | grep -o 'Ramesh K\|KMC School\|Murugan S' | head -1)" "Ramesh K"
@@ -796,7 +797,7 @@ cat > "$W/im1.json" <<'J'
 J
 eq "push accepted" "$(curl -s -H 'Content-Type: application/json' --data-binary @"$W/im1.json" "$B/indiamart/push/$IMT" | tr -d ' \n')" '{"code":200,"status":"Success"}'
 eq "lead created: source, ref, phone, kW, type" "$(q "select concat(name,'/',source,'/',external_ref,'/',phone,'/',required_kw+0,'/',customer_type,'/',city) from leads where external_ref='IM-2873001'")" "Rajesh Kannan/IndiaMART/IM-2873001/9443300111/5/b2c/Tiruppur"
-eq "marketing team notified" "$(q "select count(*) from notifications where title like 'New IndiaMART lead%'")" "$(q "select count(*) from auth_groups_users where \`group\`='marketing'")"
+eq "marketing team and admins notified of the new lead" "$(q "select count(*) from notifications where title like 'New IndiaMART lead%'")" "$(q "select count(distinct gu.user_id) from auth_groups_users gu join users u on u.id=gu.user_id where gu.\`group\` in ('marketing','admin','superadmin') and u.active=1 and u.deleted_at is null")"
 curl -s -H 'Content-Type: application/json' --data-binary @"$W/im1.json" "$B/indiamart/push/$IMT" >/dev/null
 eq "same enquiry pushed again is not duplicated" "$(q "select count(*) from leads where external_ref='IM-2873001'")" "1"
 sed 's/2873001/2873002/; s/Need 5 kw rooftop system for my house./Please call back today./' "$W/im1.json" > "$W/im2.json"

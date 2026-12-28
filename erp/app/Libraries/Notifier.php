@@ -68,13 +68,13 @@ class Notifier
     }
 
     /** Notifies every active user in a role (Shield group). */
-    public static function role(string $role, string $title, string $message = '', string $link = ''): void
+    public static function role(string|array $role, string $title, string $message = '', string $link = ''): void
     {
         $ids = array_column(
             db_connect()->table('auth_groups_users gu')
                 ->select('gu.user_id')
                 ->join('users u', 'u.id = gu.user_id')
-                ->where(['gu.group' => $role, 'u.active' => 1])
+                ->whereIn('gu.group', (array) $role)->where('u.active', 1)
                 ->where('u.deleted_at', null)
                 ->get()->getResultArray(),
             'user_id'

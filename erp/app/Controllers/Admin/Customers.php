@@ -142,6 +142,21 @@ class Customers extends AdminController
      * Converted by mistake: back to the lead. Only while nothing is billed. The customer record is
      * removed; quotations, documents and roof designs go back to the lead; the lead is open again.
      */
+    /** Start the installation project now, before the invoice (it joins the project when made). Only when the customer has no project. */
+    public function startProject($id)
+    {
+        $this->requirePermission('projects.manage');
+        $c  = $this->findOr404('customers', $id);
+        $db = db_connect();
+        if ($db->table('projects')->where('customer_id', $c['id'])->countAllResults()) {
+            return $this->back('This customer already has a project.');
+        }
+        $kw  = (float) ($c['lead_id'] ? ($db->table('leads')->select('required_kw')->where('id', $c['lead_id'])->get()->getRow()->required_kw ?? 0) : 0);
+        $pid = \App\Libraries\Workflow::createProjectForCustomer((int) $c['id'], $kw);
+
+        return redirect()->to('admin/projects/' . $pid)->with('message', 'Project started. The invoice made later joins this project.');
+    }
+
     public function revert($id)
     {
         $this->requirePermission('customers.manage');

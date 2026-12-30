@@ -1728,6 +1728,12 @@ EI=$(q "select max(id) from invoices where customer_id=$EC")
 eq "the invoice joins that project (no second project), size and subsidy type from the invoice" "$(q "select concat(count(*),'|',max(invoice_id)=$EI,'|',max(capacity_kw+0),'|',max(subsidy_type)) from projects where customer_id=$EC")" "1|1|5|non_subsidy"
 eq "…invoice points to the project" "$(q "select project_id from invoices where id=$EI")" "$EP"
 q "delete from settings where \`key\`='projectWhen'" >/dev/null
+post "$A" admin/customers/new admin/customers/save -F type=b2c -F name="Old Customer" -F phone=9000055566 -F city=Karur >/dev/null
+OC=$(q "select max(id) from customers where name='Old Customer'")
+has "customer without a project: Start project button" "$(curl -s -b "$A" "$B/admin/customers/$OC")" "admin/customers/$OC/start-project"
+post "$A" admin/customers/$OC admin/customers/$OC/start-project >/dev/null
+eq "…starts the project without an invoice" "$(q "select concat(count(*),'|',ifnull(max(invoice_id),'none')) from projects where customer_id=$OC")" "1|none"
+hasnt "…and the button is gone" "$(curl -s -b "$A" "$B/admin/customers/$OC")" "/start-project"
 
 section "Every admin page loads for the Super Admin"
 PAGES="admin admin/designs admin/designs/new admin/tasks admin/notifications admin/profile admin/users admin/users/new admin/roles admin/settings admin/user-log admin/message-log admin/whatsapp-templates

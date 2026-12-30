@@ -1706,6 +1706,29 @@ eq "customer record removed" "$(q "select deleted_at is not null from customers 
 post "$A" admin/leads/$ML admin/leads/$ML/convert -F type=b2c >/dev/null
 eq "it can be converted again" "$(q "select status from leads where id=$ML")" "confirmed"
 
+section "Project started when the lead becomes a customer (Settings → Projects)"
+q "insert into settings (class,\`key\`,value,type,created_at,updated_at) values ('Config\\\\Solar','projectWhen','customer','string',now(),now())" >/dev/null
+post "$A" admin/leads/new admin/leads/save -F name="Early Project" -F phone=9000033344 -F customer_type=b2c -F city=Erode -F required_kw=4 >/dev/null
+EL=$(q "select max(id) from leads")
+r=$(post "$A" admin/leads/$EL admin/leads/$EL/convert -F type=b2c)
+EC=$(q "select customer_id from leads where id=$EL")
+eq "converting the lead starts the project, without an invoice, size from the lead" "$(q "select concat(count(*),'|',ifnull(max(invoice_id),'none'),'|',max(capacity_kw+0),'|',max(status)) from projects where customer_id=$EC")" "1|none|4|active"
+has "…and says so" "$(flash "$A" admin/customers/$EC/edit)" "project"
+EP=$(q "select id from projects where customer_id=$EC")
+eq "…first stage active" "$(q "select count(*) from project_stages where project_id=$EP and status='active'")" "1"
+has "undo conversion allowed while nothing is done on it" "$(curl -s -b "$A" "$B/admin/customers/$EC")" "admin/customers/$EC/revert"
+post "$A" admin/customers/$EC admin/customers/$EC/revert >/dev/null
+eq "…and the untouched project goes with it" "$(q "select count(*) from projects where id=$EP")" "0"
+post "$A" admin/leads/$EL admin/leads/$EL/convert -F type=b2c >/dev/null
+EC=$(q "select customer_id from leads where id=$EL"); EP=$(q "select id from projects where customer_id=$EC")
+eq "converted again: project started again" "$(q "select count(*) from projects where customer_id=$EC")" "1"
+post "$A" admin/invoices/new admin/invoices -F customer_id=$EC -F invoice_date="$D" -F due_date="$D" -F subsidy_type=non_subsidy -F installation_type_id=1 -F capacity_kw=5 -F create_project=1 -F finance_mode=cash \
+  -F 'items[0][description]=5 kW solar' -F 'items[0][qty]=1' -F 'items[0][rate]=250000' -F 'items[0][tax_percent]=12' >/dev/null
+EI=$(q "select max(id) from invoices where customer_id=$EC")
+eq "the invoice joins that project (no second project), size and subsidy type from the invoice" "$(q "select concat(count(*),'|',max(invoice_id)=$EI,'|',max(capacity_kw+0),'|',max(subsidy_type)) from projects where customer_id=$EC")" "1|1|5|non_subsidy"
+eq "…invoice points to the project" "$(q "select project_id from invoices where id=$EI")" "$EP"
+q "delete from settings where \`key\`='projectWhen'" >/dev/null
+
 section "Every admin page loads for the Super Admin"
 PAGES="admin admin/designs admin/designs/new admin/tasks admin/notifications admin/profile admin/users admin/users/new admin/roles admin/settings admin/user-log admin/message-log admin/whatsapp-templates
 admin/leads admin/leads/1 admin/leads/new admin/leads/messages admin/leads/messages/setup admin/customers admin/customers/1 admin/customers/2 admin/einvoice admin/employees admin/employees/new admin/employees/1 admin/attendance admin/payroll admin/payroll/1 admin/invoices admin/invoices/1 admin/invoices/2 admin/invoices/new admin/payments admin/payments-due admin/proformas admin/proformas/new admin/proformas/1 admin/proformas/1/edit

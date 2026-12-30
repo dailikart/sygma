@@ -124,6 +124,9 @@ class Customers extends AdminController
             'amc_contracts'   => ['an AMC contract', 'Remove the AMC contract first.', []],
         ];
         foreach ($checks as $t => [$what, $todo, $where]) {
+            if ($t === 'projects') { // a project started at conversion, no invoice and no stage done yet, is removed with the undo
+                $where = ['NOT (invoice_id IS NULL AND NOT EXISTS (SELECT 1 FROM ' . $db->prefixTable('project_stages') . " s WHERE s.project_id = " . $db->prefixTable('projects') . ".id AND s.status = 'done'))" => null];
+            }
             if ($db->tableExists($t) && $db->table($t)->where('customer_id', $c['id'])->where($where)->countAllResults() > 0) {
                 return 'this customer has ' . $what . '. ' . $todo;
             }
@@ -164,6 +167,9 @@ class Customers extends AdminController
             $db->table('customer_documents')->where('customer_id', $c['id'])->update(['customer_id' => null, 'lead_id' => $lead['id']]);
             if ($db->tableExists('roof_designs')) {
                 $db->table('roof_designs')->where('customer_id', $c['id'])->update(['customer_id' => null, 'lead_id' => $lead['id']]);
+            }
+            foreach ($db->table('projects')->select('id')->where('customer_id', $c['id'])->get()->getResultArray() as $pr) {
+                \App\Libraries\Removal::deleteProject((int) $pr['id']); // only an untouched project started at conversion is left here (checked above)
             }
             $db->table('ledgers')->where(['ref_type' => 'customer', 'ref_id' => $c['id']])->delete(); // no entries (checked above)
             $db->table('leads')->where('id', $lead['id'])->update(['customer_id' => null, 'status' => $status, 'payment_mode' => $c['payment_mode'] ?? $lead['payment_mode'], 'updated_at' => $now]);

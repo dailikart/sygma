@@ -80,6 +80,9 @@ class Settings extends AdminController
             'indiamartEnabled' => ['Import IndiaMART enquiries as leads', 'bool'],
             'indiamartKey'     => ['IndiaMART CRM key (Lead Manager → CRM integration)', 'password'],
         ],
+        'Projects' => [
+            'projectWhen' => ['Create the project when', 'select', ['invoice' => 'The invoice is made', 'customer' => 'The lead is converted to a customer (the invoice made later joins that project)']],
+        ],
         'Material dispatch' => [
             'dispatchPayment'    => ['Material can be dispatched when', 'select', ['full' => 'The full invoice amount is received', 'advance' => 'An advance is received (part payment)']],
             'dispatchAdvancePct' => ['Advance needed before dispatch (% of the invoice total)', 'number'],

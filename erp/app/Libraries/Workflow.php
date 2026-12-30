@@ -110,6 +110,72 @@ class Workflow
     }
 
     /**
+     * Settings → Projects "the lead is converted to a customer": the project starts then, without an
+     * invoice (size from the lead). The invoice made later joins it (attachInvoice).
+     */
+    public static function createProjectForCustomer(int $customerId, float $kw = 0): int
+    {
+        $db       = db_connect();
+        $customer = $db->table('customers')->where('id', $customerId)->get()->getRowArray();
+        $kit      = $kw > 0 ? $db->table('kits')->where('is_active', 1)->where('capacity_kw >=', $kw)->orderBy('capacity_kw', 'ASC')->limit(1)->get()->getRowArray() : null;
+        $now      = date('Y-m-d H:i:s');
+        $db->table('projects')->insert([
+            'project_no'    => Numbering::next('projects', 'project_no', setting('Solar.projectPrefix'), date('Y-m-d')),
+            'customer_id'   => $customerId,
+            'customer_type' => $customer['type'],
+            'capacity_kw'   => $kw,
+            'kit_id'        => $kit['id'] ?? null,
+            'site_address'  => trim(($customer['address'] ?? '') . ', ' . ($customer['city'] ?? ''), ', '),
+            'status'        => 'active',
+            'created_by'    => auth()->id(),
+            'created_at'    => $now,
+            'updated_at'    => $now,
+        ]);
+        $projectId = (int) $db->insertID();
+        $seq   = 0;
+        $staff = self::stageStaff();
+        foreach (array_keys(self::activeStages(null, false)) as $key) {
+            $db->table('project_stages')->insert(['project_id' => $projectId, 'stage' => $key, 'sequence' => ++$seq, 'status' => 'pending',
+                'assigned_to' => $staff[$key] ?? null, 'data' => json_encode($key === 'subsidy' ? ['status' => 'not_applied'] : [])]);
+        }
+        self::log('project', $projectId, 'created', 'Project created when ' . $customer['name'] . ' became a customer (the invoice joins it when it is made)');
+        self::activateNext($projectId);
+
+        return $projectId;
+    }
+
+    /** The open project of this customer still waiting for its invoice, or null. */
+    public static function waitingProject(int $customerId): ?array
+    {
+        return db_connect()->table('projects')->where(['customer_id' => $customerId, 'invoice_id' => null])->whereNotIn('status', ['completed', 'cancelled'])
+            ->orderBy('id', 'DESC')->get()->getRowArray() ?: null;
+    }
+
+    /** The invoice joins the customer's waiting project: size, subsidy type and installation type come from it. */
+    public static function attachInvoice(int $projectId, int $invoiceId, ?int $kitId = null): void
+    {
+        $db  = db_connect();
+        $inv = $db->table('invoices')->where('id', $invoiceId)->get()->getRowArray();
+        $p   = $db->table('projects')->where('id', $projectId)->get()->getRowArray();
+        $kit = $kitId ?: (int) $p['kit_id'];
+        if (! $kitId && (float) $inv['capacity_kw'] > 0 && (float) $inv['capacity_kw'] !== (float) $p['capacity_kw']) {
+            $kit = (int) ($db->table('kits')->select('id')->where('is_active', 1)->where('capacity_kw >=', $inv['capacity_kw'])->orderBy('capacity_kw', 'ASC')->limit(1)->get()->getRow()->id ?? 0);
+        }
+        $db->table('projects')->where('id', $projectId)->update([
+            'invoice_id' => $invoiceId, 'capacity_kw' => (float) $inv['capacity_kw'] > 0 ? $inv['capacity_kw'] : $p['capacity_kw'],
+            'subsidy_type' => $inv['subsidy_type'], 'installation_type_id' => $inv['installation_type_id'], 'kit_id' => $kit ?: null, 'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        $db->table('invoices')->where('id', $invoiceId)->update(['project_id' => $projectId]);
+        if ((string) $inv['subsidy_type'] !== 'subsidy') { // non-subsidy: subsidy-only stages not done are dropped
+            $only = array_keys(array_filter(self::config()->stages, static fn ($s) => ! empty($s['subsidy_only'])));
+            if ($only) {
+                $db->table('project_stages')->where('project_id', $projectId)->whereIn('stage', $only)->whereIn('status', ['pending', 'rejected'])->delete();
+            }
+        }
+        self::log('project', $projectId, 'invoice', 'Invoice ' . $inv['invoice_no'] . ' joined this project');
+    }
+
+    /**
      * Creates the project and its stages for an invoice and activates the first stage.
      */
 
@@ -424,7 +490,7 @@ class Workflow
         $inv = db_connect()->table('projects p')->select('i.finance_mode, i.total, i.amount_paid')
             ->join('invoices i', 'i.id = p.invoice_id')->where('p.id', $projectId)->get()->getRowArray();
         if (! $inv) {
-            return null; // project without invoice: nothing to check
+            return 'Make the invoice for this customer first: it joins this project by itself.';
         }
         if (($inv['finance_mode'] ?? '') === '') {
             return 'Set the payment mode (cash / loan) on the invoice first.';

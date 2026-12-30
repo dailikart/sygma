@@ -164,7 +164,9 @@ class Invoices extends AdminController
             }
             $kind        = b2b_on() ? (string) ($p['project_kind'] ?? '') : 'installation'; // B2C-only company: always an installation
             $productSale = $kind === 'product_sale' || ($kind !== 'installation' && $customer['type'] === 'b2b');
-            if (! empty($p['create_project'])) {
+            if (! $productSale && ($wait = Workflow::waitingProject((int) $customer['id']))) {
+                Workflow::attachInvoice((int) $wait['id'], $invoiceId, (int) ($p['kit_id'] ?? 0) ?: null); // project started when the lead became a customer
+            } elseif (! empty($p['create_project'])) {
                 $productSale ? self::stockOut($invoiceId, (int) ($p['stock_location_id'] ?? 0))
                     : Workflow::createProject($invoiceId, (int) ($p['kit_id'] ?? 0) ?: null, 'installation');
             }

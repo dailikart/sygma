@@ -344,8 +344,13 @@ class Leads extends AdminController
         $customerId = $db->insertID();
         $db->table('leads')->where('id', $lead['id'])->update(['status' => 'confirmed', 'customer_id' => $customerId, 'updated_at' => $now]);
         Documents::moveToCustomer((int) $lead['id'], (int) $customerId);
+        $pno = '';
+        if (setting('Solar.projectWhen') === 'customer') { // Settings → Projects: the project starts now, the invoice joins it later
+            $pid = \App\Libraries\Workflow::createProjectForCustomer((int) $customerId, (float) ($lead['required_kw'] ?? 0));
+            $pno = (string) $db->table('projects')->select('project_no')->where('id', $pid)->get()->getRow()->project_no;
+        }
         $db->transComplete();
 
-        return redirect()->to('admin/customers/' . $customerId . '/edit')->with('message', 'Lead converted to a customer. Check the details, then create the invoice.');
+        return redirect()->to('admin/customers/' . $customerId . '/edit')->with('message', 'Lead converted to a customer' . ($pno !== '' ? ' and project ' . $pno . ' started' : '') . '. Check the details, then create the invoice.');
     }
 }

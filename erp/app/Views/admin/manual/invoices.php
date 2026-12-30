@@ -26,6 +26,7 @@
         </ul>
         You can also add or change lines by hand.</li>
     <li>Keep <strong>Start the installation project</strong> ticked: the project is created and the site surveyor is notified. The kit you chose is what the store will dispatch, so the delivery note always shows the full material even on a B2C package invoice.</li>
+    <li>To start the project earlier, when the lead is converted to a customer: <span class="btnname">Settings → More → Projects</span>, "Create the project when" = <em>The lead is converted to a customer</em>. The survey can then start before billing; the invoice made later joins that project (no second project), and the Payment stage waits for the invoice.</li>
     <li><strong>B2B product sale</strong>: add each item on its own line with your own price, choose <strong>Take stock from</strong> (the store). Saving takes the items out of that store; there is no project. Cancel / delete puts them back.</li>
     <li>Tick <strong>Email this invoice to the customer</strong> only if you want it sent now. Then <span class="btnname">Save invoice</span>.</li>
 </ol>

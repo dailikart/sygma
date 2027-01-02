@@ -104,6 +104,55 @@ class LeadInbox
         'street_address' => 'address', 'company_name' => 'company',
     ];
 
+    /**
+     * A custom form question that holds the phone, place or EB bill ("Whatsapp number", "Select your location",
+     * "Your average eb bill"): fills that lead field when the standard one is empty. Used for new leads and old notes.
+     */
+    public static function customField(array &$f, string $label, string $val): void
+    {
+        $l = strtolower($label);
+        if (empty($f['phone']) && preg_match('/phone|mobile|whats\s*app|contact|number/', $l) && strlen(self::phone($val)) === 10) {
+            $f['phone'] = $val;
+        } elseif (empty($f['city']) && preg_match('/location|city|district|town|place|area|village|taluk/', $l)) {
+            $f['city'] = mb_substr(ucwords(trim(preg_replace('/[_\s]+/', ' ', $val))), 0, 80);
+        } elseif (empty($f['monthly_bill']) && preg_match('/bill/', $l) && preg_match_all('/\d[\d,]*/', $val, $m)) {
+            $f['monthly_bill'] = max(array_map(static fn ($n) => (float) str_replace(',', '', $n), $m[0]));
+        }
+    }
+
+    /** Old leads whose phone, city or bill stayed in the notes ("Whatsapp number: …"): copy them into the fields. */
+    public static function fillFromNotes(): int
+    {
+        $db = db_connect();
+        $n  = 0;
+        foreach ($db->table('leads')->select('id, phone, city, monthly_bill, notes')->where('notes IS NOT NULL')
+            ->groupStart()->where('phone', null)->orWhere('phone', '')->orWhere('city', null)->orWhere('city', '')->orWhere('monthly_bill', 0)->groupEnd()
+            ->get()->getResultArray() as $r) {
+            $f = ['phone' => (string) $r['phone'], 'city' => (string) $r['city'], 'monthly_bill' => (float) $r['monthly_bill']];
+            foreach (preg_split('/\R/', (string) $r['notes']) as $line) {
+                if (preg_match('/^([^:]{2,60}):\s*(.+)$/', trim($line), $m)) {
+                    self::customField($f, $m[1], trim($m[2]));
+                }
+            }
+            $set = [];
+            if ($f['phone'] !== '' && ($r['phone'] ?? '') === '' && ($p = self::phone($f['phone'])) !== '') {
+                $set['phone'] = $p;
+            }
+            if ($f['city'] !== '' && ($r['city'] ?? '') === '') {
+                $set['city'] = $f['city'];
+            }
+            if ($f['monthly_bill'] > 0 && (float) $r['monthly_bill'] == 0) {
+                $set['monthly_bill'] = min(9999999, $f['monthly_bill']);
+            }
+            if ($set) {
+                $db->table('leads')->where('id', $r['id'])->update($set);
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
     /** A Meta lead's answers from the Graph API; if that fails the lead is still saved with the reason. */
     public static function metaLead(string $id, string $token, string $graphUrl): array
     {
@@ -134,7 +183,9 @@ class LeadInbox
                     } elseif (isset(self::META_FIELDS[$name]) && empty($f[self::META_FIELDS[$name]])) {
                         $f[self::META_FIELDS[$name]] = $val;
                     } else {
-                        $f['note'] .= ucfirst(str_replace('_', ' ', $name)) . ': ' . $val . "\n";
+                        $label = ucfirst(str_replace('_', ' ', $name));
+                        $f['note'] .= $label . ': ' . $val . "\n";
+                        self::customField($f, $label, $val);
                     }
                 }
                 $f['name']  = ($f['name'] ?? '') ?: trim($first . ' ' . $last);

@@ -842,6 +842,19 @@ MB2='{"object":"page","entry":[{"id":"111","changes":[{"field":"leadgen","value"
 SIG2="sha256=$(printf '%s' "$MB2" | openssl dgst -sha256 -hmac appsecret123 | sed 's/^.* //')"
 curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG2" --data-binary "$MB2" "$B/webhooks/meta"
 has "if Meta details cannot be read the lead is still saved with the reason" "$(q "select concat(name,' | ',notes) from leads where external_ref='FB-999000999'")" "Facebook lead 999000999 | Details could not be read"
+cat > "$W/graph/444555777" <<'J'
+{"id":"444555777","ad_name":"jan 4 FOMO video","campaign_name":"tiruvannamalai cbo","platform":"fb","field_data":[{"name":"full_name","values":["Custom Form Lead"]},{"name":"email","values":["cf@example.com"]},{"name":"your_average_eb_bill","values":["above_12000_"]},{"name":"select_your_location","values":["kilpennathur"]},{"name":"whatsapp_number","values":["+916361524691"]}]}
+J
+MB3='{"object":"page","entry":[{"id":"111","changes":[{"field":"leadgen","value":{"leadgen_id":"444555777"}}]}]}'
+curl -s -o /dev/null -H 'Content-Type: application/json' -H "X-Hub-Signature-256: sha256=$(printf '%s' "$MB3" | openssl dgst -sha256 -hmac appsecret123 | sed 's/^.* //')" --data-binary "$MB3" "$B/webhooks/meta"
+eq "Meta form with its own questions: WhatsApp number, location and EB bill go into the lead" "$(q "select concat(phone,'/',city,'/',monthly_bill+0) from leads where external_ref='FB-444555777'")" "6361524691/Kilpennathur/12000"
+q "insert into leads (name, source, status, notes, monthly_bill, created_at, updated_at) values ('Old Notes Lead','Facebook / Instagram','new','Your average eb bill: below_₹3,000\nSelect your location: erode\nWhatsapp number: +91 98765 11122\nCampaign: cbo-1st',0,now(),now())" >/dev/null
+OLDN=$(q "select id from leads where name='Old Notes Lead'")
+has "old leads fixed by the command (the migration runs the same once per company)" "$(sparkc leads:fill-from-notes 2>&1)" "1 leads updated"
+eq "…phone, location and bill copied from the notes" "$(q "select concat(phone,'/',city,'/',monthly_bill+0) from leads where id=$OLDN")" "9876511122/Erode/3000"
+has "leads list has a location filter" "$(curl -s -b "$M" "$B/admin/leads?all=1")" "All locations"
+LOCL=$(curl -s -b "$M" "$B/admin/leads?all=1&city=Kilpennathur")
+has "…filters by location" "$LOCL" "Custom Form Lead"; hasnt "…and hides other places" "$LOCL" "Old Notes Lead"
 pkill -f "http.server 8097" 2>/dev/null
 GB='{"lead_id":"TeSter-123","user_column_data":[{"column_name":"Full Name","string_value":"Senthil Kumar","column_id":"FULL_NAME"},{"column_name":"User Phone","string_value":"+91 98940 55667","column_id":"PHONE_NUMBER"},{"column_name":"City","string_value":"Karur","column_id":"CITY"},{"column_name":"System size needed","string_value":"5 kW","column_id":"Q1"}],"api_version":"1.0","form_id":40000,"campaign_id":12345,"google_key":"'$GK'","is_test":false}'
 eq "Google lead with a wrong key is refused" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary "${GB/$GK/wrongkey}" "$B/webhooks/google")" "403"
@@ -854,7 +867,7 @@ eq "repeat from the same phone becomes a follow-up" "$(q "select count(*) from l
 GT=$(echo "$GB" | sed 's/TeSter-123/T-9/; s/"is_test":false/"is_test":true/; s/98940 55667/90000 11111/')
 curl -s -o /dev/null -H 'Content-Type: application/json' --data-binary "$GT" "$B/webhooks/google"
 eq "Google 'send test data' shows as a test lead" "$(q "select name from leads where external_ref='GA-T-9'")" "Senthil Kumar (Google test lead)"
-eq "marketing notified about Meta and Google leads" "$(q "select count(distinct title) from notifications where title like 'New Facebook%' or title like 'New Google Ads%'")" "4"
+eq "marketing notified about Meta and Google leads" "$(q "select count(distinct title) from notifications where title like 'New Facebook%' or title like 'New Google Ads%'")" "5"
 has "lead form offers Google Ads as a source" "$(curl -s -b "$M" "$B/admin/leads/new")" "Google Ads"
 
 section "Website form leads (webhook with an API key, every field free text)"

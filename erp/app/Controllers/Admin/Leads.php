@@ -42,6 +42,12 @@ class Leads extends AdminController
         } elseif (in_array($pay, ['cash', 'loan'], true)) {
             $b->where('payment_mode', $pay);
         }
+        $city = trim((string) $this->request->getGet('city'));
+        if ($city === '-') {
+            $b->groupStart()->where('city', null)->orWhere('city', '')->groupEnd();
+        } elseif ($city !== '') {
+            $b->where('city', $city);
+        }
         if ($by = (int) $this->request->getGet('added_by')) {
             $b->where('created_by', $by);
         }
@@ -69,6 +75,8 @@ class Leads extends AdminController
             'statuses' => config('Workflow')->leadStatuses,
             'staff'    => staff_can('leads.view'),
             'counts'   => $counts,
+            'cities'   => $db->table('leads')->select('city, COUNT(*) n')->where('deleted_at', null)->where("city IS NOT NULL AND city <> ''", null, false)
+                ->groupBy('city')->orderBy('city')->get()->getResultArray(),
         ]);
     }
 

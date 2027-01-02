@@ -75,11 +75,11 @@ class Payroll
         return 0.0;
     }
 
-    /** Attendance counts of one employee for a month (Y-m-01). */
-    public static function attendance(int $employeeId, string $month): array
+    /** Attendance counts of one employee for a month (Y-m-01), only the days between $from and $to when given (the days employed). */
+    public static function attendance(int $employeeId, string $month, ?string $from = null, ?string $to = null): array
     {
-        $from = $month;
-        $to   = date('Y-m-t', strtotime($month));
+        $from = max($month, $from ?? $month);
+        $to   = min(date('Y-m-t', strtotime($month)), $to ?? '9999-12-31');
         $c    = ['P' => 0, 'H' => 0, 'A' => 0, 'L' => 0, 'W' => 0, 'O' => 0, 'ot' => 0.0, 'entered' => 0];
         foreach (db_connect()->table('attendance')->select('status, ot_hours')->where('employee_id', $employeeId)
             ->where('att_date >=', $from)->where('att_date <=', $to)->get()->getResultArray() as $r) {
@@ -100,9 +100,10 @@ class Payroll
     public static function calculate(array $e, string $month, array $cfg, array $extra = []): array
     {
         $days  = (int) date('t', strtotime($month));
-        $a     = self::attendance((int) $e['id'], $month);
         $start = $month;
         $end   = date('Y-m-t', strtotime($month));
+        // Only days while employed count: an "A" marked before joining or after leaving is not taken off again.
+        $a     = self::attendance((int) $e['id'], $month, $e['join_date'] ?: null, $e['exit_date'] ?: null);
         // Joined or left during the month: days outside employment are not paid.
         $outside = 0;
         if ($e['join_date'] && $e['join_date'] > $start) {

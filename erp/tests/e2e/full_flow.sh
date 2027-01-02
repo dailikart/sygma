@@ -1202,6 +1202,12 @@ eq "store user cannot open payroll" "$(code "$S" admin/payroll) $(code "$S" admi
 eq "accounts user can (default role)" "$(code "$W/acct1" admin/payroll)" "200"
 r=$(post "$A" admin/employees/$E1 admin/employees/$E1/delete); has "employee with salary history cannot be deleted" "$(flash "$A" admin/employees/$E1)" "Set an exit date"
 eq "December run: advance recovers 1000 again" "$(post "$A" admin/payroll admin/payroll/create -F month=2026-12 >/dev/null; q "select advance_recovery+0 from payroll_lines l join payroll_runs r on r.id=l.run_id where r.month='2026-12-01' and l.employee_id=$E1")" "1000"
+# Joined mid-month (8 Dec) with the days before joining marked A: those days are taken off once, not twice. December has 31 days.
+post "$A" admin/employees/new admin/employees/save -F join_date=2026-12-08 -F emp_code=EMP004 -F name="Devi Joiner" -F pay_type=monthly -F basic=30000 >/dev/null
+E4=$(q "select id from employees where emp_code='EMP004'"); ATT=(); for d in $(seq 1 31); do s=P; [ $d -le 7 ] && s=A; ATT+=(-F "att[$E4][$d]=$s"); done
+post "$A" "admin/attendance?month=2026-12" admin/attendance -F month=2026-12 "${ATT[@]}" >/dev/null
+DR=$(q "select id from payroll_runs where month='2026-12-01'"); post "$A" admin/payroll/$DR admin/payroll/$DR/recalc >/dev/null
+eq "joined 8 Dec, A before joining: 24/31 days, 30000/31×24 = 23225.81" "$(q "select concat(paid_days+0,'/',days_in_month,'|',gross+0) from payroll_lines where run_id=$DR and employee_id=$E4")" "24/31|23225.81"
 
 section "Invoice layout: EPC composite supply (advances deducted, equipment details)"
 q "update items set brand='Loom Solar Pvt Ltd', model='N-Type TOPCon Bifacial 600W (DCR)' where id=1"
